@@ -129,6 +129,7 @@
       <div class="splash-bar w-1/2 h-full rounded-full bg-amber-400"></div>
     </div>
   </div>
+  <script>setTimeout(function(){var s=document.getElementById('app-splash');if(s&&!s.dataset.dismissed){s.dataset.dismissed='1';s.style.opacity='0';s.style.pointerEvents='none';setTimeout(function(){s.style.display='none';},200);}},900);</script>
   <div class="max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
     <!-- Header -->
     <header class="mb-6 pb-5 border-b border-stone-800">
@@ -4053,21 +4054,32 @@
     }
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible' && Date.now() - __lastSyncCheck > 15000) {
-        async function initWithSplash() {
+        function hideSplash() {
       const splash = document.getElementById('app-splash');
-      if (!window.location || !window.location.protocol.startsWith('http')) {
-        if (splash) splash.classList.add('hidden');
+      if (!splash || splash.dataset.dismissed) return;
+      splash.dataset.dismissed = '1';
+      splash.style.opacity = '0';
+      splash.style.pointerEvents = 'none';
+      setTimeout(() => { splash.style.display = 'none'; }, 220);
+    }
+
+    async function initWithSplash() {
+      const splash = document.getElementById('app-splash');
+      const isEmbedded = (() => { try { return window.self !== window.top; } catch (e) { return true; } })();
+      if (isEmbedded || !window.location || !window.location.protocol.startsWith('http')) {
+        if (splash) { splash.dataset.dismissed = '1'; splash.style.display = 'none'; }
         return;
       }
-      const minWait = new Promise(r => setTimeout(r, 400));
-      const maxWait = new Promise(r => setTimeout(r, 1500));
-      await Promise.race([
-        Promise.all([syncExternalCampaign(false), minWait]),
-        maxWait
-      ]);
-      if (splash) {
-        splash.classList.add('opacity-0', 'pointer-events-none');
-        setTimeout(() => splash.classList.add('hidden'), 320);
+      setTimeout(hideSplash, 850);
+      try {
+        const minWait = new Promise(r => setTimeout(r, 180));
+        const maxWait = new Promise(r => setTimeout(r, 700));
+        await Promise.race([
+          Promise.all([syncExternalCampaign(false), minWait]),
+          maxWait
+        ]);
+      } finally {
+        hideSplash();
       }
     }
     initWithSplash();

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ex-cineribus-shell-v4';
+const CACHE_NAME = 'ex-cineribus-shell-v6';
 const SHELL_ASSETS = [
   './',
   './index.html',
@@ -16,6 +16,7 @@ const SHELL_ASSETS = [
 ];
 
 self.addEventListener('install', (event) => {
+  self.skipWaiting();
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => cache.addAll(SHELL_ASSETS))
   );

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ex-cineribus-shell-v1';
+const CACHE_NAME = 'ex-cineribus-shell-v2';
 const SHELL_ASSETS = [
   './',
   './index.html',
@@ -7,7 +7,12 @@ const SHELL_ASSETS = [
   './player-manifest.webmanifest',
   './icons/icon-192.png',
   './icons/icon-512.png',
-  './icons/apple-touch-icon.png'
+  './icons/apple-touch-icon.png',
+  './assets/world_map.jpg',
+  './assets/zoidberg_portrait.jpg',
+  './assets/wyrm_portrait.jpg',
+  './assets/mama_little_portrait.jpg',
+  './assets/whisper_portrait.jpg'
 ];
 
 self.addEventListener('install', (event) => {

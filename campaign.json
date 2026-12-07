@@ -961,7 +961,7 @@
         },
         {
           "type": "Class Unlock",
-          "label": "Open envelope Soulthether."
+          "label": "Open envelope Soultether."
         },
         {
           "type": "Retirement",
@@ -995,7 +995,7 @@
       "entryType": "character",
       "icon": "soulthether",
       "number": null,
-      "title": "Whisper the Soulthether: Joins the Party",
+      "title": "Whisper the Soultether: Joins the Party",
       "category": "Character",
       "sourcePage": "",
       "locations": [],

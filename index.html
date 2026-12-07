@@ -19,6 +19,8 @@
       'maximize-2': '<polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" x2="14" y1="3" y2="10"/><line x1="3" x2="10" y1="21" y2="14"/>',
       'pencil': '<path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/>',
       'upload-cloud': '<path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/><path d="M12 12v9"/><path d="m16 16-4-4-4 4"/>',
+      'plus': '<path d="M5 12h14"/><path d="M12 5v14"/>',
+      'refresh-cw': '<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>',
       'pin': '<path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/>',
       'rotate-ccw': '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>',
       'route': '<circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/>',
@@ -283,6 +285,15 @@
               <span>Edit JSON</span>
             </button>
             <button
+              id="add-entry-btn"
+              type="button"
+              class="px-2.5 py-1.5 text-xs font-medium rounded-lg border border-amber-600/40 bg-amber-600/15 text-amber-200 hover:bg-amber-600/25 transition-colors inline-flex items-center gap-1.5"
+              title="Add a new Scenario or Character Event"
+            >
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+              <span>Add Entry</span>
+            </button>
+            <button
               id="publish-gh-btn"
               type="button"
               class="px-2.5 py-1.5 text-xs font-medium rounded-lg border border-emerald-700/50 bg-emerald-950/40 text-emerald-200 hover:border-emerald-500/60 hover:bg-emerald-900/40 transition-colors inline-flex items-center gap-1.5"
@@ -290,6 +301,15 @@
             >
               <i data-lucide="upload-cloud" class="w-3.5 h-3.5"></i>
               <span>Publish</span>
+            </button>
+            <button
+              id="sync-campaign-btn"
+              type="button"
+              class="p-1.5 rounded-lg border border-stone-800 bg-stone-900 text-stone-400 hover:text-stone-100 hover:border-stone-700 transition-colors"
+              title="Check for campaign.json updates"
+              aria-label="Check for campaign updates"
+            >
+              <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
             </button>
           </div>
         </div>
@@ -440,6 +460,104 @@
         </div>
       </section>
     </main>
+    <!-- Add New Scenario / Character Event Modal -->
+    <div id="add-entry-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+      <div class="w-full max-w-2xl bg-stone-950 border border-stone-800 rounded-xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+        <div class="px-5 py-3.5 border-b border-stone-800 flex items-center justify-between">
+          <h3 class="text-sm font-semibold text-amber-200">Add New Campaign Entry</h3>
+          <button type="button" id="add-entry-close" class="p-1 text-stone-400 hover:text-stone-200">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+        <div class="p-5 overflow-y-auto space-y-3 text-xs">
+          <div class="flex items-center gap-2 bg-stone-900 p-1 rounded-lg border border-stone-800 w-fit">
+            <button type="button" id="add-type-scenario" class="px-3 py-1 rounded font-medium bg-amber-600/20 text-amber-200 border border-amber-500/30">Scenario</button>
+            <button type="button" id="add-type-character" class="px-3 py-1 rounded font-medium text-stone-400 hover:text-stone-200 border border-transparent">Character Event</button>
+          </div>
+          <div id="add-scenario-fields" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-stone-400 mb-1">Scenario #</label>
+              <input id="add-sc-number" type="number" placeholder="e.g. 43" class="w-full px-3 py-1.5 rounded-lg bg-stone-900 border border-stone-800 text-stone-100 focus:outline-none focus:border-amber-500/60" />
+            </div>
+            <div>
+              <label class="block text-stone-400 mb-1">Status</label>
+              <select id="add-sc-status" class="w-full px-3 py-1.5 rounded-lg bg-stone-900 border border-stone-800 text-stone-100 focus:outline-none focus:border-amber-500/60">
+                <option value="complete">Complete</option>
+                <option value="unlocked">Unlocked (Not Yet Completed)</option>
+              </select>
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-stone-400 mb-1">Title</label>
+              <input id="add-sc-title" type="text" placeholder="Scenario title" class="w-full px-3 py-1.5 rounded-lg bg-stone-900 border border-stone-800 text-stone-100 focus:outline-none focus:border-amber-500/60" />
+            </div>
+            <div>
+              <label class="block text-stone-400 mb-1">Map Coordinate (e.g. L1)</label>
+              <input id="add-sc-map" type="text" placeholder="e.g. L1" class="w-full px-3 py-1.5 rounded-lg bg-stone-900 border border-stone-800 text-stone-100 focus:outline-none focus:border-amber-500/60" />
+            </div>
+            <div>
+              <label class="block text-stone-400 mb-1">Complexity</label>
+              <input id="add-sc-complexity" type="text" placeholder="e.g. 2/3" class="w-full px-3 py-1.5 rounded-lg bg-stone-900 border border-stone-800 text-stone-100 focus:outline-none focus:border-amber-500/60" />
+            </div>
+            <div>
+              <label class="block text-stone-400 mb-1">Unlocked By</label>
+              <input id="add-sc-unlocked" type="text" placeholder="e.g. Scenario 42" class="w-full px-3 py-1.5 rounded-lg bg-stone-900 border border-stone-800 text-stone-100 focus:outline-none focus:border-amber-500/60" />
+            </div>
+            <div>
+              <label class="block text-stone-400 mb-1">Designer</label>
+              <input id="add-sc-designer" type="text" placeholder="e.g. Isaac Childres" class="w-full px-3 py-1.5 rounded-lg bg-stone-900 border border-stone-800 text-stone-100 focus:outline-none focus:border-amber-500/60" />
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-stone-400 mb-1">Goals</label>
+              <input id="add-sc-goals" type="text" placeholder="e.g. Kill all enemies" class="w-full px-3 py-1.5 rounded-lg bg-stone-900 border border-stone-800 text-stone-100 focus:outline-none focus:border-amber-500/60" />
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-stone-400 mb-1">Introduction (one paragraph per line)</label>
+              <textarea id="add-sc-summary" rows="3" class="w-full px-3 py-2 rounded-lg bg-stone-900 border border-stone-800 text-stone-100 focus:outline-none focus:border-amber-500/60"></textarea>
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-stone-400 mb-1">Conclusion Events (one per line)</label>
+              <textarea id="add-sc-conclusion" rows="2" class="w-full px-3 py-2 rounded-lg bg-stone-900 border border-stone-800 text-stone-100 focus:outline-none focus:border-amber-500/60"></textarea>
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-stone-400 mb-1">Rewards (one per line)</label>
+              <textarea id="add-sc-rewards" rows="2" class="w-full px-3 py-2 rounded-lg bg-stone-900 border border-stone-800 text-stone-100 focus:outline-none focus:border-amber-500/60"></textarea>
+            </div>
+          </div>
+          <div id="add-character-fields" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="sm:col-span-2">
+              <label class="block text-stone-400 mb-1">Event Title</label>
+              <input id="add-ch-title" type="text" placeholder="e.g. Dr. Zoidberg Retires" class="w-full px-3 py-1.5 rounded-lg bg-stone-900 border border-stone-800 text-stone-100 focus:outline-none focus:border-amber-500/60" />
+            </div>
+            <div>
+              <label class="block text-stone-400 mb-1">Class / Event Icon</label>
+              <select id="add-ch-icon" class="w-full px-3 py-1.5 rounded-lg bg-stone-900 border border-stone-800 text-stone-100 focus:outline-none focus:border-amber-500/60">
+                <option value="saw">Sawbones</option>
+                <option value="wildfury">Wildfury</option>
+                <option value="plagueherald">Plagueherald</option>
+                <option value="soulthether">Soultether</option>
+                <option value="bruiser">Bruiser</option>
+                <option value="brain">Mindthief</option>
+                <option value="spellweaver">Spellweaver</option>
+                <option value="tinkerer">Tinkerer</option>
+                <option value="skull">KIA / Skull</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-stone-400 mb-1">Section / Reference (optional)</label>
+              <input id="add-ch-source" type="text" placeholder="e.g. Section 42.1" class="w-full px-3 py-1.5 rounded-lg bg-stone-900 border border-stone-800 text-stone-100 focus:outline-none focus:border-amber-500/60" />
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-stone-400 mb-1">Notes / Summary (one line per bullet)</label>
+              <textarea id="add-ch-summary" rows="3" class="w-full px-3 py-2 rounded-lg bg-stone-900 border border-stone-800 text-stone-100 focus:outline-none focus:border-amber-500/60"></textarea>
+            </div>
+          </div>
+        </div>
+        <div class="px-5 py-3 border-t border-stone-800 flex items-center justify-end gap-2 bg-stone-900/50">
+          <button type="button" id="add-entry-cancel" class="px-3 py-1.5 rounded-lg border border-stone-700 text-xs font-medium text-stone-300 hover:text-white">Cancel</button>
+          <button type="button" id="add-entry-save" class="px-3.5 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-stone-950 text-xs font-semibold">Add to Campaign</button>
+        </div>
+      </div>
+    </div>
     <!-- Master Inline Edit Modal -->
     <div id="master-edit-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
       <div class="w-full max-w-2xl bg-stone-950 border border-stone-800 rounded-xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
@@ -2217,7 +2335,8 @@
       completedOrder: [],
       partyCustom: {},
       scenarioEdits: {},
-      figureEdits: {}
+      figureEdits: {},
+      addedEntries: []
     };
 
     try {
@@ -2253,6 +2372,14 @@
             if (FIGURE_BIOS[name]) Object.assign(FIGURE_BIOS[name], state.figureEdits[name]);
           });
         }
+        if (Array.isArray(parsed.addedEntries)) {
+          state.addedEntries = parsed.addedEntries;
+          state.addedEntries.forEach(entry => {
+            if (!CAMPAIGN_SCENARIOS.some(x => String(x.id) === String(entry.id))) {
+              CAMPAIGN_SCENARIOS.push(entry);
+            }
+          });
+        }
       }
     } catch (e) {
       // Ignore storage errors in restricted environments
@@ -2266,7 +2393,8 @@
           completedOrder: state.completedOrder,
           partyCustom: state.partyCustom,
           scenarioEdits: state.scenarioEdits,
-          figureEdits: state.figureEdits
+          figureEdits: state.figureEdits,
+          addedEntries: state.addedEntries
         }));
       } catch (e) {
         // Ignore storage errors
@@ -2660,19 +2788,29 @@
       return true;
     }
 
-    async function syncExternalCampaign() {
+    let __lastSyncCheck = 0;
+    async function syncExternalCampaign(manual = false) {
       try {
-        if (!window.location || !window.location.protocol.startsWith('http')) return;
+        if (!window.location || !window.location.protocol.startsWith('http')) {
+          if (manual) showToast('Live sync is active when hosted over HTTPS.');
+          return;
+        }
+        __lastSyncCheck = Date.now();
         const res = await fetch('./campaign.json?t=' + Date.now(), { cache: 'no-store' });
-        if (!res.ok) return;
+        if (!res.ok) {
+          if (manual) showToast('Could not reach campaign.json.', true);
+          return;
+        }
         const remote = await res.json();
         if (remote && typeof remote.version === 'number' && remote.version > CAMPAIGN_VERSION) {
           applyCampaignPayload(remote, false);
           render();
           showToast(`Campaign updated to v${remote.version}`);
+        } else if (manual) {
+          showToast(`Up to date (v${CAMPAIGN_VERSION})`);
         }
       } catch (e) {
-        // Offline or embedded single-file mode; keep built-in data
+        if (manual) showToast('Offline — using cached campaign data.');
       }
     }
 
@@ -3656,6 +3794,93 @@
       }
     });
 
+
+    const addEntryBtn = document.getElementById('add-entry-btn');
+    const addEntryModal = document.getElementById('add-entry-modal');
+    if (addEntryBtn && addEntryModal) {
+      let addMode = 'scenario';
+      const btnSc = document.getElementById('add-type-scenario');
+      const btnCh = document.getElementById('add-type-character');
+      const fieldsSc = document.getElementById('add-scenario-fields');
+      const fieldsCh = document.getElementById('add-character-fields');
+      const setAddMode = (mode) => {
+        addMode = mode;
+        const activeCls = 'px-3 py-1 rounded font-medium bg-amber-600/20 text-amber-200 border border-amber-500/30';
+        const idleCls = 'px-3 py-1 rounded font-medium text-stone-400 hover:text-stone-200 border border-transparent';
+        btnSc.className = mode === 'scenario' ? activeCls : idleCls;
+        btnCh.className = mode === 'character' ? activeCls : idleCls;
+        fieldsSc.classList.toggle('hidden', mode !== 'scenario');
+        fieldsCh.classList.toggle('hidden', mode !== 'character');
+      };
+      btnSc.addEventListener('click', () => setAddMode('scenario'));
+      btnCh.addEventListener('click', () => setAddMode('character'));
+      addEntryBtn.addEventListener('click', () => {
+        setAddMode('scenario');
+        addEntryModal.classList.remove('hidden');
+      });
+      document.getElementById('add-entry-close').addEventListener('click', () => addEntryModal.classList.add('hidden'));
+      document.getElementById('add-entry-cancel').addEventListener('click', () => addEntryModal.classList.add('hidden'));
+      document.getElementById('add-entry-save').addEventListener('click', () => {
+        let entry;
+        if (addMode === 'scenario') {
+          const numRaw = document.getElementById('add-sc-number').value.trim();
+          const title = document.getElementById('add-sc-title').value.trim();
+          if (!numRaw || !title) {
+            showToast('Please enter both Scenario # and Title.', true);
+            return;
+          }
+          const num = Number(numRaw);
+          const status = document.getElementById('add-sc-status').value;
+          const concLines = document.getElementById('add-sc-conclusion').value.split(/\r?\n/).map(x => x.trim()).filter(Boolean);
+          const rewLines = document.getElementById('add-sc-rewards').value.split(/\r?\n/).map(x => x.trim()).filter(Boolean);
+          entry = {
+            id: `custom-sc-${num}-${Date.now()}`,
+            number: num,
+            title,
+            category: 'Scenario',
+            status,
+            mapCoord: document.getElementById('add-sc-map').value.trim() || undefined,
+            complexity: document.getElementById('add-sc-complexity').value.trim() || undefined,
+            unlockedBy: document.getElementById('add-sc-unlocked').value.trim() || undefined,
+            designer: document.getElementById('add-sc-designer').value.trim() || undefined,
+            goals: document.getElementById('add-sc-goals').value.trim() || undefined,
+            summary: document.getElementById('add-sc-summary').value.split(/\r?\n/).map(x => x.trim()).filter(Boolean),
+            locations: [],
+            figures: [],
+            conclusion: concLines.length ? { heading: 'Conclusion', events: concLines } : null,
+            rewards: rewLines.map(lbl => ({ type: 'Note', label: lbl }))
+          };
+        } else {
+          const title = document.getElementById('add-ch-title').value.trim();
+          if (!title) {
+            showToast('Please enter a Character Event title.', true);
+            return;
+          }
+          entry = {
+            id: `custom-char-${Date.now()}`,
+            entryType: 'character',
+            icon: document.getElementById('add-ch-icon').value,
+            number: null,
+            title,
+            category: 'Character Event',
+            status: 'complete',
+            sourcePage: document.getElementById('add-ch-source').value.trim() || undefined,
+            summary: document.getElementById('add-ch-summary').value.split(/\r?\n/).map(x => x.trim()).filter(Boolean),
+            locations: [],
+            figures: [],
+            conclusion: null,
+            rewards: []
+          };
+        }
+        CAMPAIGN_SCENARIOS.push(entry);
+        state.addedEntries.push(entry);
+        saveUiState();
+        render();
+        addEntryModal.classList.add('hidden');
+        showToast(`Added: ${entry.title}`);
+      });
+    }
+
     const editJsonBtn = document.getElementById('edit-json-btn');
     const jsonModal = document.getElementById('json-editor-modal');
     const jsonTextarea = document.getElementById('json-editor-textarea');
@@ -3805,7 +4030,16 @@
     }
 
     render();
-    syncExternalCampaign();
+    const syncBtn = document.getElementById('sync-campaign-btn');
+    if (syncBtn) {
+      syncBtn.addEventListener('click', () => syncExternalCampaign(true));
+    }
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && Date.now() - __lastSyncCheck > 15000) {
+        syncExternalCampaign(false);
+      }
+    });
+    syncExternalCampaign(false);
 
     if ('serviceWorker' in navigator && window.location && window.location.protocol.startsWith('http')) {
       window.addEventListener('load', () => {

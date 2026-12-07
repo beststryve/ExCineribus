@@ -150,17 +150,17 @@
       <p id="gm-pin-error" class="text-xs text-red-400 min-h-[1rem]"></p>
 
       <div class="grid grid-cols-3 gap-2">
-        <button type="button" data-pin-key="1" class="py-3 rounded-xl bg-stone-900 hover:bg-stone-800 border border-stone-800 text-base font-semibold text-stone-100 active:scale-95 transition">1</button>
-        <button type="button" data-pin-key="2" class="py-3 rounded-xl bg-stone-900 hover:bg-stone-800 border border-stone-800 text-base font-semibold text-stone-100 active:scale-95 transition">2</button>
-        <button type="button" data-pin-key="3" class="py-3 rounded-xl bg-stone-900 hover:bg-stone-800 border border-stone-800 text-base font-semibold text-stone-100 active:scale-95 transition">3</button>
-        <button type="button" data-pin-key="4" class="py-3 rounded-xl bg-stone-900 hover:bg-stone-800 border border-stone-800 text-base font-semibold text-stone-100 active:scale-95 transition">4</button>
-        <button type="button" data-pin-key="5" class="py-3 rounded-xl bg-stone-900 hover:bg-stone-800 border border-stone-800 text-base font-semibold text-stone-100 active:scale-95 transition">5</button>
-        <button type="button" data-pin-key="6" class="py-3 rounded-xl bg-stone-900 hover:bg-stone-800 border border-stone-800 text-base font-semibold text-stone-100 active:scale-95 transition">6</button>
-        <button type="button" data-pin-key="7" class="py-3 rounded-xl bg-stone-900 hover:bg-stone-800 border border-stone-800 text-base font-semibold text-stone-100 active:scale-95 transition">7</button>
-        <button type="button" data-pin-key="8" class="py-3 rounded-xl bg-stone-900 hover:bg-stone-800 border border-stone-800 text-base font-semibold text-stone-100 active:scale-95 transition">8</button>
-        <button type="button" data-pin-key="9" class="py-3 rounded-xl bg-stone-900 hover:bg-stone-800 border border-stone-800 text-base font-semibold text-stone-100 active:scale-95 transition">9</button>
+        <button type="button" style="touch-action: manipulation;" data-pin-key="1" class="py-3 rounded-xl bg-stone-900 hover:bg-stone-800 border border-stone-800 text-base font-semibold text-stone-100 active:scale-95 transition">1</button>
+        <button type="button" style="touch-action: manipulation;" data-pin-key="2" class="py-3 rounded-xl bg-stone-900 hover:bg-stone-800 border border-stone-800 text-base font-semibold text-stone-100 active:scale-95 transition">2</button>
+        <button type="button" style="touch-action: manipulation;" data-pin-key="3" class="py-3 rounded-xl bg-stone-900 hover:bg-stone-800 border border-stone-800 text-base font-semibold text-stone-100 active:scale-95 transition">3</button>
+        <button type="button" style="touch-action: manipulation;" data-pin-key="4" class="py-3 rounded-xl bg-stone-900 hover:bg-stone-800 border border-stone-800 text-base font-semibold text-stone-100 active:scale-95 transition">4</button>
+        <button type="button" style="touch-action: manipulation;" data-pin-key="5" class="py-3 rounded-xl bg-stone-900 hover:bg-stone-800 border border-stone-800 text-base font-semibold text-stone-100 active:scale-95 transition">5</button>
+        <button type="button" style="touch-action: manipulation;" data-pin-key="6" class="py-3 rounded-xl bg-stone-900 hover:bg-stone-800 border border-stone-800 text-base font-semibold text-stone-100 active:scale-95 transition">6</button>
+        <button type="button" style="touch-action: manipulation;" data-pin-key="7" class="py-3 rounded-xl bg-stone-900 hover:bg-stone-800 border border-stone-800 text-base font-semibold text-stone-100 active:scale-95 transition">7</button>
+        <button type="button" style="touch-action: manipulation;" data-pin-key="8" class="py-3 rounded-xl bg-stone-900 hover:bg-stone-800 border border-stone-800 text-base font-semibold text-stone-100 active:scale-95 transition">8</button>
+        <button type="button" style="touch-action: manipulation;" data-pin-key="9" class="py-3 rounded-xl bg-stone-900 hover:bg-stone-800 border border-stone-800 text-base font-semibold text-stone-100 active:scale-95 transition">9</button>
         <button type="button" id="gm-pin-clear" class="py-3 rounded-xl bg-stone-900/60 hover:bg-stone-800 border border-stone-800 text-xs font-medium text-stone-400">Clear</button>
-        <button type="button" data-pin-key="0" class="py-3 rounded-xl bg-stone-900 hover:bg-stone-800 border border-stone-800 text-base font-semibold text-stone-100 active:scale-95 transition">0</button>
+        <button type="button" style="touch-action: manipulation;" data-pin-key="0" class="py-3 rounded-xl bg-stone-900 hover:bg-stone-800 border border-stone-800 text-base font-semibold text-stone-100 active:scale-95 transition">0</button>
         <button type="button" id="gm-pin-back" class="py-3 rounded-xl bg-stone-900/60 hover:bg-stone-800 border border-stone-800 text-xs font-medium text-stone-400">⌫</button>
       </div>
 
@@ -170,6 +170,92 @@
       </label>
     </div>
   </div>
+  <script>
+    window.DEFAULT_GM_PIN_HASH = '1158539a';
+    window.GM_PIN_HASH_KEY = 'gh2e_gm_pin_hash_v1';
+    window.GM_UNLOCKED_KEY = 'gh2e_gm_unlocked_v1';
+    window.hashGmPin = function(pin) {
+      var str = 'gh2e-gm-salt:' + String(pin);
+      var h = 0x811c9dc5;
+      for (var i = 0; i < str.length; i++) {
+        h ^= str.charCodeAt(i);
+        h = Math.imul(h, 0x01000193);
+      }
+      return (h >>> 0).toString(16).padStart(8, '0');
+    };
+    (function() {
+      var gate = document.getElementById('gm-pin-gate');
+      if (!gate) return;
+      var storedHash = window.DEFAULT_GM_PIN_HASH;
+      var remembered = false;
+      try {
+        storedHash = localStorage.getItem(window.GM_PIN_HASH_KEY) || window.DEFAULT_GM_PIN_HASH;
+        remembered = (localStorage.getItem(window.GM_UNLOCKED_KEY) === storedHash) || (sessionStorage.getItem(window.GM_UNLOCKED_KEY) === storedHash);
+      } catch (e) {}
+      if (remembered) {
+        gate.style.display = 'none';
+        return;
+      }
+      var entered = '';
+      var dotsEl = document.getElementById('gm-pin-dots');
+      var errEl = document.getElementById('gm-pin-error');
+      var rememberEl = document.getElementById('gm-pin-remember');
+      function updateDots() {
+        if (!dotsEl) return;
+        var children = dotsEl.children;
+        for (var i = 0; i < children.length; i++) {
+          var filled = i < entered.length;
+          children[i].style.backgroundColor = filled ? '#fbbf24' : '#1c1917';
+          children[i].style.borderColor = filled ? '#fbbf24' : '#57534e';
+        }
+      }
+      function submitKey(k) {
+        if (entered.length >= 4) return;
+        entered += String(k);
+        if (errEl) errEl.textContent = '';
+        updateDots();
+        if (entered.length === 4) {
+          var activeHash = window.DEFAULT_GM_PIN_HASH;
+          try { activeHash = localStorage.getItem(window.GM_PIN_HASH_KEY) || window.DEFAULT_GM_PIN_HASH; } catch (e) {}
+          if (window.hashGmPin(entered) === activeHash) {
+            try {
+              sessionStorage.setItem(window.GM_UNLOCKED_KEY, activeHash);
+              if (rememberEl && rememberEl.checked) localStorage.setItem(window.GM_UNLOCKED_KEY, activeHash);
+            } catch (e) {}
+            gate.style.display = 'none';
+          } else {
+            if (errEl) errEl.textContent = 'Incorrect PIN';
+            setTimeout(function() {
+              entered = '';
+              updateDots();
+            }, 320);
+          }
+        }
+      }
+      gate.addEventListener('click', function(e) {
+        var keyBtn = e.target.closest('[data-pin-key]');
+        if (keyBtn) { submitKey(keyBtn.getAttribute('data-pin-key')); return; }
+        if (e.target.closest('#gm-pin-clear')) {
+          entered = '';
+          if (errEl) errEl.textContent = '';
+          updateDots();
+          return;
+        }
+        if (e.target.closest('#gm-pin-back')) {
+          entered = entered.slice(0, -1);
+          updateDots();
+        }
+      });
+      document.addEventListener('keydown', function(e) {
+        if (gate.style.display === 'none') return;
+        if (/^[0-9]$/.test(e.key)) submitKey(e.key);
+        else if (e.key === 'Backspace') {
+          entered = entered.slice(0, -1);
+          updateDots();
+        }
+      });
+    })();
+  </script>
 
   <div class="max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
     <!-- Header -->
@@ -4714,94 +4800,6 @@
         hideSplash();
       }
     }
-
-    const DEFAULT_GM_PIN_HASH = '1158539a';
-    const GM_PIN_HASH_KEY = 'gh2e_gm_pin_hash_v1';
-    const GM_UNLOCKED_KEY = 'gh2e_gm_unlocked_v1';
-
-    function hashGmPin(pin) {
-      const str = 'gh2e-gm-salt:' + String(pin);
-      let h = 0x811c9dc5;
-      for (let i = 0; i < str.length; i++) {
-        h ^= str.charCodeAt(i);
-        h = Math.imul(h, 0x01000193);
-      }
-      return (h >>> 0).toString(16).padStart(8, '0');
-    }
-
-    (function initGmPinGate() {
-      const gate = document.getElementById('gm-pin-gate');
-      if (!gate) return;
-      let storedHash = DEFAULT_GM_PIN_HASH;
-      let remembered = false;
-      try {
-        storedHash = localStorage.getItem(GM_PIN_HASH_KEY) || DEFAULT_GM_PIN_HASH;
-        remembered = (localStorage.getItem(GM_UNLOCKED_KEY) === storedHash) || (sessionStorage.getItem(GM_UNLOCKED_KEY) === storedHash);
-      } catch (e) {}
-      if (remembered) {
-        gate.style.display = 'none';
-        return;
-      }
-
-      let entered = '';
-      const dotsEl = document.getElementById('gm-pin-dots');
-      const errEl = document.getElementById('gm-pin-error');
-      const rememberEl = document.getElementById('gm-pin-remember');
-
-      function updateDots() {
-        if (!dotsEl) return;
-        Array.from(dotsEl.children).forEach((dot, idx) => {
-          dot.className = idx < entered.length
-            ? 'w-3.5 h-3.5 rounded-full border border-amber-400 bg-amber-400 shadow'
-            : 'w-3.5 h-3.5 rounded-full border border-stone-600 bg-stone-900';
-        });
-      }
-
-      function submitKey(k) {
-        if (entered.length >= 4) return;
-        entered += k;
-        if (errEl) errEl.textContent = '';
-        updateDots();
-        if (entered.length === 4) {
-          let activeHash = DEFAULT_GM_PIN_HASH;
-          try { activeHash = localStorage.getItem(GM_PIN_HASH_KEY) || DEFAULT_GM_PIN_HASH; } catch (e) {}
-          if (hashGmPin(entered) === activeHash) {
-            try {
-              sessionStorage.setItem(GM_UNLOCKED_KEY, activeHash);
-              if (rememberEl && rememberEl.checked) localStorage.setItem(GM_UNLOCKED_KEY, activeHash);
-            } catch (e) {}
-            gate.style.display = 'none';
-          } else {
-            if (errEl) errEl.textContent = 'Incorrect PIN';
-            setTimeout(() => {
-              entered = '';
-              updateDots();
-            }, 320);
-          }
-        }
-      }
-
-      gate.querySelectorAll('[data-pin-key]').forEach(btn => {
-        btn.addEventListener('click', () => submitKey(btn.dataset.pinKey));
-      });
-      document.getElementById('gm-pin-clear').addEventListener('click', () => {
-        entered = '';
-        if (errEl) errEl.textContent = '';
-        updateDots();
-      });
-      document.getElementById('gm-pin-back').addEventListener('click', () => {
-        entered = entered.slice(0, -1);
-        updateDots();
-      });
-      document.addEventListener('keydown', (e) => {
-        if (gate.style.display === 'none') return;
-        if (/^[0-9]$/.test(e.key)) submitKey(e.key);
-        else if (e.key === 'Backspace') {
-          entered = entered.slice(0, -1);
-          updateDots();
-        }
-      });
-    })();
 
     const gmLockBtn = document.getElementById('gm-lock-btn');
     const gmPinModal = document.getElementById('gm-pin-modal');

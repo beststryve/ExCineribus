@@ -235,6 +235,14 @@
           >
             Guilds and Factions
           </button>
+                  <button
+            id="tab-builder"
+            type="button"
+            class="tab-btn whitespace-nowrap px-2.5 py-1.5 rounded-md text-xs sm:text-sm font-medium transition-colors text-stone-400 hover:text-stone-200 border border-transparent"
+            data-tab="builder"
+          >
+            Character Builder
+          </button>
         </nav>
 
         <div class="flex flex-wrap items-center gap-2">
@@ -477,6 +485,69 @@
           </div>
         </div>
       </section>
+
+      <!-- Character Builder View -->
+      <section id="view-builder" class="hidden space-y-4" aria-label="Character Builder">
+        <div class="card-surface border rounded-xl p-4 sm:p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="text-base sm:text-lg font-bold text-stone-100">Character Builder</h2>
+              <p class="text-xs text-stone-400">Select an unlocked class, pick your active hand of ability cards, and save party builds. Card images load on demand from Gloomhaven Card Browser.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <label class="inline-flex items-center gap-1.5 text-xs text-stone-300 cursor-pointer select-none px-2.5 py-1.5 rounded-lg border border-stone-800 bg-stone-900">
+                <input id="builder-show-locked" type="checkbox" class="accent-amber-500" />
+                <span>Show Locked Spoilers</span>
+              </label>
+              <a id="builder-external-link" href="https://www.gloomhavencards.com/gh2/characters" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 rounded-lg border border-stone-800 bg-stone-900 text-xs font-medium text-amber-200 hover:border-amber-500/40 transition-colors">
+                GloomhavenCards ↗
+              </a>
+            </div>
+          </div>
+
+          <div>
+            <div class="text-[11px] font-semibold uppercase tracking-wider text-stone-400 mb-2">Classes (6 Base + Campaign Unlocks)</div>
+            <div id="builder-class-list" class="flex flex-wrap gap-1.5"></div>
+          </div>
+
+          <div class="pt-3 border-t border-stone-800/80 flex flex-wrap items-end gap-3">
+            <div class="flex-1 min-w-[160px]">
+              <label class="block text-[11px] text-stone-400 mb-1">Character Name</label>
+              <input id="builder-char-name" type="text" placeholder="e.g. Dr. Zoidberg" class="w-full px-3 py-1.5 text-xs rounded-lg bg-stone-900 border border-stone-800 text-stone-100 focus:outline-none focus:border-amber-500/60" />
+            </div>
+            <div>
+              <label class="block text-[11px] text-stone-400 mb-1">Level</label>
+              <select id="builder-level" class="px-2.5 py-1.5 text-xs rounded-lg bg-stone-900 border border-stone-800 text-stone-100 focus:outline-none focus:border-amber-500/60">
+                <option value="1">Lv 1</option><option value="2">Lv 2</option><option value="3">Lv 3</option>
+                <option value="4">Lv 4</option><option value="5">Lv 5</option><option value="6">Lv 6</option>
+                <option value="7">Lv 7</option><option value="8">Lv 8</option><option value="9">Lv 9</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] text-stone-400 mb-1">Hand Limit</label>
+              <input id="builder-hand-limit" type="number" min="1" max="20" value="10" class="w-16 px-2.5 py-1.5 text-xs rounded-lg bg-stone-900 border border-stone-800 text-stone-100 focus:outline-none focus:border-amber-500/60" />
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span id="builder-hand-count" class="badge-amber text-xs font-semibold px-2.5 py-1.5 rounded-lg border">Hand: 0 / 10</span>
+              <button id="builder-toggle-selected" type="button" class="px-2.5 py-1.5 text-xs rounded-lg border border-stone-800 bg-stone-900 text-stone-300 hover:text-white">Selected Only</button>
+              <button id="builder-toggle-mat" type="button" class="px-2.5 py-1.5 text-xs rounded-lg border border-stone-800 bg-stone-900 text-stone-300 hover:text-white">Mat &amp; Perks</button>
+              <button id="builder-save-build" type="button" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-amber-600 hover:bg-amber-500 text-stone-950">Save Build</button>
+              <button id="builder-clear-hand" type="button" class="px-2.5 py-1.5 text-xs rounded-lg border border-stone-800 bg-stone-900 text-stone-400 hover:text-stone-200">Clear Hand</button>
+            </div>
+          </div>
+
+          <div id="builder-saved-builds" class="flex flex-wrap items-center gap-1.5"></div>
+        </div>
+
+        <div id="builder-mat-panel" class="hidden card-surface border rounded-xl p-4 space-y-3">
+          <div class="text-xs font-semibold uppercase tracking-wider text-amber-300">Character Mat &amp; Perk Sheet</div>
+          <div id="builder-mat-grid" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+        </div>
+
+        <div id="builder-cards-status" class="hidden card-surface border rounded-xl p-6 text-center text-xs text-stone-400 space-y-2"></div>
+        <div id="builder-cards-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3"></div>
+      </section>
+
     </main>
     <!-- Add New Scenario / Character Event Modal -->
     <div id="add-entry-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
@@ -2348,6 +2419,15 @@
       mapPanX: 0,
       mapPanY: 0,
       selectedMapScenario: 42,
+      builderClass: 'Sawbones',
+      builderShowLocked: false,
+      builderSelectedOnly: false,
+      builderShowMat: false,
+      builderLevel: 1,
+      builderHandLimit: 10,
+      builderCharName: '',
+      builderSelectedCards: [],
+      builderSavedBuilds: {},
       pinnedIds: new Set(),
       completedNumbers: new Set(),
       completedOrder: [],
@@ -2872,6 +2952,312 @@
       } catch (e) {
         if (manual) showToast('Offline — using cached campaign data.');
       }
+    }
+
+
+    const GH2E_BASE_CLASSES = [
+      { name: 'Bruiser', code: 'BR2', hand: 10, base: true },
+      { name: 'Tinkerer', code: 'TI2', hand: 12, base: true },
+      { name: 'Spellweaver', code: 'SW2', hand: 8, base: true },
+      { name: 'Silent Knife', code: 'SC2', hand: 9, base: true },
+      { name: 'Cragheart', code: 'CH2', hand: 11, base: true },
+      { name: 'Mindthief', code: 'MT2', hand: 10, base: true }
+    ];
+    const GH2E_UNLOCK_CLASS_META = {
+      'Sawbones': { code: 'SB2', hand: 10 },
+      'Plagueherald': { code: 'PH2', hand: 11 },
+      'Wildfury': { code: 'BT2', hand: 10, altCodes: ['WF2', 'BE2'] },
+      'Soultether': { code: 'SU2', hand: 9, altCodes: ['ST2', 'CI2'] },
+      'Sun': { code: 'SU2', hand: 11, altCodes: ['SK2'] },
+      'Quartermaster': { code: 'QM2', hand: 9 },
+      'Sunkeeper': { code: 'SK2', hand: 11 },
+      'Doomstalker': { code: 'DS2', hand: 12 },
+      'Soothsinger': { code: 'SS2', hand: 9 },
+      'Elementalist': { code: 'EL2', hand: 10 },
+      'Nightshroud': { code: 'NS2', hand: 9 },
+      'Berserker': { code: 'BE2', hand: 10 },
+      'Beast Tyrant': { code: 'BT2', hand: 10 }
+    };
+    const CARD_INDEX_CACHE_KEY = 'gh2e_card_index_v2';
+    const BUILDER_STORAGE_KEY = 'gh2e_char_builds_v1';
+    let gh2eCardIndex = null;
+    let gh2eCardFetchStatus = 'idle';
+
+    try {
+      const savedBuilds = localStorage.getItem(BUILDER_STORAGE_KEY);
+      if (savedBuilds) state.builderSavedBuilds = JSON.parse(savedBuilds) || {};
+      const cachedIdx = localStorage.getItem(CARD_INDEX_CACHE_KEY);
+      if (cachedIdx) {
+        gh2eCardIndex = JSON.parse(cachedIdx);
+        gh2eCardFetchStatus = 'ready';
+      }
+    } catch (e) {}
+
+    function saveBuilderBuilds() {
+      try {
+        localStorage.setItem(BUILDER_STORAGE_KEY, JSON.stringify(state.builderSavedBuilds));
+      } catch (e) {}
+    }
+
+    function getUnlockedClassNames() {
+      const unlocked = new Set(GH2E_BASE_CLASSES.map(c => c.name));
+      getCompletedScenarios().forEach(sc => {
+        (sc.rewards || []).forEach(r => {
+          if (r.type === 'Class Unlock' && r.label) {
+            const m = r.label.match(/Open envelope\s+([A-Za-z]+)/i);
+            if (m) unlocked.add(m[1]);
+          }
+        });
+      });
+      ['current', 'previous'].forEach(g => {
+        (PARTY_MEMBERS[g] || []).forEach(m => {
+          if (m.charClass) unlocked.add(m.charClass);
+        });
+      });
+      return unlocked;
+    }
+
+    function getBuilderClassesList() {
+      const unlockedSet = getUnlockedClassNames();
+      const list = [];
+      const seen = new Set();
+      GH2E_BASE_CLASSES.forEach(c => {
+        seen.add(c.name);
+        list.push({ ...c, unlocked: true });
+      });
+      Object.keys(GH2E_UNLOCK_CLASS_META).forEach(name => {
+        if (seen.has(name)) return;
+        const isUnlocked = unlockedSet.has(name);
+        if (isUnlocked || state.builderShowLocked) {
+          seen.add(name);
+          list.push({ name, ...GH2E_UNLOCK_CLASS_META[name], base: false, unlocked: isUnlocked });
+        }
+      });
+      if (gh2eCardIndex && gh2eCardIndex.folders && state.builderShowLocked) {
+        Object.keys(gh2eCardIndex.folders).forEach(code => {
+          if (!list.some(c => c.code === code || (c.altCodes && c.altCodes.includes(code)))) {
+            list.push({ name: code, code, hand: 10, base: false, unlocked: false });
+          }
+        });
+      }
+      return list;
+    }
+
+    async function ensureCardIndexLoaded() {
+      if (gh2eCardIndex || gh2eCardFetchStatus === 'loading') return;
+      gh2eCardFetchStatus = 'loading';
+      renderBuilder();
+      try {
+        const [imgRes, mainRes] = await Promise.all([
+          fetch('https://api.github.com/repos/cmlenius/gloomhaven-card-browser/git/trees/images?recursive=1'),
+          fetch('https://api.github.com/repos/cmlenius/gloomhaven-card-browser/git/trees/main?recursive=1').catch(() => null)
+        ]);
+        if (!imgRes.ok) throw new Error(`HTTP ${imgRes.status}`);
+        const data = await imgRes.json();
+
+        // Fetch card level metadata from main branch data files
+        const levelMap = {};
+        if (mainRes && mainRes.ok) {
+          try {
+            const mainTree = await mainRes.json();
+            const cardDataFiles = (mainTree.tree || [])
+              .filter(it => it.type === 'blob' && /^data\/character-ability-cards.*\.(?:json|js|ts)$/i.test(it.path))
+              .slice(0, 6);
+            const texts = await Promise.all(
+              cardDataFiles.map(f =>
+                fetch(`https://raw.githubusercontent.com/cmlenius/gloomhaven-card-browser/main/${f.path}`)
+                  .then(r => r.ok ? r.text() : '')
+                  .catch(() => '')
+              )
+            );
+            texts.forEach(txt => {
+              const objBlocks = txt.split(/\{\s*(?=[^}]*gloomhaven-2nd-edition)/i);
+              objBlocks.forEach(blk => {
+                const mImg = blk.match(/character-ability-cards\/gloomhaven-2nd-edition\/([^/'"]+\/[^/'"]+\.(?:jpeg|jpg|png))/i);
+                const mLvl = blk.match(/(?:"level"|level)\s*:\s*['"]?([0-9]+|X)['"]?/i);
+                if (mImg && mLvl) {
+                  levelMap[mImg[1].toLowerCase()] = mLvl[1].toUpperCase();
+                }
+              });
+            });
+          } catch (e) {}
+        }
+
+        const folders = {};
+        const mats = [];
+        (data.tree || []).forEach(item => {
+          if (item.type !== 'blob') return;
+          const mCard = item.path.match(/^images\/character-ability-cards\/gloomhaven-2nd-edition\/([^/]+)\/([^/]+\.(?:jpeg|jpg|png))$/i);
+          if (mCard) {
+            const code = mCard[1];
+            const file = mCard[2];
+            const key = `${code}/${file}`.toLowerCase();
+            if (!folders[code]) folders[code] = [];
+            folders[code].push({
+              file,
+              level: levelMap[key] || null,
+              name: file.replace(/\.(jpeg|jpg|png)$/i, '').replace(/^(?:gh2?-)?/i, '').replace(/-/g, ' ').replace(/\b\w/g, ch => ch.toUpperCase()),
+              url: `https://raw.githubusercontent.com/cmlenius/gloomhaven-card-browser/images/${item.path}`
+            });
+          }
+          if (/^images\/(?:character-mats|character-perks|character-sheets)\//i.test(item.path) && /gloomhaven-2|gh2/i.test(item.path) && /\.(?:jpeg|jpg|png)$/i.test(item.path)) {
+            mats.push({
+              path: item.path.toLowerCase(),
+              url: `https://raw.githubusercontent.com/cmlenius/gloomhaven-card-browser/images/${item.path}`
+            });
+          }
+        });
+        const lvlRank = (l) => (l === '1' ? 1 : (l === 'X' ? 1.5 : (l ? Number(l) || 99 : 99)));
+        Object.keys(folders).forEach(k => folders[k].sort((a, b) => (lvlRank(a.level) - lvlRank(b.level)) || a.name.localeCompare(b.name)));
+        gh2eCardIndex = { folders, mats, fetchedAt: Date.now() };
+        gh2eCardFetchStatus = 'ready';
+        try { localStorage.setItem(CARD_INDEX_CACHE_KEY, JSON.stringify(gh2eCardIndex)); } catch (e) {}
+      } catch (err) {
+        gh2eCardFetchStatus = 'error';
+      }
+      if (state.activeTab === 'builder') renderBuilder();
+    }
+
+    function resolveClassFolder(clsObj) {
+      if (!gh2eCardIndex || !gh2eCardIndex.folders) return { code: clsObj.code, cards: [] };
+      const candidates = [clsObj.code, ...(clsObj.altCodes || [])];
+      for (const c of candidates) {
+        if (gh2eCardIndex.folders[c]) return { code: c, cards: gh2eCardIndex.folders[c] };
+      }
+      return { code: clsObj.code, cards: [] };
+    }
+
+    function renderBuilder() {
+      const classListEl = document.getElementById('builder-class-list');
+      const cardsGridEl = document.getElementById('builder-cards-grid');
+      const statusEl = document.getElementById('builder-cards-status');
+      const countEl = document.getElementById('builder-hand-count');
+      const matPanelEl = document.getElementById('builder-mat-panel');
+      const matGridEl = document.getElementById('builder-mat-grid');
+      const savedEl = document.getElementById('builder-saved-builds');
+      const extLink = document.getElementById('builder-external-link');
+      if (!classListEl || !cardsGridEl) return;
+
+      const classes = getBuilderClassesList();
+      if (!classes.some(c => c.name === state.builderClass)) {
+        state.builderClass = classes[0] ? classes[0].name : 'Bruiser';
+      }
+      const activeCls = classes.find(c => c.name === state.builderClass) || classes[0];
+
+      classListEl.innerHTML = classes.map(c => {
+        const active = c.name === activeCls.name;
+        const badge = c.base ? '' : (c.unlocked ? ' • Unlocked' : ' • Locked');
+        return `<button type="button" data-action="builder-select-class" data-class="${escapeHtml(c.name)}" class="px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-colors ${active ? 'bg-amber-600/20 text-amber-200 border-amber-500/40' : 'bg-stone-900 text-stone-300 border-stone-800 hover:text-white'}">${escapeHtml(c.name)}<span class="text-[10px] text-stone-400">${badge}</span></button>`;
+      }).join('');
+
+      document.getElementById('builder-show-locked').checked = Boolean(state.builderShowLocked);
+      document.getElementById('builder-char-name').value = state.builderCharName || '';
+      document.getElementById('builder-level').value = String(state.builderLevel || 1);
+      document.getElementById('builder-hand-limit').value = String(state.builderHandLimit || activeCls.hand || 10);
+      if (countEl) {
+        const limit = Number(state.builderHandLimit || activeCls.hand || 10);
+        const cur = state.builderSelectedCards.length;
+        countEl.textContent = `Hand: ${cur} / ${limit}`;
+        countEl.className = cur === limit
+          ? 'badge-emerald text-xs font-semibold px-2.5 py-1.5 rounded-lg border'
+          : 'badge-amber text-xs font-semibold px-2.5 py-1.5 rounded-lg border';
+      }
+
+      const selBtn = document.getElementById('builder-toggle-selected');
+      if (selBtn) {
+        selBtn.className = state.builderSelectedOnly
+          ? 'px-2.5 py-1.5 text-xs rounded-lg border border-amber-500/40 bg-amber-600/20 text-amber-200'
+          : 'px-2.5 py-1.5 text-xs rounded-lg border border-stone-800 bg-stone-900 text-stone-300 hover:text-white';
+      }
+      const matBtn = document.getElementById('builder-toggle-mat');
+      if (matBtn) {
+        matBtn.className = state.builderShowMat
+          ? 'px-2.5 py-1.5 text-xs rounded-lg border border-amber-500/40 bg-amber-600/20 text-amber-200'
+          : 'px-2.5 py-1.5 text-xs rounded-lg border border-stone-800 bg-stone-900 text-stone-300 hover:text-white';
+      }
+
+      const savedKeys = Object.keys(state.builderSavedBuilds || {});
+      if (savedEl) {
+        savedEl.innerHTML = savedKeys.length
+          ? '<span class="text-[11px] text-stone-400 mr-1">Saved Builds:</span>' + savedKeys.map(k => {
+              const b = state.builderSavedBuilds[k];
+              return `<button type="button" data-action="builder-load-build" data-key="${escapeHtml(k)}" class="px-2 py-1 rounded border border-stone-800 bg-stone-900 hover:border-amber-500/40 text-[11px] text-stone-200">${escapeHtml(b.charName || k)} (${escapeHtml(b.charClass)} Lv${b.level})</button>`;
+            }).join('')
+          : '<span class="text-[11px] text-stone-500">No saved builds yet — select cards and click Save Build.</span>';
+      }
+
+      const resolved = resolveClassFolder(activeCls);
+      if (extLink) extLink.href = `https://www.gloomhavencards.com/gh2/characters/${encodeURIComponent(resolved.code)}`;
+
+      if (matPanelEl && matGridEl) {
+        matPanelEl.classList.toggle('hidden', !state.builderShowMat);
+        if (state.builderShowMat && gh2eCardIndex && Array.isArray(gh2eCardIndex.mats)) {
+          const slug = activeCls.name.toLowerCase().replace(/\s+/g, '-');
+          const codeLow = resolved.code.toLowerCase();
+          const altLows = (activeCls.altCodes || []).map(x => x.toLowerCase());
+          const matchedMats = gh2eCardIndex.mats
+            .filter(m => m.path.includes(slug) || m.path.includes(`/${codeLow}/`) || m.path.includes(`/${codeLow}.`) || m.path.includes(`-${codeLow}`) || altLows.some(ac => m.path.includes(`/${ac}/`)))
+            .map(m => m.url);
+          matGridEl.innerHTML = matchedMats.length
+            ? matchedMats.map(u => `<img src="${u}" alt="${escapeHtml(activeCls.name)} Mat / Perk Sheet" class="w-full h-auto rounded-lg border border-stone-800" loading="lazy" />`).join('')
+            : `<p class="text-xs text-stone-400">Character mat / perk sheet not found in index — <a href="https://www.gloomhavencards.com/gh2/characters/${encodeURIComponent(resolved.code)}" target="_blank" rel="noopener noreferrer" class="text-amber-300 underline">view on GloomhavenCards</a>.</p>`;
+        }
+      }
+
+      if (gh2eCardFetchStatus === 'idle') {
+        ensureCardIndexLoaded();
+        return;
+      }
+      if (gh2eCardFetchStatus === 'loading') {
+        cardsGridEl.innerHTML = '';
+        statusEl.classList.remove('hidden');
+        statusEl.innerHTML = '<p>Loading Gloomhaven 2nd Edition ability card index...</p>';
+        return;
+      }
+      if (gh2eCardFetchStatus === 'error') {
+        cardsGridEl.innerHTML = '';
+        statusEl.classList.remove('hidden');
+        statusEl.innerHTML = `<p>Could not load card images right now (offline or GitHub API limit).</p><div class="flex justify-center gap-2"><button type="button" data-action="builder-retry" class="px-3 py-1.5 rounded-lg bg-amber-600 text-stone-950 font-semibold">Retry</button><a href="https://www.gloomhavencards.com/gh2/characters/${encodeURIComponent(resolved.code)}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-lg border border-stone-700 text-amber-200">Open GloomhavenCards ↗</a></div>`;
+        return;
+      }
+
+      const selectedSet = new Set(state.builderSelectedCards || []);
+      const maxLvl = Number(state.builderLevel || 1);
+      const cards = resolved.cards.filter(c => {
+        if (c.level && c.level !== 'X') {
+          const numLvl = Number(c.level);
+          if (!Number.isNaN(numLvl) && numLvl > maxLvl) return false;
+        }
+        if (state.builderSelectedOnly && !selectedSet.has(c.file)) return false;
+        return matchesSearch(c.name, state.search);
+      });
+
+      if (!cards.length) {
+        cardsGridEl.innerHTML = '';
+        statusEl.classList.remove('hidden');
+        statusEl.innerHTML = `<p>No cards found for ${escapeHtml(activeCls.name)} (${escapeHtml(resolved.code)}) matching your filter.</p>`;
+        return;
+      }
+
+      statusEl.classList.add('hidden');
+      const hasAnySelected = selectedSet.size > 0;
+      cardsGridEl.innerHTML = cards.map(c => {
+        const isSel = selectedSet.has(c.file);
+        const dimCls = hasAnySelected && !isSel ? 'opacity-55 hover:opacity-95' : '';
+        const borderCls = isSel ? 'ring-2 ring-amber-400 border-amber-400 shadow-lg shadow-amber-950/50 -translate-y-1' : 'border-stone-800 hover:border-stone-600';
+        return `
+          <button type="button" data-action="builder-toggle-card" data-file="${escapeHtml(c.file)}" class="group text-left rounded-xl border bg-stone-900/90 overflow-hidden transition-all ${borderCls} ${dimCls}">
+            <div class="relative aspect-[5/7] bg-stone-950 overflow-hidden">
+              <img src="${c.url}" alt="${escapeHtml(c.name)}" loading="lazy" class="w-full h-full object-cover" />
+              ${isSel ? '<span class="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded bg-amber-500 text-stone-950 text-[10px] font-bold shadow">IN HAND</span>' : ''}
+            </div>
+            <div class="px-2.5 py-2 flex items-center justify-between gap-1.5">
+              <span class="text-[11px] font-medium text-stone-200 truncate">${escapeHtml(c.name)}</span>
+              ${c.level ? `<span class="text-[10px] font-semibold text-amber-300/90 shrink-0">Lv ${escapeHtml(c.level)}</span>` : ''}
+            </div>
+          </button>
+        `;
+      }).join('');
     }
 
     function renderWorldMap() {
@@ -3425,6 +3811,7 @@
       document.getElementById('view-figures').classList.toggle('hidden', state.activeTab !== 'figures');
       document.getElementById('view-party').classList.toggle('hidden', state.activeTab !== 'party');
       document.getElementById('view-map').classList.toggle('hidden', state.activeTab !== 'map');
+      document.getElementById('view-builder').classList.toggle('hidden', state.activeTab !== 'builder');
       document.getElementById('view-locations').classList.toggle('hidden', state.activeTab !== 'locations');
       document.getElementById('view-recorded-locations').classList.toggle('hidden', state.activeTab !== 'recorded-locations');
       document.getElementById('view-achievements').classList.toggle('hidden', state.activeTab !== 'achievements');
@@ -3509,6 +3896,7 @@
       renderWorldMap();
       renderLocationsAndUnlocks();
       renderFactions();
+      if (state.activeTab === 'builder') renderBuilder();
       if (window.lucide && typeof window.lucide.createIcons === 'function') {
         window.lucide.createIcons();
       }
@@ -3669,6 +4057,96 @@
         });
       }
     });
+
+
+    const builderEl = document.getElementById('view-builder');
+    if (builderEl) {
+      builderEl.addEventListener('click', (e) => {
+        const clsBtn = e.target.closest('button[data-action="builder-select-class"]');
+        if (clsBtn) {
+          state.builderClass = clsBtn.dataset.class;
+          const clsObj = getBuilderClassesList().find(c => c.name === state.builderClass);
+          state.builderHandLimit = clsObj ? clsObj.hand : 10;
+          state.builderSelectedCards = [];
+          renderBuilder();
+          return;
+        }
+        const cardBtn = e.target.closest('button[data-action="builder-toggle-card"]');
+        if (cardBtn) {
+          const f = cardBtn.dataset.file;
+          const idx = state.builderSelectedCards.indexOf(f);
+          if (idx >= 0) {
+            state.builderSelectedCards.splice(idx, 1);
+          } else {
+            if (state.builderSelectedCards.length >= Number(state.builderHandLimit || 10)) {
+              showToast(`Hand limit reached (${state.builderHandLimit} cards)`, true);
+              return;
+            }
+            state.builderSelectedCards.push(f);
+          }
+          renderBuilder();
+          return;
+        }
+        const loadBtn = e.target.closest('button[data-action="builder-load-build"]');
+        if (loadBtn) {
+          const b = state.builderSavedBuilds[loadBtn.dataset.key];
+          if (b) {
+            state.builderClass = b.charClass;
+            state.builderCharName = b.charName || '';
+            state.builderLevel = b.level || 1;
+            state.builderHandLimit = b.handLimit || 10;
+            state.builderSelectedCards = Array.isArray(b.cards) ? b.cards.slice() : [];
+            renderBuilder();
+            showToast(`Loaded build: ${b.charName || b.charClass}`);
+          }
+          return;
+        }
+        if (e.target.closest('button[data-action="builder-retry"]')) {
+          gh2eCardFetchStatus = 'idle';
+          ensureCardIndexLoaded();
+        }
+      });
+      document.getElementById('builder-show-locked').addEventListener('change', (e) => {
+        state.builderShowLocked = e.target.checked;
+        renderBuilder();
+      });
+      document.getElementById('builder-char-name').addEventListener('input', (e) => {
+        state.builderCharName = e.target.value;
+      });
+      document.getElementById('builder-level').addEventListener('change', (e) => {
+        state.builderLevel = Number(e.target.value);
+        renderBuilder();
+      });
+      document.getElementById('builder-hand-limit').addEventListener('change', (e) => {
+        state.builderHandLimit = Math.max(1, Math.min(20, Number(e.target.value) || 10));
+        renderBuilder();
+      });
+      document.getElementById('builder-toggle-selected').addEventListener('click', () => {
+        state.builderSelectedOnly = !state.builderSelectedOnly;
+        renderBuilder();
+      });
+      document.getElementById('builder-toggle-mat').addEventListener('click', () => {
+        state.builderShowMat = !state.builderShowMat;
+        renderBuilder();
+      });
+      document.getElementById('builder-clear-hand').addEventListener('click', () => {
+        state.builderSelectedCards = [];
+        renderBuilder();
+      });
+      document.getElementById('builder-save-build').addEventListener('click', () => {
+        const key = (state.builderCharName || state.builderClass).trim();
+        state.builderSavedBuilds[key] = {
+          charName: state.builderCharName.trim(),
+          charClass: state.builderClass,
+          level: state.builderLevel,
+          handLimit: state.builderHandLimit,
+          cards: state.builderSelectedCards.slice()
+        };
+        saveBuilderBuilds();
+        renderBuilder();
+        showToast(`Saved build for ${key}`);
+      });
+    }
 
     document.getElementById('world-map-pins').addEventListener('click', (e) => {
       const btn = e.target.closest('button[data-action="select-map-pin"]');

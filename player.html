@@ -2495,6 +2495,7 @@
     };
 
     let CAMPAIGN_VERSION = 1;
+    let CAMPAIGN_UPDATED_AT = '';
     const STORAGE_KEY = 'gh2e_player_ui_v1';
     let state = {
       activeTab: 'timeline',
@@ -2959,6 +2960,7 @@
     function applyCampaignPayload(data, resetOverrides = false) {
       if (!data || !Array.isArray(data.scenarios)) return false;
       if (typeof data.version === 'number') CAMPAIGN_VERSION = data.version;
+      if (typeof data.updatedAt === 'string') CAMPAIGN_UPDATED_AT = data.updatedAt;
       CAMPAIGN_SCENARIOS = data.scenarios;
       if (Array.isArray(data.organizations)) ORGANIZATIONS = data.organizations;
       if (data.partyMembers && typeof data.partyMembers === 'object') PARTY_MEMBERS = data.partyMembers;
@@ -2970,10 +2972,12 @@
         state.partyCustom = {};
         if (typeof saveUiState === 'function') saveUiState();
       } else if (data.partyMembers && typeof data.partyMembers === 'object' && state.partyCustom) {
-        // Newer synced campaign.json is authoritative for party member levels
+        // Newer synced campaign.json is authoritative for party member fields
         Object.keys(state.partyCustom).forEach(id => {
-          if (state.partyCustom[id] && state.partyCustom[id].level !== undefined) {
+          if (state.partyCustom[id]) {
             delete state.partyCustom[id].level;
+            delete state.partyCustom[id].profileImage;
+            delete state.partyCustom[id].bio;
           }
         });
         if (typeof saveUiState === 'function') saveUiState();
@@ -2996,10 +3000,18 @@
           return;
         }
         const remote = await res.json();
-        if (remote && typeof remote.version === 'number' && remote.version > CAMPAIGN_VERSION) {
-          applyCampaignPayload(remote, false);
+        const remoteVer = (remote && typeof remote.version === 'number') ? remote.version : 0;
+        const remoteUpd = (remote && typeof remote.updatedAt === 'string') ? remote.updatedAt : '';
+        const isNewer = Boolean(
+          remote && Array.isArray(remote.scenarios) && (
+            remoteVer > CAMPAIGN_VERSION ||
+            (remoteVer === CAMPAIGN_VERSION && remoteUpd && remoteUpd !== CAMPAIGN_UPDATED_AT)
+          )
+        );
+        if (isNewer) {
+          applyCampaignPayload(remote, true);
           render();
-          showToast(`Campaign updated to v${remote.version}`);
+          showToast(`Campaign updated to v${remoteVer}`);
         } else if (manual) {
           showToast(`Up to date (v${CAMPAIGN_VERSION})`);
         }
@@ -3861,6 +3873,37 @@
         onComplete();
       }
       return queue.reduce((sum, q) => sum + q.needElite + q.needNormal, 0);
+    }
+
+    function syncPartyLevelsToCombat() {
+      if (typeof combatState === 'undefined' || !combatState || !Array.isArray(combatState.actors)) return;
+      let changed = false;
+      (PARTY_MEMBERS.current || []).forEach((m) => {
+        const customP = (state.partyCustom && state.partyCustom[m.id]) || {};
+        const charLvl = Math.max(1, Math.min(9, Number(customP.level !== undefined ? customP.level : (m.level || 3)) || 3));
+        const clsData = XHAVEN_GH2.classes && XHAVEN_GH2.classes[m.charClass];
+        const maxHp = clsData && Array.isArray(clsData.health)
+          ? Number(clsData.health[Math.max(0, Math.min(8, charLvl - 1))] || clsData.health[0])
+          : (6 + charLvl);
+        const actor = combatState.actors.find(a => a.kind === 'character' && (a.id === `party-${m.id}` || a.name === m.name));
+        if (actor) {
+          actor.name = m.name;
+          actor.level = charLvl;
+          actor.sub = `Lv ${charLvl} • ${m.charClass}`;
+          actor.portraitUrl = resolvePortraitUrl(customP.profileImage || m.profileImage || '');
+          if (actor.standees && actor.standees[0]) {
+            const st = actor.standees[0];
+            if (st.maxHp !== maxHp) {
+              if (st.hp >= st.maxHp) st.hp = maxHp;
+              else st.hp = Math.max(0, Math.min(maxHp, st.hp));
+              st.maxHp = maxHp;
+            }
+          }
+          changed = true;
+        }
+      });
+      if (changed) saveCombatState();
+      if (state.activeTab === 'combat') renderCombat();
     }
 
     function startScenarioInCombat(scNum) {

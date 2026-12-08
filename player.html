@@ -2528,6 +2528,15 @@
       const saved = localStorage.getItem(STORAGE_KEY);
       if (saved) {
         const parsed = JSON.parse(saved);
+        if (typeof parsed.campaignVersion === 'number') CAMPAIGN_VERSION = parsed.campaignVersion;
+        if (typeof parsed.campaignUpdatedAt === 'string') CAMPAIGN_UPDATED_AT = parsed.campaignUpdatedAt;
+        if (parsed.savedCampaignSnapshot && Array.isArray(parsed.savedCampaignSnapshot.scenarios)) {
+          state.savedCampaignSnapshot = parsed.savedCampaignSnapshot;
+          CAMPAIGN_SCENARIOS = parsed.savedCampaignSnapshot.scenarios;
+          if (Array.isArray(parsed.savedCampaignSnapshot.organizations)) ORGANIZATIONS = parsed.savedCampaignSnapshot.organizations;
+          if (parsed.savedCampaignSnapshot.partyMembers && typeof parsed.savedCampaignSnapshot.partyMembers === 'object') PARTY_MEMBERS = parsed.savedCampaignSnapshot.partyMembers;
+          if (parsed.savedCampaignSnapshot.figureBios && typeof parsed.savedCampaignSnapshot.figureBios === 'object') FIGURE_BIOS = parsed.savedCampaignSnapshot.figureBios;
+        }
         if (Array.isArray(parsed.pinnedIds)) {
           state.pinnedIds = new Set(parsed.pinnedIds);
         }
@@ -2545,6 +2554,9 @@
     function saveUiState() {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          campaignVersion: CAMPAIGN_VERSION,
+          campaignUpdatedAt: CAMPAIGN_UPDATED_AT,
+          savedCampaignSnapshot: state.savedCampaignSnapshot || null,
           pinnedIds: Array.from(state.pinnedIds),
           completedNumbers: Array.from(state.completedNumbers),
           completedOrder: state.completedOrder
@@ -2965,6 +2977,14 @@
       if (Array.isArray(data.organizations)) ORGANIZATIONS = data.organizations;
       if (data.partyMembers && typeof data.partyMembers === 'object') PARTY_MEMBERS = data.partyMembers;
       if (data.figureBios && typeof data.figureBios === 'object') FIGURE_BIOS = data.figureBios;
+      state.savedCampaignSnapshot = {
+        version: CAMPAIGN_VERSION,
+        updatedAt: CAMPAIGN_UPDATED_AT,
+        scenarios: CAMPAIGN_SCENARIOS,
+        organizations: ORGANIZATIONS,
+        partyMembers: PARTY_MEMBERS,
+        figureBios: FIGURE_BIOS
+      };
       if (resetOverrides) {
         state.completedNumbers = new Set();
         state.completedOrder = [];
@@ -6803,7 +6823,11 @@
     }
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible' && Date.now() - __lastSyncCheck > 15000) {
-        function hideSplash() {
+        syncExternalCampaign(false);
+      }
+    });
+
+    function hideSplash() {
       const splash = document.getElementById('app-splash');
       if (!splash || splash.dataset.dismissed) return;
       splash.dataset.dismissed = '1';
@@ -6832,9 +6856,38 @@
       }
     }
     initWithSplash();
-      }
-    });
-    syncExternalCampaign(false);
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').then((reg) => {
+          function promptUpdate(worker) {
+            const banner = document.getElementById('sw-update-banner');
+            const btn = document.getElementById('sw-reload-btn');
+            if (!banner || !btn) return;
+            banner.classList.remove('hidden');
+            btn.onclick = () => {
+              worker.postMessage({ type: 'SKIP_WAITING' });
+            };
+          }
+          if (reg.waiting) promptUpdate(reg.waiting);
+          reg.addEventListener('updatefound', () => {
+            const nw = reg.installing;
+            if (!nw) return;
+            nw.addEventListener('statechange', () => {
+              if (nw.state === 'installed' && navigator.serviceWorker.controller) {
+                promptUpdate(nw);
+              }
+            });
+          });
+          let refreshing = false;
+          navigator.serviceWorker.addEventListener('controllerchange', () => {
+            if (refreshing) return;
+            refreshing = true;
+            window.location.reload();
+          });
+        }).catch(() => {});
+      });
+    }
   </script>
 </body>
 </html>

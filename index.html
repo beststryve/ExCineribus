@@ -3299,7 +3299,9 @@
       partyCustom: {},
       scenarioEdits: {},
       figureEdits: {},
-      addedEntries: []
+      addedEntries: [],
+      dirtyCampaign: false,
+      savedCampaignSnapshot: null
     };
 
     try {
@@ -3310,6 +3312,16 @@
       }
       if (saved) {
         const parsed = JSON.parse(saved);
+        if (typeof parsed.campaignVersion === 'number') CAMPAIGN_VERSION = parsed.campaignVersion;
+        if (typeof parsed.campaignUpdatedAt === 'string') CAMPAIGN_UPDATED_AT = parsed.campaignUpdatedAt;
+        if (parsed.savedCampaignSnapshot && Array.isArray(parsed.savedCampaignSnapshot.scenarios)) {
+          state.savedCampaignSnapshot = parsed.savedCampaignSnapshot;
+          CAMPAIGN_SCENARIOS = parsed.savedCampaignSnapshot.scenarios;
+          if (Array.isArray(parsed.savedCampaignSnapshot.organizations)) ORGANIZATIONS = parsed.savedCampaignSnapshot.organizations;
+          if (parsed.savedCampaignSnapshot.partyMembers && typeof parsed.savedCampaignSnapshot.partyMembers === 'object') PARTY_MEMBERS = parsed.savedCampaignSnapshot.partyMembers;
+          if (parsed.savedCampaignSnapshot.figureBios && typeof parsed.savedCampaignSnapshot.figureBios === 'object') FIGURE_BIOS = parsed.savedCampaignSnapshot.figureBios;
+        }
+        if (typeof parsed.dirtyCampaign === 'boolean') state.dirtyCampaign = parsed.dirtyCampaign;
         if (Array.isArray(parsed.pinnedIds)) {
           state.pinnedIds = new Set(parsed.pinnedIds);
         }
@@ -3348,9 +3360,24 @@
       // Ignore storage errors in restricted environments
     }
 
+    function hasUnsavedLocalEdits() {
+      return Boolean(
+        state.dirtyCampaign ||
+        (state.completedNumbers && state.completedNumbers.size > 0) ||
+        Object.keys(state.partyCustom || {}).length > 0 ||
+        Object.keys(state.scenarioEdits || {}).length > 0 ||
+        Object.keys(state.figureEdits || {}).length > 0 ||
+        (state.addedEntries && state.addedEntries.length > 0)
+      );
+    }
+
     function saveUiState() {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          campaignVersion: CAMPAIGN_VERSION,
+          campaignUpdatedAt: CAMPAIGN_UPDATED_AT,
+          dirtyCampaign: Boolean(state.dirtyCampaign),
+          savedCampaignSnapshot: state.savedCampaignSnapshot || null,
           pinnedIds: Array.from(state.pinnedIds),
           completedNumbers: Array.from(state.completedNumbers),
           completedOrder: state.completedOrder,
@@ -3776,7 +3803,7 @@
       if (pinsEl) pinsEl.style.setProperty('--pin-inv-scale', (1 / Math.pow(z, 0.55)).toFixed(3));
     }
 
-    function applyCampaignPayload(data, resetOverrides = false) {
+    function applyCampaignPayload(data, resetOverrides = false, markDirty = false) {
       if (!data || !Array.isArray(data.scenarios)) return false;
       if (typeof data.version === 'number') CAMPAIGN_VERSION = data.version;
       if (typeof data.updatedAt === 'string') CAMPAIGN_UPDATED_AT = data.updatedAt;
@@ -3784,6 +3811,15 @@
       if (Array.isArray(data.organizations)) ORGANIZATIONS = data.organizations;
       if (data.partyMembers && typeof data.partyMembers === 'object') PARTY_MEMBERS = data.partyMembers;
       if (data.figureBios && typeof data.figureBios === 'object') FIGURE_BIOS = data.figureBios;
+      state.savedCampaignSnapshot = {
+        version: CAMPAIGN_VERSION,
+        updatedAt: CAMPAIGN_UPDATED_AT,
+        scenarios: CAMPAIGN_SCENARIOS,
+        organizations: ORGANIZATIONS,
+        partyMembers: PARTY_MEMBERS,
+        figureBios: FIGURE_BIOS
+      };
+      state.dirtyCampaign = Boolean(markDirty);
       if (resetOverrides) {
         state.completedNumbers = new Set();
         state.completedOrder = [];
@@ -3792,18 +3828,8 @@
         state.scenarioEdits = {};
         state.figureEdits = {};
         state.addedEntries = [];
-        if (typeof saveUiState === 'function') saveUiState();
-      } else if (data.partyMembers && typeof data.partyMembers === 'object' && state.partyCustom) {
-        // Newer synced campaign.json is authoritative for party member fields
-        Object.keys(state.partyCustom).forEach(id => {
-          if (state.partyCustom[id]) {
-            delete state.partyCustom[id].level;
-            delete state.partyCustom[id].profileImage;
-            delete state.partyCustom[id].bio;
-          }
-        });
-        if (typeof saveUiState === 'function') saveUiState();
       }
+      if (typeof saveUiState === 'function') saveUiState();
       if (typeof syncPartyLevelsToCombat === 'function') syncPartyLevelsToCombat();
       return true;
     }
@@ -3831,11 +3857,19 @@
           )
         );
         if (isNewer) {
-          applyCampaignPayload(remote, true);
+          if (hasUnsavedLocalEdits()) {
+            if (!manual) {
+              // Never silently wipe unsaved GM edits on page load or tab switch!
+              return;
+            }
+            const ok = window.confirm(`Remote campaign.json (v${remoteVer}) is newer than your synced baseline, but you have unsaved local GM edits. Discard local edits and load remote?`);
+            if (!ok) return;
+          }
+          applyCampaignPayload(remote, true, false);
           render();
-          showToast(`Campaign updated to v${remoteVer}`);
+          showToast(`Campaign synced to v${remoteVer}`);
         } else if (manual) {
-          showToast(`Up to date (v${CAMPAIGN_VERSION})`);
+          showToast(hasUnsavedLocalEdits() ? `Local GM edits pending publish (base v${CAMPAIGN_VERSION})` : `Up to date (v${CAMPAIGN_VERSION})`);
         }
       } catch (e) {
         if (manual) showToast('Offline — using cached campaign data.');
@@ -8285,7 +8319,7 @@
       document.getElementById('json-editor-apply').addEventListener('click', () => {
         try {
           const parsed = JSON.parse(jsonTextarea.value);
-          if (!applyCampaignPayload(parsed, true)) {
+          if (!applyCampaignPayload(parsed, true, true)) {
             showToast('Invalid campaign JSON structure.', true);
             return;
           }
@@ -8320,14 +8354,18 @@
       document.getElementById('gh-publish-close').addEventListener('click', () => ghModal.classList.add('hidden'));
       document.getElementById('gh-publish-cancel').addEventListener('click', () => ghModal.classList.add('hidden'));
       document.getElementById('gh-publish-submit').addEventListener('click', async () => {
-        const repo = document.getElementById('gh-repo-input').value.trim();
+        const rawRepo = document.getElementById('gh-repo-input').value.trim();
+        const repo = rawRepo
+          .replace(/^https?:\/\/(?:www\.)?github\.com\//i, '')
+          .replace(/\.git$/i, '')
+          .replace(/^\/+|\/+$/g, '');
         const branch = document.getElementById('gh-branch-input').value.trim() || 'main';
-        const path = document.getElementById('gh-path-input').value.trim() || 'campaign.json';
+        const path = (document.getElementById('gh-path-input').value.trim() || 'campaign.json').replace(/^\/+/, '');
         const token = document.getElementById('gh-token-input').value.trim();
         const message = document.getElementById('gh-msg-input').value.trim() || 'Update campaign.json';
         const statusEl = document.getElementById('gh-publish-status');
-        if (!repo || !token) {
-          statusEl.textContent = 'Please enter both repository (owner/repo) and a fine-grained GitHub token.';
+        if (!repo || !repo.includes('/') || !token) {
+          statusEl.textContent = 'Please enter repository as owner/repo (e.g. beststryve/ExCineribus) and a fine-grained GitHub token.';
           statusEl.className = 'text-[11px] text-red-400';
           return;
         }
@@ -8341,13 +8379,19 @@
           const headers = {
             'Authorization': `Bearer ${token}`,
             'Accept': 'application/vnd.github+json',
-            'Content-Type': 'application/json'
+            'Content-Type': 'application/json',
+            'X-GitHub-Api-Version': '2022-11-28'
           };
           let sha = undefined;
           let remoteVersion = 0;
-          const getRes = await fetch(`${apiBase}?ref=${encodeURIComponent(branch)}`, { headers });
+          const getRes = await fetch(`${apiBase}?ref=${encodeURIComponent(branch)}&_t=${Date.now()}`, {
+            headers,
+            cache: 'no-store'
+          });
           if (getRes.ok) {
-            const meta = await getRes.json();
+            const metaText = await getRes.text();
+            let meta = {};
+            try { meta = JSON.parse(metaText); } catch (pe) {}
             sha = meta.sha;
             try {
               if (meta.content) {
@@ -8359,6 +8403,11 @@
                 if (remoteObj && typeof remoteObj.version === 'number') remoteVersion = remoteObj.version;
               }
             } catch (parseErr) {}
+          } else if (getRes.status !== 404) {
+            const errTxt = await getRes.text().catch(() => '');
+            let errMsg = `HTTP ${getRes.status}`;
+            try { const ej = JSON.parse(errTxt); if (ej.message) errMsg = `${ej.message} (HTTP ${getRes.status})`; } catch (_) {}
+            throw new Error(errMsg);
           }
           CAMPAIGN_VERSION = Math.max(CAMPAIGN_VERSION || 1, remoteVersion || 0);
           const payload = buildCampaignPayload(true);
@@ -8372,13 +8421,16 @@
           const putRes = await fetch(apiBase, {
             method: 'PUT',
             headers,
+            cache: 'no-store',
             body: JSON.stringify({ message, content: contentB64, branch, ...(sha ? { sha } : {}) })
           });
           if (!putRes.ok) {
-            const errData = await putRes.json().catch(() => ({}));
-            throw new Error(errData.message || `HTTP ${putRes.status}`);
+            const errTxt = await putRes.text().catch(() => '');
+            let errMsg = `HTTP ${putRes.status}`;
+            try { const ej = JSON.parse(errTxt); if (ej.message) errMsg = `${ej.message} (HTTP ${putRes.status})`; } catch (_) {}
+            throw new Error(errMsg);
           }
-          applyCampaignPayload(payload, true);
+          applyCampaignPayload(payload, true, false);
           render();
           ghModal.classList.add('hidden');
           showToast(`Published campaign.json (v${payload.version}) to GitHub!`);
@@ -8413,7 +8465,7 @@
         reader.onload = () => {
           try {
             const parsed = JSON.parse(reader.result);
-            if (!applyCampaignPayload(parsed, true)) {
+            if (!applyCampaignPayload(parsed, true, true)) {
               showToast('Invalid campaign JSON file.', true);
               return;
             }
@@ -8448,7 +8500,11 @@
     }
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible' && Date.now() - __lastSyncCheck > 15000) {
-        function hideSplash() {
+        syncExternalCampaign(false);
+      }
+    });
+
+    function hideSplash() {
       const splash = document.getElementById('app-splash');
       if (!splash || splash.dataset.dismissed) return;
       splash.dataset.dismissed = '1';
@@ -8521,9 +8577,38 @@
     }
 
     initWithSplash();
-      }
-    });
-    syncExternalCampaign(false);
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').then((reg) => {
+          function promptUpdate(worker) {
+            const banner = document.getElementById('sw-update-banner');
+            const btn = document.getElementById('sw-reload-btn');
+            if (!banner || !btn) return;
+            banner.classList.remove('hidden');
+            btn.onclick = () => {
+              worker.postMessage({ type: 'SKIP_WAITING' });
+            };
+          }
+          if (reg.waiting) promptUpdate(reg.waiting);
+          reg.addEventListener('updatefound', () => {
+            const nw = reg.installing;
+            if (!nw) return;
+            nw.addEventListener('statechange', () => {
+              if (nw.state === 'installed' && navigator.serviceWorker.controller) {
+                promptUpdate(nw);
+              }
+            });
+          });
+          let refreshing = false;
+          navigator.serviceWorker.addEventListener('controllerchange', () => {
+            if (refreshing) return;
+            refreshing = true;
+            window.location.reload();
+          });
+        }).catch(() => {});
+      });
+    }
   </script>
 </body>
 </html>

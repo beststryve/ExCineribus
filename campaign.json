@@ -1,6 +1,6 @@
 {
-  "version": 1,
-  "updatedAt": "2026-12-07T16:01:29.546Z",
+  "version": 2,
+  "updatedAt": "2026-12-08T17:03:54.562Z",
   "scenarios": [
     {
       "id": "scenario-0",
@@ -36,7 +36,8 @@
           "scenarioNumber": 1
         }
       ],
-      "conclusion": null
+      "conclusion": null,
+      "status": "complete"
     },
     {
       "id": "scenario-1",
@@ -101,7 +102,8 @@
           "label": "Ruinous Crypt",
           "scenarioNumber": 2
         }
-      ]
+      ],
+      "status": "complete"
     },
     {
       "id": "scenario-2",
@@ -173,7 +175,8 @@
           "label": "Frozen Hollow",
           "scenarioNumber": 3
         }
-      ]
+      ],
+      "status": "complete"
     },
     {
       "id": "char-cragheart-kia",
@@ -238,7 +241,7 @@
           "At the back of the cavern, the party recovers a freezing small blue sphere and brings it back to Hail at the Crooked Bone.",
           "Hail identifies the orb as a rift contained within a spherical barrier, channels raw planar strength into the party as an experiment, and mentions she could create a more permanent effect given enough gold as a containment medium.",
           "She lets the party keep the orb to deal with any more portals (5), warning them to be careful.",
-          "Back at The Sleeping Lion Inn that night, the party finds an unsigned note on their pillow with a time, a place, and a crude drawing of a trident rising through a spiral\u2014an invitation to a secret meeting (4)."
+          "Back at The Sleeping Lion Inn that night, the party finds an unsigned note on their pillow with a time, a place, and a crude drawing of a trident rising through a spiral—an invitation to a secret meeting (4)."
         ]
       },
       "rewards": [
@@ -266,7 +269,8 @@
           "label": "Forgotten Crypt",
           "scenarioNumber": 5
         }
-      ]
+      ],
+      "status": "complete"
     },
     {
       "id": "scenario-88",
@@ -298,7 +302,7 @@
       ],
       "summary": [
         "Turning off the East Road at the point marked by the book Councilwoman Vale's daughter found, the party spends days bushwhacking to the tower's location only to find stoney ruins.",
-        "With upset forest creatures blocking retreat, the party must push forward\u2014either through an unstable, sludgy underground tunnel into the tower's depths or by hacking through thick overgrowth."
+        "With upset forest creatures blocking retreat, the party must push forward—either through an unstable, sludgy underground tunnel into the tower's depths or by hacking through thick overgrowth."
       ],
       "conclusion": {
         "section": "119.6",
@@ -317,7 +321,8 @@
           "type": "Global Achievement",
           "label": "Gain one \"Ancient Technology\" global achievement. If this is your fifth \"Ancient Technology\" global achievement, read 109.3."
         }
-      ]
+      ],
+      "status": "complete"
     },
     {
       "id": "scenario-4",
@@ -350,7 +355,7 @@
         "section": "7.4",
         "events": [
           "Back in the dingy apartment, Nilba pays the party and explains that the black-robed cultists are summoning corrupted demons across the region to build an army to destroy Gloomhaven and Casskia.",
-          "Nilba reveals that The Sect's master is the Prime Demon\u2014ruler over all other demons in the elemental plane\u2014who alone can prevent the calamity, despite the Gloomhaven Council, merchants, and military (and Harmon) hunting them.",
+          "Nilba reveals that The Sect's master is the Prime Demon—ruler over all other demons in the elemental plane—who alone can prevent the calamity, despite the Gloomhaven Council, merchants, and military (and Harmon) hunting them.",
           "Nilba asks the party to keep pretending to bow to the powers of the city (7) while killing the cultists (6) before their plan is complete."
         ]
       },
@@ -379,7 +384,8 @@
           "label": "Black Barrow",
           "scenarioNumber": 7
         }
-      ]
+      ],
+      "status": "complete"
     },
     {
       "id": "scenario-5",
@@ -453,7 +459,8 @@
           "label": "Temple of the Seer",
           "scenarioNumber": 28
         }
-      ]
+      ],
+      "status": "complete"
     },
     {
       "id": "scenario-6",
@@ -491,7 +498,7 @@
         "events": [
           "With the undead destroyed, a hooded man claps from the crypt entrance, revealing the site was a trap (\"honey pot\") meant for The Sect and that the undead minions were theirs.",
           "He claims The Sect are demon-worshiping traitors using the party to eliminate competition while plotting to overthrow the Council and military, offering better coin if the party works for them instead.",
-          "Before disappearing, he tosses down a blood-red pouch spilling gold coins\u2014signaling that the Merchant's Guild wants to meet."
+          "Before disappearing, he tosses down a blood-red pouch spilling gold coins—signaling that the Merchant's Guild wants to meet."
         ]
       },
       "rewards": [
@@ -518,7 +525,8 @@
           "label": "Ritual Chamber",
           "scenarioNumber": 11
         }
-      ]
+      ],
+      "status": "complete"
     },
     {
       "id": "scenario-28",
@@ -550,18 +558,18 @@
         {
           "name": "The Seer",
           "affiliation": "Ancient Living Temple",
-          "details": "Predates the ancients and the mountains\u2014the temple itself is the Seer. Identifies the orb as one half of the Eye of the Elements, explains The Gloom is split across planes like Hail, and offers one final answer (wealth, power, or adventure)."
+          "details": "Predates the ancients and the mountains—the temple itself is the Seer. Identifies the orb as one half of the Eye of the Elements, explains The Gloom is split across planes like Hail, and offers one final answer (wealth, power, or adventure)."
         }
       ],
       "summary": [
         "Concerned about the party carrying an artifact of unknown power, Hail sends them to learn more about the orb; a novice at the Temple of the Great Oak points to a weathered scroll about a great seer in the Watcher Mountains.",
-        "Scaling the cliff to a huge triangular door in the mountainside, a deep voice welcomes them\u2014on the condition of surviving a trial\u2014as massive stone constructs materialize inside."
+        "Scaling the cliff to a huge triangular door in the mountainside, a deep voice welcomes them—on the condition of surviving a trial—as massive stone constructs materialize inside."
       ],
       "conclusion": {
         "section": "67.3",
         "events": [
           "The party realizes the temple itself is the Seer, and spots an altar with a circular indentation and glowing conduits.",
-          "The Seer reveals the orb is one half of the Eye of the Elements\u2014and that until both halves are reunited, their Aesther enemy cannot be killed; The Gloom is split across planes like Hail, with the Eye acting as the bridge to its tethers (39).",
+          "The Seer reveals the orb is one half of the Eye of the Elements—and that until both halves are reunited, their Aesther enemy cannot be killed; The Gloom is split across planes like Hail, with the Eye acting as the bridge to its tethers (39).",
           "Noting that Hail knows more than she is saying and that others guard needed knowledge (42), the Seer offers one final answer (great wealth, great power, or the thrill of adventure); the party chooses adventure (76.4)."
         ]
       },
@@ -582,7 +590,8 @@
           "scenarioNumber": 74,
           "condition": "Chose adventure (76.4)"
         }
-      ]
+      ],
+      "status": "complete"
     },
     {
       "id": "char-scribbles-pq",
@@ -643,7 +652,8 @@
           "label": "Alchemy Lab",
           "scenarioNumber": 62
         }
-      ]
+      ],
+      "status": "complete"
     },
     {
       "id": "scenario-62",
@@ -673,7 +683,7 @@
         }
       ],
       "summary": [
-        "At the University, the Quatryl researcher squeezes the passionivy fruit into a green mixture\u2014which unexpectedly turns red, forcing everyone to sprint out moments before an explosion rocks the lab.",
+        "At the University, the Quatryl researcher squeezes the passionivy fruit into a green mixture—which unexpectedly turns red, forcing everyone to sprint out moments before an explosion rocks the lab.",
         "Over the alarms, she calls for the party to recover the remaining ingredients from the storage rooms, while a Valrath with a surgeon's bonesaw runs past yelling that the cage doors were blown open."
       ],
       "conclusion": {
@@ -700,7 +710,8 @@
           "type": "Class Unlock",
           "label": "Open envelope Sawbones."
         }
-      ]
+      ],
+      "status": "complete"
     },
     {
       "id": "char-scribbles-retires",
@@ -748,12 +759,12 @@
       "number": null,
       "title": "Lumi Lovri The Spellweaver: Completes Personal Quest",
       "category": "Character",
-      "sourcePage": "Section 122.5 \u00b7 Adoptive Parent",
+      "sourcePage": "Section 122.5 · Adoptive Parent",
       "locations": [],
       "figures": [],
       "summary": [
         "Detouring into the Corpsewood on the way back to Gloomhaven to feed Lumi's bear cub, the party finds the cave empty, foliage destroyed, and deep gashes where something big was dragged into the woods.",
-        "A Vermling with a gnarled wooden staff reveals bandits kidnapped the bear and took it to their nearby main camp\u2014and agrees to help rescue it after hearing the bear calling for help in his mind."
+        "A Vermling with a gnarled wooden staff reveals bandits kidnapped the bear and took it to their nearby main camp—and agrees to help rescue it after hearing the bear calling for help in his mind."
       ],
       "conclusion": null,
       "rewards": [
@@ -772,7 +783,7 @@
       "category": "Scenario",
       "unlockedBy": "Lumi Lovri The Spellweaver: Completes Personal Quest (Section 122.5)",
       "complexity": "2/3",
-      "designer": "Dennis V\u00f6gele",
+      "designer": "Dennis Vögele",
       "sourcePage": "Page 81 & Section 127.3",
       "locations": [
         "Corpsewood"
@@ -813,7 +824,8 @@
           "type": "Class Unlock",
           "label": "Open envelope Wildfury."
         }
-      ]
+      ],
+      "status": "complete"
     },
     {
       "id": "char-lumi-retires",
@@ -923,7 +935,8 @@
           "type": "Personal Quest",
           "label": "Add personal quest 17 to the personal quest deck."
         }
-      ]
+      ],
+      "status": "complete"
     },
     {
       "id": "char-wyrm-joins",
@@ -946,7 +959,7 @@
       "number": null,
       "title": "Catalyst The Tinkerer: Completes Personal Quest",
       "category": "Character",
-      "sourcePage": "Section 71.2 \u00b7 Augmented Abilities",
+      "sourcePage": "Section 71.2 · Augmented Abilities",
       "locations": [],
       "figures": [],
       "summary": [
@@ -1052,7 +1065,8 @@
           "type": "Road Event",
           "label": "Draw event R-30, resolve it immediately, and then add it to the road deck afterwards."
         }
-      ]
+      ],
+      "status": "complete"
     },
     {
       "id": "scenario-42",
@@ -1062,7 +1076,7 @@
       "category": "Scenario",
       "unlockedBy": "Section 67.3",
       "complexity": "2/3",
-      "designer": "Dennis V\u00f6gele",
+      "designer": "Dennis Vögele",
       "sourcePage": "Page 51 & Section 110.4",
       "locations": [
         "The Brown Door (Old Docks District, Gloomhaven)",
@@ -1083,14 +1097,14 @@
         }
       ],
       "summary": [
-        "At the Brown Door pub in the Old Docks district, Spymaster Argeise Gantry reveals The Vigil hoards any texts mentioning the Gloom\u2014meaning any book that could help with the Eye of the Elements is likely in their possession.",
+        "At the Brown Door pub in the Old Docks district, Spymaster Argeise Gantry reveals The Vigil hoards any texts mentioning the Gloom—meaning any book that could help with the Eye of the Elements is likely in their possession.",
         "Tipped off that The Vigil is loading a wagon bound for their Watcher Mountains hideout, Argeise joins the party at dawn to ambush the wagon in transit.",
         "Catching the wagon in a narrow valley in the foothills of the Watcher Mountains, the party is ambushed by arrows from the ridges as Vigil troops sprint down to cut them off."
       ],
       "conclusion": {
         "section": "110.4",
         "events": [
-          "With the rear guard defeated, the party finds the fleeing wagon overturned in the road\u2014but before they can search the texts, Vigil soldiers arrive led by Candlekeeper Olenna Trice.",
+          "With the rear guard defeated, the party finds the fleeing wagon overturned in the road—but before they can search the texts, Vigil soldiers arrive led by Candlekeeper Olenna Trice.",
           "Trice mocks Argeise as \"Gloomhaven's bloodhound,\" refuses to parley, and draws her blade to kill the party."
         ]
       },
@@ -1101,7 +1115,8 @@
           "scenarioNumber": 43,
           "forceLinked": true
         }
-      ]
+      ],
+      "status": "complete"
     },
     {
       "id": "scenario-74",
@@ -1121,7 +1136,7 @@
       "figures": [],
       "summary": [
         "Following the map in the alchemist's logbook to the highlands north of the Watcher Mountains, the party searches for a rare strain of arrowvine.",
-        "Fighting fierce shifting winds across the plateaus, they arrive to find drake nests as far as the eye can see\u2014all currently sleeping."
+        "Fighting fierce shifting winds across the plateaus, they arrive to find drake nests as far as the eye can see—all currently sleeping."
       ],
       "conclusion": {
         "section": "108.5",
@@ -1161,7 +1176,7 @@
       "goals": "The scenario is complete when all enemies in it are dead. At the end of that round, read 47.1.",
       "figures": [],
       "summary": [
-        "Summoned by a red-envelope invitation to a Merchant's Guild penthouse in Gloomhaven's Coin District, the party meets Jekserah\u2014flanked by two tattooed Inox bodyguards\u2014who offers more reliable employment.",
+        "Summoned by a red-envelope invitation to a Merchant's Guild penthouse in Gloomhaven's Coin District, the party meets Jekserah—flanked by two tattooed Inox bodyguards—who offers more reliable employment.",
         "Jekserah hires them to track down a thief who stole important documents and bring back what's hers.",
         "Following rumors to a small hill on the edge of the Corpsewood, the party descends an overgrown staircase into darkness and confronts cutthroats whose leader orders them to attack."
       ],
@@ -1169,7 +1184,7 @@
         "section": "47.1",
         "pending": true,
         "events": [
-          "With the last bandit dead, the target thief is not among the bodies\u2014having fled down the stairway on the far side of the room into the catacombs below."
+          "With the last bandit dead, the target thief is not among the bodies—having fled down the stairway on the far side of the room into the catacombs below."
         ]
       },
       "rewardsPending": true,
@@ -1416,7 +1431,7 @@
       ],
       "summary": [
         "An Inox guide leads the party to a trail at the base of the quaking, smoking mountain to perform a ritual to save their village: \"Retrieve the artifacts and cast the greater into the flame.\"",
-        "Hours up the scorched terrain, the party enters a pair of warm, intricately carved stone doors to find pools of liquid flame glowing red\u2014and demons crawling out of the lava pits."
+        "Hours up the scorched terrain, the party enters a pair of warm, intricately carved stone doors to find pools of liquid flame glowing red—and demons crawling out of the lava pits."
       ],
       "conclusion": {
         "section": "126.5",
@@ -1496,7 +1511,7 @@
       "category": "Scenario",
       "unlockedBy": "Section 110.4",
       "complexity": "2/3",
-      "designer": "Dennis V\u00f6gele",
+      "designer": "Dennis Vögele",
       "sourcePage": "Page 52",
       "locations": [
         "Watcher Mountains"
@@ -1516,7 +1531,7 @@
       ],
       "summary": [
         "Standing between the party and the overturned wagon of stolen books, Candlekeeper Olenna Trice refuses Spymaster Argeise's plea to cooperate, branding them \"Servants of the Enemy.\"",
-        "As Argeise vows to take the books by force, Trice turns a scroll to ash in her hand\u2014infusing her shield with glowing light and her sword with flame\u2014and challenges them: \"Convince me.\""
+        "As Argeise vows to take the books by force, Trice turns a scroll to ash in her hand—infusing her shield with glowing light and her sword with flame—and challenges them: \"Convince me.\""
       ],
       "conclusion": null,
       "rewards": []
@@ -1566,45 +1581,45 @@
         "id": "party-zoidberg",
         "name": "Dr. Zoidberg",
         "charClass": "Sawbones",
+        "level": 4,
         "icon": "saw",
         "status": "Active",
-        "profileImage": "assets/zoidberg_portrait.jpg",
+        "profileImage": "./assets/zoidberg_portrait.jpg",
         "bio": "One of the most respected paths in Human society is to serve the Great Oak - a giant tree in the capital city of White Oak which is believed to be the source of all benevolence. Followers of the Oak typically provide medicine to their community through groups of Sawbones who do their best to ward off the pestilence and death that can manifest in larger Human cities. Contrary to popular belief, however, there is nothing miraculous about their healing methods, as anyone who as come to them with a gangrenous leg knows all too well. The mystique of the profession can get lost amongst the screams when the Sawbones hacks off a limb.",
-        "notes": "Joined the party following Scenario 62: Alchemy Lab.",
-        "level": 3
+        "notes": "Joined the party following Scenario 62: Alchemy Lab."
       },
       {
         "id": "party-wyrm",
         "name": "Wyrm",
         "charClass": "Plagueherald",
+        "level": 3,
         "icon": "plagueherald",
         "status": "Active",
-        "profileImage": "assets/wyrm_portrait.jpg",
-        "bio": "A Harrower is not one single life form, but rather a swarm of thousands of insects gathered to form a hive-mind intelligence. Their existence, in fact, predates all other sentient life, going back to the volatile early ages of the world. They have always maintained their distance from the operations of humans and other ancestries, concerning themselves with their own disparate machinations. When Harrowes do interact with others, they shape their swarms into a vaguely Human form, so as to minimize the other party\u2019s discomfort.\n\nHarrowers may also prove disconcerting to others because of the reputation of the followers of Xorn - Harrowers who embrace a world filled with corruption and illness. Either misguided or ignorant of physiology different from their own, these Plagueheralds believe that the spread of disease throughout a society will strengthen it and propel it towards great things. One should be wary of allying with a Plagueherald. Their ability to spread decay and death across both sides of the battlefield is a terrifying thing to behold.",
-        "notes": "Onyx reborn as Wyrm the Plagueherald following Scenario 58: Palace of Ice.",
-        "level": 3
+        "profileImage": "./assets/wyrm_portrait.jpg",
+        "bio": "A Harrower is not one single life form, but rather a swarm of thousands of insects gathered to form a hive-mind intelligence. Their existence, in fact, predates all other sentient life, going back to the volatile early ages of the world. They have always maintained their distance from the operations of humans and other ancestries, concerning themselves with their own disparate machinations. When Harrowes do interact with others, they shape their swarms into a vaguely Human form, so as to minimize the other party’s discomfort.\n\nHarrowers may also prove disconcerting to others because of the reputation of the followers of Xorn - Harrowers who embrace a world filled with corruption and illness. Either misguided or ignorant of physiology different from their own, these Plagueheralds believe that the spread of disease throughout a society will strengthen it and propel it towards great things. One should be wary of allying with a Plagueherald. Their ability to spread decay and death across both sides of the battlefield is a terrifying thing to behold.",
+        "notes": "Onyx reborn as Wyrm the Plagueherald following Scenario 58: Palace of Ice."
       },
       {
         "id": "party-mama-little",
         "name": "Mama & Little",
         "charClass": "Wildfury",
+        "level": 3,
         "icon": "wildfury",
         "status": "Active",
-        "profileImage": "assets/mama_little_portrait.jpg",
-        "bio": "Vermlings share a strong kinship with the natural world through their cultural practices. Many Vermling clans use very little technology, preferring their existence to remain close to nature. Because of this, some have attuned themselves to the feelings of the wilds around them and choose to act as its avatar. Nature\u2019s wrath rains down upon their enemies with invocations of fangs and claws.",
-        "notes": "Joined the party following Scenario 66: A Friend in Need and Lumi Lovri's retirement.",
-        "level": 3
+        "profileImage": "./assets/mama_little_portrait.jpg",
+        "bio": "Vermlings share a strong kinship with the natural world through their cultural practices. Many Vermling clans use very little technology, preferring their existence to remain close to nature. Because of this, some have attuned themselves to the feelings of the wilds around them and choose to act as its avatar. Nature’s wrath rains down upon their enemies with invocations of fangs and claws.",
+        "notes": "Joined the party following Scenario 66: A Friend in Need and Lumi Lovri's retirement."
       },
       {
         "id": "party-whisper",
         "name": "Whisper",
         "charClass": "Soultether",
+        "level": 3,
         "icon": "soulthether",
         "status": "Active",
-        "profileImage": "assets/whisper_portrait.jpg",
+        "profileImage": "./assets/whisper_portrait.jpg",
         "bio": "Aesthers were once Human, but a tragedy long ago caused them to lose their physical form, scattering it across the infinite planes. Those who willed their psyche back together returned to a world they no longer recognized, and so they left, traveling the planes in search of knowledge and hidden insights. Occasionally they return, driven by varied purposes and employing bewildering methods.\n\nThe planes are not as discrete as one would think. All living things are connected across all planes, and those with the proper knowledge can learn to see those connections. With enough power and skill, Soultethers can pull on those connections and bring fantastic creatures across the planar barriers into their world. Such efforts are taxing, but the result is an army of the most dangerous creatures across the infinite planes.",
-        "notes": "Joined the party following Catalyst the Tinkerer's retirement.",
-        "level": 3
+        "notes": "Joined the party following Catalyst the Tinkerer's retirement."
       }
     ],
     "previous": [
@@ -1646,7 +1661,7 @@
         "status": "Retired",
         "profileImage": "",
         "bio": "",
-        "notes": "Completed Personal Quest (Section 122.5 \u00b7 Adoptive Parent, unlocked Scenario 66: A Friend in Need) and retired."
+        "notes": "Completed Personal Quest (Section 122.5 · Adoptive Parent, unlocked Scenario 66: A Friend in Need) and retired."
       },
       {
         "id": "party-catalyst",
@@ -1656,18 +1671,18 @@
         "status": "Retired",
         "profileImage": "",
         "bio": "",
-        "notes": "Completed Personal Quest (Section 71.2 \u00b7 Augmented Abilities) and retired in Section 86.5."
+        "notes": "Completed Personal Quest (Section 71.2 · Augmented Abilities) and retired in Section 86.5."
       }
     ]
   },
   "figureBios": {
     "Jekserah": {
       "displayName": "Jekserah",
-      "bio": "The Valrath merchant who first sought your mercenary services. She could be a mighty ally, but be careful. She's only interested in what's best for her\u2014and her purse."
+      "bio": "The Valrath merchant who first sought your mercenary services. She could be a mighty ally, but be careful. She's only interested in what's best for her—and her purse."
     },
     "First Shield Nithran Harmon": {
       "displayName": "First Shield Nithran Harmon",
-      "bio": "First Shield of the City Guard, a high-ranking human commander of the Gloomhaven military. They believe in the importance of the military in keeping Gloomhaven safe, but are constantly under-resourced and under-staffed\u2014which is why they often hire you to help."
+      "bio": "First Shield of the City Guard, a high-ranking human commander of the Gloomhaven military. They believe in the importance of the military in keeping Gloomhaven safe, but are constantly under-resourced and under-staffed—which is why they often hire you to help."
     },
     "Argeise Gantry": {
       "displayName": "Spymaster Argeise Gantry",

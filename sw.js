@@ -1,18 +1,18 @@
-const CACHE_NAME = 'ex-cineribus-shell-v12';
+const CACHE_NAME = 'ex-cineribus-shell-v24';
 const SHELL_ASSETS = [
   './',
   './index.html',
   './player.html',
+  './assets-bundle.js',
   './manifest.webmanifest',
   './player-manifest.webmanifest',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/apple-touch-icon.png',
   './assets/world_map.jpg',
-  './assets/zoidberg_portrait.jpg',
-  './assets/wyrm_portrait.jpg',
-  './assets/mama_little_portrait.jpg',
-  './assets/whisper_portrait.jpg'
+  './assets/fonts/GermaniaOne-Regular.ttf',
+  './assets/fonts/PirataOne-Gloomhaven.ttf',
+  './assets/fonts/majallab.ttf'
 ];
 
 self.addEventListener('install', (event) => {
@@ -40,7 +40,6 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
   if (event.request.method !== 'GET' || url.origin !== self.location.origin) return;
 
-  // Always prefer network for campaign.json so players get Master updates immediately
   if (url.pathname.endsWith('/campaign.json')) {
     event.respondWith(
       fetch(event.request, { cache: 'no-store' })
@@ -54,17 +53,16 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Cache-first with background refresh for app shell & assets
   event.respondWith(
     caches.match(event.request).then((cached) => {
-      const networkFetch = fetch(event.request).then((res) => {
-        if (res && res.ok) {
+      if (cached) return cached;
+      return fetch(event.request).then((res) => {
+        if (res && res.status === 200) {
           const copy = res.clone();
           caches.open(CACHE_NAME).then((c) => c.put(event.request, copy));
         }
         return res;
-      }).catch(() => cached);
-      return cached || networkFetch;
+      });
     })
   );
 });

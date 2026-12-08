@@ -1570,7 +1570,8 @@
         "status": "Active",
         "profileImage": "assets/zoidberg_portrait.jpg",
         "bio": "One of the most respected paths in Human society is to serve the Great Oak - a giant tree in the capital city of White Oak which is believed to be the source of all benevolence. Followers of the Oak typically provide medicine to their community through groups of Sawbones who do their best to ward off the pestilence and death that can manifest in larger Human cities. Contrary to popular belief, however, there is nothing miraculous about their healing methods, as anyone who as come to them with a gangrenous leg knows all too well. The mystique of the profession can get lost amongst the screams when the Sawbones hacks off a limb.",
-        "notes": "Joined the party following Scenario 62: Alchemy Lab."
+        "notes": "Joined the party following Scenario 62: Alchemy Lab.",
+        "level": 3
       },
       {
         "id": "party-wyrm",
@@ -1580,7 +1581,8 @@
         "status": "Active",
         "profileImage": "assets/wyrm_portrait.jpg",
         "bio": "A Harrower is not one single life form, but rather a swarm of thousands of insects gathered to form a hive-mind intelligence. Their existence, in fact, predates all other sentient life, going back to the volatile early ages of the world. They have always maintained their distance from the operations of humans and other ancestries, concerning themselves with their own disparate machinations. When Harrowes do interact with others, they shape their swarms into a vaguely Human form, so as to minimize the other party’s discomfort.\n\nHarrowers may also prove disconcerting to others because of the reputation of the followers of Xorn - Harrowers who embrace a world filled with corruption and illness. Either misguided or ignorant of physiology different from their own, these Plagueheralds believe that the spread of disease throughout a society will strengthen it and propel it towards great things. One should be wary of allying with a Plagueherald. Their ability to spread decay and death across both sides of the battlefield is a terrifying thing to behold.",
-        "notes": "Onyx reborn as Wyrm the Plagueherald following Scenario 58: Palace of Ice."
+        "notes": "Onyx reborn as Wyrm the Plagueherald following Scenario 58: Palace of Ice.",
+        "level": 3
       },
       {
         "id": "party-mama-little",
@@ -1590,7 +1592,8 @@
         "status": "Active",
         "profileImage": "assets/mama_little_portrait.jpg",
         "bio": "Vermlings share a strong kinship with the natural world through their cultural practices. Many Vermling clans use very little technology, preferring their existence to remain close to nature. Because of this, some have attuned themselves to the feelings of the wilds around them and choose to act as its avatar. Nature’s wrath rains down upon their enemies with invocations of fangs and claws.",
-        "notes": "Joined the party following Scenario 66: A Friend in Need and Lumi Lovri's retirement."
+        "notes": "Joined the party following Scenario 66: A Friend in Need and Lumi Lovri's retirement.",
+        "level": 3
       },
       {
         "id": "party-whisper",
@@ -1600,7 +1603,8 @@
         "status": "Active",
         "profileImage": "assets/whisper_portrait.jpg",
         "bio": "Aesthers were once Human, but a tragedy long ago caused them to lose their physical form, scattering it across the infinite planes. Those who willed their psyche back together returned to a world they no longer recognized, and so they left, traveling the planes in search of knowledge and hidden insights. Occasionally they return, driven by varied purposes and employing bewildering methods.\n\nThe planes are not as discrete as one would think. All living things are connected across all planes, and those with the proper knowledge can learn to see those connections. With enough power and skill, Soultethers can pull on those connections and bring fantastic creatures across the planar barriers into their world. Such efforts are taxing, but the result is an army of the most dangerous creatures across the infinite planes.",
-        "notes": "Joined the party following Catalyst the Tinkerer's retirement."
+        "notes": "Joined the party following Catalyst the Tinkerer's retirement.",
+        "level": 3
       }
     ],
     "previous": [

@@ -1294,7 +1294,8 @@
           <div id="add-scenario-fields" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label class="block text-stone-400 mb-1">Scenario #</label>
-              <input id="add-sc-number" type="number" placeholder="e.g. 43" class="w-full px-3 py-1.5 rounded-lg bg-[#211216] border border-[#3f2027] text-stone-100 focus:outline-none focus:border-amber-500/60" />
+              <input id="add-sc-number" type="number" placeholder="e.g. 12 or 43" class="w-full px-3 py-1.5 rounded-lg bg-[#211216] border border-[#3f2027] text-stone-100 focus:outline-none focus:border-amber-500/60" />
+              <div id="add-sc-db-hint" class="hidden text-[10px] text-emerald-300 mt-1"></div>
             </div>
             <div>
               <label class="block text-stone-400 mb-1">Status</label>
@@ -1493,6 +1494,111 @@
 
   <script>
     // Grounded campaign data: only facts directly observed in user-uploaded scenario images.
+    const SCENARIO_DATABASE = {
+  "12": {
+    "id": "scenario-12",
+    "number": 12,
+    "mapCoord": "G3",
+    "title": "Inox Encampment",
+    "category": "Scenario",
+    "unlockedBy": "Section 19.3",
+    "complexity": "2/3",
+    "designer": "Isaac Childres",
+    "sourcePage": "Page 16 & Section 13.2",
+    "locations": [
+      "Merchant's Guild Penthouse (Gloomhaven)",
+      "Inox Encampment (Dagger Forest)"
+    ],
+    "goals": "The scenario is complete when 5xC enemies have been killed. At the end of that round, read 13.2.",
+    "figures": [
+      {
+        "name": "Jekserah",
+        "affiliation": "The Merchant's Guild",
+        "details": "Lounges on an elegant fainting couch in her Merchant's Guild penthouse, hires the party to make an example of an Inox clan in the Dagger Forest that has been ransacking Guild caravans, pays them a heavy bag of coins afterward, and hints at an even more profitable use for their services."
+      }
+    ],
+    "summary": [
+      "From an elegant fainting couch in her Merchant's Guild penthouse, Jekserah complains that Inox in the Dagger Forest have ransacked several Guild caravans over the past year while the city guards remain too busy taking bribes at the port.",
+      "She singles out one especially bold clan that has gained a reputation among other Inox as heroes of the forest, and hires the party to \"cut her losses\" and make an example of them.",
+      "Following Jekserah's directions into the Dagger Forest and slipping past patrols, the party finds a dense cluster of huts where heavily armed Inox\u2014wearing jade and copper flourishes\u2014work in a relaxed, chatty camp that looks more like a band of friends than typical raiders.",
+      "Reminding themselves of the innocent merchant lives lost to these marauders, the party prepares to attack."
+    ],
+    "conclusion": {
+      "section": "13.2",
+      "events": [
+        "The party completes its grim task as the surviving Inox flee into the forest dragging their wounded, breaking the morale of other thieving clans.",
+        "Though attacking a seemingly peaceful, unprepared village feels dishonorable, Jekserah's heavy bag of coins helps ease the party's conscience; she flatly insists they were murderers and thieves and that the East Road is now safer, while muffled laughter chimes from elsewhere in her apartment.",
+        "Pleased with the partnership, Jekserah muses that there may be an even more profitable use for the party's services\u2014eyeing them like a jeweler inspecting stock\u2014before signaling her bodyguards to see them out."
+      ]
+    },
+    "rewards": [
+      {
+        "type": "Gold",
+        "label": "Each character gains 20 gold."
+      },
+      {
+        "type": "Reputation",
+        "label": "Gain 1 The Merchant's Guild reputation.",
+        "reputationChanges": [
+          {
+            "faction": "The Merchant's Guild",
+            "delta": 1
+          }
+        ]
+      }
+    ]
+  },
+  "13": {
+    "id": "scenario-13",
+    "number": 13,
+    "mapCoord": "B5",
+    "title": "Icecrag Ascent",
+    "category": "Scenario",
+    "unlockedBy": "Section 25.4",
+    "complexity": "1/3",
+    "designer": "Isaac Childres",
+    "sourcePage": "Page 17 & Section 18.3",
+    "locations": [
+      "Copperneck Mountains",
+      "Icecrag Peak",
+      "Allikia"
+    ],
+    "goals": "The scenario is complete when all characters have escaped. At the end of that round, read 18.3.",
+    "figures": [
+      {
+        "name": "Gargantuan Drake",
+        "affiliation": "Icecrag Peak (Copperneck Mountains)",
+        "details": "Enormous winged drake perched atop a jagged boulder on the shoulder of Icecrag Peak. Offers to spare the party if they travel to the Savvas city of Allikia to retrieve his stolen flame gland, or dares them to climb to his lair and try to kill him."
+      }
+    ],
+    "summary": [
+      "Climbing northward into the Copperneck Mountains, the party battles worsening weather, heavy packs, and bone-chilling cold as they ascend the Icecrag\u2014wondering whether slaying a dragon is worth freezing to death.",
+      "Hearing a faint screeching sound on the wind, they creep forward through flurries of snow to keep a low profile.",
+      "Suddenly, growls erupt from the snowbanks ahead, and white-coated wolves are upon them before they can react."
+    ],
+    "conclusion": {
+      "section": "18.3",
+      "events": [
+        "Reaching the shoulder of Icecrag Peak above the clouds, the party is confronted by an enormous winged drake perched atop a jagged boulder.",
+        "Saying he has just eaten, the drake offers to spare them if they avenge him against a group of Savvas who subdued him in his sleep and removed one of his flame glands\u2014ordering them to travel to Allikia, kill as many as they can, and retrieve his stolen fire gland.",
+        "He dismisses 'storybook nonsense' about dragons and princesses, daring them instead to climb to his lair where they will most assuredly die before unfolding his wings to take off."
+      ]
+    },
+    "rewards": [
+      {
+        "type": "New Scenario",
+        "label": "Scorched Summit (if Scenario 32 is not complete; otherwise read 51.1)",
+        "scenarioNumber": 29
+      },
+      {
+        "type": "New Scenario",
+        "label": "Savvas Armory (if Scenario 32 is not complete; otherwise read 51.1)",
+        "scenarioNumber": 32
+      }
+    ]
+  }
+};
+
     let CAMPAIGN_SCENARIOS = [
       {
         id: 'scenario-0',
@@ -2568,6 +2674,7 @@
           }
         ]
       },
+      
       {
         id: 'scenario-74',
         number: 74,
@@ -3681,7 +3788,16 @@
         state.undoneNumbers = new Set();
         state.partyCustom = {};
         if (typeof saveUiState === 'function') saveUiState();
+      } else if (data.partyMembers && typeof data.partyMembers === 'object' && state.partyCustom) {
+        // Newer synced campaign.json is authoritative for party member levels
+        Object.keys(state.partyCustom).forEach(id => {
+          if (state.partyCustom[id] && state.partyCustom[id].level !== undefined) {
+            delete state.partyCustom[id].level;
+          }
+        });
+        if (typeof saveUiState === 'function') saveUiState();
       }
+      if (typeof syncPartyLevelsToCombat === 'function') syncPartyLevelsToCombat();
       return true;
     }
 
@@ -6214,7 +6330,7 @@
         const lv = Math.max(1, Math.min(9, Number(lvlSel.value) || 3));
         if (!state.partyCustom[id]) state.partyCustom[id] = {};
         state.partyCustom[id].level = lv;
-        const mem = (PARTY_MEMBERS.current || []).find(x => x.id === id);
+        const mem = [...(PARTY_MEMBERS.current || []), ...(PARTY_MEMBERS.previous || [])].find(x => x.id === id);
         if (mem) mem.level = lv;
         saveUiState();
         syncPartyLevelsToCombat();
@@ -7789,8 +7905,17 @@
           if (found) {
             if (custom.bio !== undefined) found.bio = custom.bio;
             if (custom.profileImage !== undefined) found.profileImage = custom.profileImage;
+            if (custom.level !== undefined) {
+              const lv = Math.max(1, Math.min(9, Number(custom.level) || 3));
+              found.level = lv;
+            }
           }
         });
+      });
+      (exportedParty.current || []).forEach(m => {
+        if (typeof getEffectivePartyLevel === 'function') {
+          m.level = getEffectivePartyLevel(m);
+        }
       });
       if (bumpVersion) CAMPAIGN_VERSION = (CAMPAIGN_VERSION || 1) + 1;
       return {
@@ -7954,7 +8079,67 @@
       };
       btnSc.addEventListener('click', () => setAddMode('scenario'));
       btnCh.addEventListener('click', () => setAddMode('character'));
+      let addMatchedDbEntry = null;
+      const addScHintEl = document.getElementById('add-sc-db-hint');
+      const clearAddScenarioForm = () => {
+        addMatchedDbEntry = null;
+        ['add-sc-number', 'add-sc-title', 'add-sc-map', 'add-sc-complexity', 'add-sc-unlocked', 'add-sc-designer', 'add-sc-goals', 'add-sc-summary', 'add-sc-conclusion', 'add-sc-rewards'].forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.value = '';
+        });
+        const stEl = document.getElementById('add-sc-status');
+        if (stEl) stEl.value = 'unlocked';
+        if (addScHintEl) { addScHintEl.textContent = ''; addScHintEl.classList.add('hidden'); }
+      };
+
+      const prefillScenarioFromDb = (rawVal) => {
+        const key = String(rawVal || '').trim();
+        const dbItem = (typeof SCENARIO_DATABASE !== 'undefined' && SCENARIO_DATABASE[key]) ? SCENARIO_DATABASE[key] : null;
+        if (dbItem) {
+          addMatchedDbEntry = dbItem;
+          document.getElementById('add-sc-title').value = dbItem.title || '';
+          document.getElementById('add-sc-map').value = dbItem.mapCoord || '';
+          document.getElementById('add-sc-complexity').value = dbItem.complexity || '';
+          document.getElementById('add-sc-unlocked').value = dbItem.unlockedBy || '';
+          document.getElementById('add-sc-designer').value = dbItem.designer || '';
+          document.getElementById('add-sc-goals').value = dbItem.goals || '';
+          document.getElementById('add-sc-summary').value = Array.isArray(dbItem.summary) ? dbItem.summary.join('\n') : '';
+          document.getElementById('add-sc-conclusion').value = (dbItem.conclusion && Array.isArray(dbItem.conclusion.events)) ? dbItem.conclusion.events.join('\n') : '';
+          document.getElementById('add-sc-rewards').value = Array.isArray(dbItem.rewards) ? dbItem.rewards.map(r => r.label || '').filter(Boolean).join('\n') : '';
+          if (addScHintEl) {
+            addScHintEl.textContent = `✓ Auto-populated from Scenario Database (#${key}: ${dbItem.title})`;
+            addScHintEl.classList.remove('hidden');
+          }
+          return;
+        }
+        if (addMatchedDbEntry) {
+          addMatchedDbEntry = null;
+          ['add-sc-title', 'add-sc-map', 'add-sc-complexity', 'add-sc-unlocked', 'add-sc-designer', 'add-sc-goals', 'add-sc-summary', 'add-sc-conclusion', 'add-sc-rewards'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.value = '';
+          });
+        }
+        const xhTitle = (typeof XHAVEN_GH2 !== 'undefined' && XHAVEN_GH2.scenarioNames && XHAVEN_GH2.scenarioNames[key]) || '';
+        if (xhTitle) {
+          document.getElementById('add-sc-title').value = xhTitle;
+          if (addScHintEl) {
+            addScHintEl.textContent = `Title pre-filled from GH2e index (#${key})`;
+            addScHintEl.classList.remove('hidden');
+          }
+        } else if (addScHintEl) {
+          addScHintEl.textContent = '';
+          addScHintEl.classList.add('hidden');
+        }
+      };
+
+      const addScNumberInput = document.getElementById('add-sc-number');
+      if (addScNumberInput) {
+        addScNumberInput.addEventListener('input', (ev) => prefillScenarioFromDb(ev.target.value));
+        addScNumberInput.addEventListener('change', (ev) => prefillScenarioFromDb(ev.target.value));
+      }
+
       addEntryBtn.addEventListener('click', () => {
+        clearAddScenarioForm();
         setAddMode('scenario');
         addEntryModal.classList.remove('hidden');
       });
@@ -7973,8 +8158,14 @@
           const status = document.getElementById('add-sc-status').value;
           const concLines = document.getElementById('add-sc-conclusion').value.split(/\r?\n/).map(x => x.trim()).filter(Boolean);
           const rewLines = document.getElementById('add-sc-rewards').value.split(/\r?\n/).map(x => x.trim()).filter(Boolean);
+          const dbSrc = (addMatchedDbEntry && Number(addMatchedDbEntry.number) === num) ? addMatchedDbEntry : null;
+          const dbRewMap = new Map((dbSrc && Array.isArray(dbSrc.rewards) ? dbSrc.rewards : []).map(r => [String(r.label || '').trim(), r]));
+          const structuredRewards = rewLines.map(lbl => {
+            const matched = dbRewMap.get(lbl);
+            return matched ? JSON.parse(JSON.stringify(matched)) : { type: 'Note', label: lbl };
+          });
           entry = {
-            id: `custom-sc-${num}-${Date.now()}`,
+            id: dbSrc ? (dbSrc.id || `scenario-${num}`) : `custom-sc-${num}-${Date.now()}`,
             number: num,
             title,
             category: 'Scenario',
@@ -7983,12 +8174,13 @@
             complexity: document.getElementById('add-sc-complexity').value.trim() || undefined,
             unlockedBy: document.getElementById('add-sc-unlocked').value.trim() || undefined,
             designer: document.getElementById('add-sc-designer').value.trim() || undefined,
+            sourcePage: dbSrc && dbSrc.sourcePage ? dbSrc.sourcePage : undefined,
             goals: document.getElementById('add-sc-goals').value.trim() || undefined,
             summary: document.getElementById('add-sc-summary').value.split(/\r?\n/).map(x => x.trim()).filter(Boolean),
-            locations: [],
-            figures: [],
-            conclusion: concLines.length ? { heading: 'Conclusion', events: concLines } : null,
-            rewards: rewLines.map(lbl => ({ type: 'Note', label: lbl }))
+            locations: dbSrc && Array.isArray(dbSrc.locations) ? dbSrc.locations.slice() : [],
+            figures: dbSrc && Array.isArray(dbSrc.figures) ? JSON.parse(JSON.stringify(dbSrc.figures)) : [],
+            conclusion: concLines.length ? { section: (dbSrc && dbSrc.conclusion && dbSrc.conclusion.section) ? dbSrc.conclusion.section : undefined, heading: 'Conclusion', events: concLines } : null,
+            rewards: structuredRewards
           };
         } else {
           const title = document.getElementById('add-ch-title').value.trim();

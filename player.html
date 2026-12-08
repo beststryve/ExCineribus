@@ -1901,6 +1901,7 @@
           }
         ]
       },
+      
       {
         id: 'scenario-74',
         number: 74,
@@ -2968,7 +2969,16 @@
         state.undoneNumbers = new Set();
         state.partyCustom = {};
         if (typeof saveUiState === 'function') saveUiState();
+      } else if (data.partyMembers && typeof data.partyMembers === 'object' && state.partyCustom) {
+        // Newer synced campaign.json is authoritative for party member levels
+        Object.keys(state.partyCustom).forEach(id => {
+          if (state.partyCustom[id] && state.partyCustom[id].level !== undefined) {
+            delete state.partyCustom[id].level;
+          }
+        });
+        if (typeof saveUiState === 'function') saveUiState();
       }
+      if (typeof syncPartyLevelsToCombat === 'function') syncPartyLevelsToCombat();
       return true;
     }
 

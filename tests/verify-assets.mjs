@@ -113,12 +113,26 @@ for (const htmlFile of ['index.html', 'player.html']) {
     }
   }
 
+  // HARD RULE: Modular-first architecture — massive HTML shells or inline style/script blocks are a critical failure
+  const lineCount = html.split(/\r?\n/).length;
+  if (lineCount > 2500) {
+    fail(`${htmlFile}: CRITICAL MODULAR-FIRST FAILURE — ${lineCount} lines (limit 2500). Split logic/data into ./js/*.js and ./styles.css`);
+  } else {
+    ok(`${htmlFile}: thin modular shell (${lineCount} lines)`);
+  }
+  if (/<style\b/i.test(html)) {
+    fail(`${htmlFile}: CRITICAL MODULAR-FIRST FAILURE — inline <style> block found; move CSS to ./styles.css`);
+  }
+
   // Verify any remaining inline scripts (e.g. splash failsafe)
   const scriptRe = /<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi;
   let idx = 0;
   let m;
   while ((m = scriptRe.exec(html)) !== null) {
     try {
+      if (m[1].length > 3000) {
+        fail(`${htmlFile}: CRITICAL MODULAR-FIRST FAILURE — inline script #${idx} is ${m[1].length} bytes (limit 3000); extract to ./js/`);
+      }
       new vm.Script(m[1], { filename: `${htmlFile}#inline${idx}` });
     } catch (err) {
       fail(`JS syntax error in ${htmlFile} inline script #${idx}: ${err.message}`);

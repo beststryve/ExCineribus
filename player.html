@@ -97,6 +97,15 @@
             World Map
           </button>
           <button
+            id="tab-flowchart"
+            type="button"
+            class="tab-btn whitespace-nowrap px-2.5 py-1.5 rounded-md text-xs sm:text-sm font-medium transition-colors text-stone-400 hover:text-stone-200 border border-transparent"
+            data-tab="flowchart"
+          >
+            Flowchart
+          </button>
+
+          <button
             id="tab-figures"
             type="button"
             class="tab-btn whitespace-nowrap px-2.5 py-1.5 rounded-md text-xs sm:text-sm font-medium transition-colors text-stone-400 hover:text-stone-200 border border-transparent"
@@ -401,6 +410,86 @@
       </section>
 
 
+
+      <!-- Campaign Flowchart View (Spoiler-Free Interactive SVG Graph) -->
+      <section id="view-flowchart" class="hidden space-y-4" aria-label="Campaign Flowchart">
+        <div class="card-surface border rounded-xl p-4 sm:p-5 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="text-base font-bold text-amber-200 flex items-center gap-2">
+                <i data-lucide="git-branch" class="w-4 h-4 text-amber-400"></i>
+                <span>Campaign Flowchart</span>
+              </h2>
+              <p class="text-xs text-stone-400 mt-0.5">Spoiler-free progression graph built from completed &amp; unlocked scenarios. Drag to pan, scroll to zoom, click any node to inspect.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <div class="inline-flex flex-wrap items-center gap-1 bg-[#211216] border border-[#3f2027] rounded-lg p-0.5">
+                <button type="button" data-fc-filter="all" class="fc-filter-btn px-2.5 py-1 rounded text-xs font-medium bg-red-900/45 text-amber-200 border border-amber-500/50">All</button>
+                <button type="button" data-fc-filter="complete" class="fc-filter-btn px-2.5 py-1 rounded text-xs font-medium text-stone-400 hover:text-stone-200 border border-transparent">Complete</button>
+                <button type="button" data-fc-filter="unlocked" class="fc-filter-btn px-2.5 py-1 rounded text-xs font-medium text-stone-400 hover:text-stone-200 border border-transparent">Unlocked</button>
+                <button type="button" data-fc-filter="blocked" class="fc-filter-btn px-2.5 py-1 rounded text-xs font-medium text-stone-400 hover:text-stone-200 border border-transparent">Blocked</button>
+                <button type="button" data-fc-filter="force" class="fc-filter-btn px-2.5 py-1 rounded text-xs font-medium text-stone-400 hover:text-stone-200 border border-transparent">Force Linked</button>
+              </div>
+              <div class="inline-flex items-center gap-1 bg-[#211216] border border-[#3f2027] rounded-lg p-0.5">
+                <button type="button" data-fc-zoom="out" class="px-2 py-1 text-xs font-bold text-stone-300 hover:text-white rounded" title="Zoom out">−</button>
+                <span id="fc-zoom-label" class="px-1.5 text-[11px] font-semibold text-amber-200 min-w-[2.7rem] text-center">100%</span>
+                <button type="button" data-fc-zoom="in" class="px-2 py-1 text-xs font-bold text-stone-300 hover:text-white rounded" title="Zoom in">+</button>
+                <button type="button" data-fc-zoom="fit" class="px-2 py-1 text-[11px] font-medium text-amber-200 hover:text-white border-l border-[#3f2027] rounded-r" title="Fit entire flowchart">Fit</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Legend -->
+          <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] text-stone-300 pt-2 border-t border-[#3f2027]/70">
+            <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-[#13201a] border border-emerald-500/80 inline-block"></span>Completed</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-[#211216] border border-amber-500/85 inline-block"></span>Unlocked</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-[#2a0c10] border-2 border-red-500 inline-block"></span>Force Linked (Required Next)</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-[#181314] border border-dashed border-stone-500 inline-block"></span>Blocked Prerequisite</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-[#1f1115] border border-[#8f5b66] inline-block"></span>Event / Personal Quest</span>
+            <span id="fc-summary-counts" class="ml-auto text-[11px] text-amber-200/80 font-medium"></span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+          <!-- Interactive Pan/Zoom SVG Canvas -->
+          <div class="lg:col-span-8 card-surface border border-[#4a262f] rounded-xl overflow-hidden shadow-xl">
+            <div id="flowchart-viewport" class="relative w-full h-[540px] sm:h-[620px] overflow-hidden cursor-grab active:cursor-grabbing bg-[#12090b]">
+              <svg id="flowchart-svg" class="w-full h-full block" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                  <filter id="fc-node-shadow" x="-12%" y="-14%" width="124%" height="136%">
+                    <feDropShadow dx="0" dy="3" stdDeviation="3.2" flood-color="#000000" flood-opacity="0.65" />
+                  </filter>
+                  <filter id="fc-selected-glow" x="-22%" y="-26%" width="144%" height="156%">
+                    <feDropShadow dx="0" dy="0" stdDeviation="5.5" flood-color="#fcd34d" flood-opacity="0.55" />
+                  </filter>
+                  <marker id="fc-arrow-complete" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="#34d399" />
+                  </marker>
+                  <marker id="fc-arrow-unlocked" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="#fbbf24" />
+                  </marker>
+                  <marker id="fc-arrow-force" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="#f87171" />
+                  </marker>
+                  <marker id="fc-arrow-blocked" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="#78716c" />
+                  </marker>
+                  <marker id="fc-arrow-origin" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="#b48a94" />
+                  </marker>
+                </defs>
+                <g id="flowchart-panzoom-group"></g>
+              </svg>
+            </div>
+          </div>
+
+          <!-- Selected Node Detail Panel -->
+          <div id="flowchart-detail" class="lg:col-span-4 card-surface border rounded-xl p-4 sm:p-5 space-y-3">
+            <p class="text-sm text-stone-400">Select any scenario node on the flowchart to inspect prerequisites, unlock paths, and summary details.</p>
+          </div>
+        </div>
+      </section>
+
       <!-- Combat Helper View (X-Haven Style) -->
 
 
@@ -470,6 +559,7 @@
   <script src="./js/app-core-player.js"></script>
   <script src="./js/xhaven-data.js"></script>
   <script src="./js/combat-player.js"></script>
+  <script src="./js/flowchart.js"></script>
   <script src="./js/views-and-events-player.js"></script>
   <script src="./js/sw-register.js"></script>
 </body>

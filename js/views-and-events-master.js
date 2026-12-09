@@ -415,7 +415,7 @@ function renderWorldMap() {
         const hasIntro = Boolean(sc && Array.isArray(sc.summary) && sc.summary.length > 0);
         const hasConclusion = Boolean(u.isLogged && sc && sc.conclusion && Array.isArray(sc.conclusion.events) && sc.conclusion.events.length > 0);
         const isExpanded = hasIntro && state.unlockExpandedIds.has(u.number);
-        const hasActions = Boolean((sc && sc.status === 'unlocked') || hasIntro);
+        const hasActions = Boolean(!u.isLogged || (sc && sc.status === 'unlocked') || hasIntro);
 
         return `
           <div class="card-surface border rounded-xl overflow-hidden transition-colors flex flex-col justify-between ${isExpanded ? 'sm:col-span-2 lg:col-span-3' : ''}">
@@ -432,8 +432,8 @@ function renderWorldMap() {
                 ${u.forceLinked && !u.isLogged ? '<div class="text-[11px] font-medium text-red-300 mt-1.5">Force Linked — must be next scenario challenged</div>' : ''}
               </div>
               ${hasActions ? `
-                <div class="pt-2.5 border-t border-[#3f2027]/70 flex items-center justify-between gap-2">
-                  <div>
+                <div class="pt-2.5 border-t border-[#3f2027]/70 flex flex-wrap items-center justify-between gap-2">
+                  <div class="flex flex-wrap items-center gap-1.5">
                     ${sc && sc.status === 'unlocked' ? `
                       <button
                         type="button"
@@ -446,6 +446,18 @@ function renderWorldMap() {
                       >
                         <i data-lucide="${u.isLogged ? 'rotate-ccw' : 'check'}" class="w-3 h-3"></i>
                         <span>${u.isLogged ? 'Undo' : 'Complete'}</span>
+                      </button>
+                    ` : ''}
+                    ${!u.isLogged ? `
+                      <button
+                        type="button"
+                        data-action="open-in-combat"
+                        data-number="${escapeHtml(u.number)}"
+                        class="px-2 py-1 rounded-md border border-red-700/60 bg-red-950/55 hover:bg-red-900/55 text-red-200 text-[11px] font-medium inline-flex items-center gap-1 transition-colors"
+                        title="Open Scenario ${escapeHtml(u.number)} in Combat"
+                      >
+                        <i data-lucide="swords" class="w-3 h-3"></i>
+                        <span>Open in Combat</span>
                       </button>
                     ` : ''}
                   </div>
@@ -692,6 +704,7 @@ function renderWorldMap() {
       document.getElementById('view-figures').classList.toggle('hidden', state.activeTab !== 'figures');
       document.getElementById('view-party').classList.toggle('hidden', state.activeTab !== 'party');
       document.getElementById('view-map').classList.toggle('hidden', state.activeTab !== 'map');
+      document.getElementById('view-flowchart').classList.toggle('hidden', state.activeTab !== 'flowchart');
       document.getElementById('view-builder').classList.toggle('hidden', state.activeTab !== 'builder');
       document.getElementById('view-combat').classList.toggle('hidden', state.activeTab !== 'combat');
       document.getElementById('view-locations').classList.toggle('hidden', state.activeTab !== 'locations');
@@ -779,6 +792,8 @@ function renderWorldMap() {
       renderLocationsAndUnlocks();
       renderFactions();
       if (state.activeTab === 'builder') renderBuilder();
+      if (state.activeTab === 'flowchart') renderFlowchart();
+      if (state.activeTab === 'combat') renderCombat();
       if (window.lucide && typeof window.lucide.createIcons === 'function') {
         window.lucide.createIcons();
       }
@@ -844,6 +859,12 @@ function renderWorldMap() {
         }
         saveUiState();
         render();
+      } else if (action === 'open-in-combat') {
+        combatState.scenarioNumber = num;
+        saveCombatState();
+        state.activeTab = 'combat';
+        render();
+        renderCombat();
       }
     };
     document.getElementById('unlocks-container').addEventListener('click', handleScenarioCardClick);
@@ -2536,6 +2557,201 @@ function renderWorldMap() {
         });
       }
     }
+
+
+    // Campaign Flowchart pan/zoom & reliable click/tap interaction listeners
+    (() => {
+      const vp = document.getElementById('flowchart-viewport');
+      const g = document.getElementById('flowchart-panzoom-group');
+      const detailEl = document.getElementById('flowchart-detail');
+      if (!vp || !g) return;
+
+      const selectFlowchartNode = (nodeId, shouldFocus = false) => {
+        if (!nodeId) return;
+        state.selectedFlowchartNode = nodeId;
+        renderFlowchart();
+        if (shouldFocus) focusFlowchartNode(nodeId);
+        if (window.lucide && typeof window.lucide.createIcons === 'function') window.lucide.createIcons();
+        // On stacked mobile/tablet layouts, smoothly bring the detail card into view if it's below the fold
+        if (detailEl && window.innerWidth < 1024) {
+          const r = detailEl.getBoundingClientRect();
+          if (r.top > window.innerHeight - 80 || r.top < 0) {
+            detailEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          }
+        }
+      };
+
+      document.querySelectorAll('.fc-filter-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.fcFilter = btn.dataset.fcFilter;
+          renderFlowchart();
+          if (window.lucide && typeof window.lucide.createIcons === 'function') window.lucide.createIcons();
+        });
+      });
+
+      document.querySelectorAll('[data-fc-zoom]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const act = btn.dataset.fcZoom;
+          if (act === 'in') {
+            state.fcZoom = Math.min(2.2, state.fcZoom * 1.2);
+            applyFlowchartTransform();
+          } else if (act === 'out') {
+            state.fcZoom = Math.max(0.3, state.fcZoom / 1.2);
+            applyFlowchartTransform();
+          } else {
+            fitFlowchartToViewport();
+          }
+        });
+      });
+
+      const activePointers = new Map();
+      let dragging = false;
+      let moved = false;
+      let capturedId = null;
+      let downNodeId = null;
+      let lastTapHandledAt = 0;
+      let startX = 0, startY = 0, origPanX = 0, origPanY = 0;
+      let pinchStartDist = 0, pinchStartZoom = 1, pinchMidX = 0, pinchMidY = 0, pinchOrigPanX = 0, pinchOrigPanY = 0;
+
+      const getNodeIdFromTarget = (target) => {
+        if (!target || typeof target.closest !== 'function') return null;
+        const el = target.closest('[data-fc-node]');
+        return el ? el.getAttribute('data-fc-node') : null;
+      };
+
+      vp.addEventListener('pointerdown', (e) => {
+        if (e.button !== undefined && e.button !== 0 && e.pointerType === 'mouse') return;
+        activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+        if (activePointers.size === 1) {
+          dragging = true;
+          moved = false;
+          capturedId = null;
+          downNodeId = getNodeIdFromTarget(e.target);
+          startX = e.clientX;
+          startY = e.clientY;
+          origPanX = state.fcPanX;
+          origPanY = state.fcPanY;
+        } else if (activePointers.size === 2) {
+          // Switch cleanly to 2-finger pinch zoom
+          dragging = false;
+          moved = true;
+          downNodeId = null;
+          const pts = Array.from(activePointers.values());
+          const rect = vp.getBoundingClientRect();
+          pinchStartDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y) || 1;
+          pinchStartZoom = state.fcZoom;
+          pinchMidX = (pts[0].x + pts[1].x) / 2 - rect.left;
+          pinchMidY = (pts[0].y + pts[1].y) / 2 - rect.top;
+          pinchOrigPanX = state.fcPanX;
+          pinchOrigPanY = state.fcPanY;
+        }
+      });
+
+      vp.addEventListener('pointermove', (e) => {
+        if (!activePointers.has(e.pointerId)) return;
+        activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+        if (activePointers.size === 2) {
+          const pts = Array.from(activePointers.values());
+          const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y) || 1;
+          const nextZ = Math.max(0.3, Math.min(2.2, pinchStartZoom * (dist / pinchStartDist)));
+          state.fcPanX = pinchMidX - (pinchMidX - pinchOrigPanX) * (nextZ / pinchStartZoom);
+          state.fcPanY = pinchMidY - (pinchMidY - pinchOrigPanY) * (nextZ / pinchStartZoom);
+          state.fcZoom = nextZ;
+          applyFlowchartTransform();
+          return;
+        }
+
+        if (!dragging) return;
+        const dx = e.clientX - startX;
+        const dy = e.clientY - startY;
+        if (!moved && Math.hypot(dx, dy) > 8) {
+          moved = true;
+          // Only capture pointer AFTER drag threshold is exceeded so clicks/taps keep original SVG target
+          if (vp.setPointerCapture) {
+            try { vp.setPointerCapture(e.pointerId); capturedId = e.pointerId; } catch (_) {}
+          }
+        }
+        if (moved) {
+          state.fcPanX = origPanX + dx;
+          state.fcPanY = origPanY + dy;
+          applyFlowchartTransform();
+        }
+      });
+
+      const endPointer = (e, isCancel) => {
+        activePointers.delete(e.pointerId);
+        if (capturedId === e.pointerId && vp.hasPointerCapture && vp.hasPointerCapture(e.pointerId)) {
+          try { vp.releasePointerCapture(e.pointerId); } catch (_) {}
+          capturedId = null;
+        }
+        if (dragging && !isCancel && !moved) {
+          const tappedId = downNodeId || getNodeIdFromTarget(e.target);
+          if (tappedId) {
+            lastTapHandledAt = Date.now();
+            selectFlowchartNode(tappedId, false);
+          }
+        }
+        if (activePointers.size === 0) {
+          dragging = false;
+          downNodeId = null;
+        }
+      };
+
+      vp.addEventListener('pointerup', (e) => endPointer(e, false));
+      vp.addEventListener('pointercancel', (e) => endPointer(e, true));
+
+      vp.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        const rect = vp.getBoundingClientRect();
+        const mx = e.clientX - rect.left;
+        const my = e.clientY - rect.top;
+        const prevZ = state.fcZoom;
+        const factor = e.deltaY < 0 ? 1.12 : 1 / 1.12;
+        const nextZ = Math.max(0.3, Math.min(2.2, prevZ * factor));
+        state.fcPanX = mx - (mx - state.fcPanX) * (nextZ / prevZ);
+        state.fcPanY = my - (my - state.fcPanY) * (nextZ / prevZ);
+        state.fcZoom = nextZ;
+        applyFlowchartTransform();
+      }, { passive: false });
+
+      // Fallback click listener (for keyboard or synthetic clicks without double-firing after pointerup)
+      vp.addEventListener('click', (e) => {
+        if (moved || (Date.now() - lastTapHandledAt < 350)) return;
+        const nodeId = getNodeIdFromTarget(e.target);
+        if (nodeId) selectFlowchartNode(nodeId, false);
+      });
+
+      if (detailEl) {
+        detailEl.addEventListener('click', (e) => {
+          const selBtn = e.target.closest('[data-fc-select]');
+          if (selBtn) {
+            selectFlowchartNode(selBtn.dataset.fcSelect, true);
+            return;
+          }
+          const mapBtn = e.target.closest('[data-fc-jump-map]');
+          if (mapBtn) {
+            const num = Number(mapBtn.dataset.fcJumpMap);
+            state.selectedMapScenario = num;
+            state.mapFilter = 'all';
+            state.activeTab = 'map';
+            render();
+            if (typeof focusMapOnScenario === 'function') focusMapOnScenario(num);
+            return;
+          }
+          const combatBtn = e.target.closest('[data-fc-jump-combat]');
+          if (combatBtn) {
+            const num = Number(combatBtn.dataset.fcJumpCombat);
+            combatState.scenarioNumber = num;
+            saveCombatState();
+            state.activeTab = 'combat';
+            render();
+            renderCombat();
+          }
+        });
+      }
+    })();
 
     document.getElementById('world-map-pins').addEventListener('click', (e) => {
       const btn = e.target.closest('button[data-action="select-map-pin"]');

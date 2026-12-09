@@ -10,6 +10,12 @@ const STORAGE_KEY = 'gh2e_master_ui_v1';
       mapFilter: 'all',
       showMapJourney: false,
       mapZoom: 1,
+      fcFilter: 'all',
+      fcZoom: 1,
+      fcPanX: 20,
+      fcPanY: 20,
+      fcInitialized: false,
+      selectedFlowchartNode: null,
       mapPanX: 0,
       mapPanY: 0,
       selectedMapScenario: 42,
@@ -767,8 +773,6 @@ const STORAGE_KEY = 'gh2e_master_ui_v1';
         gh2eCardFetchStatus = 'error';
       }
       if (state.activeTab === 'builder') renderBuilder();
-      if (state.activeTab === 'combat') renderCombat();
-      if (state.activeTab === 'combat') renderCombat();
     }
 
     function resolveClassFolder(clsObj) {

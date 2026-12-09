@@ -135,11 +135,10 @@ async function runTests() {
         await combatTab.click();
         await page.waitForTimeout(300);
         await page.selectOption('#combat-scenario-select', '43');
-        await page.locator('#combat-start-scenario-btn').click();
         await page.waitForTimeout(400);
 
-        // Dismiss standee setup modal / round init prompt if open
-        for (const closeSel of ['#combat-standee-queue-auto', '#combat-standee-close', '#combat-round-init-skip', '#combat-round-init-close']) {
+        // Dismiss standee setup modal (auto-fill) and round init numpad/modal if open
+        for (const closeSel of ['#combat-standee-autofill', '#combat-standee-close', '#combat-numpad-close', '#combat-round-init-skip', '#combat-round-init-close']) {
           const el = page.locator(closeSel);
           if ((await el.count()) && (await el.first().isVisible())) {
             await el.first().click();

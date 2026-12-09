@@ -39,7 +39,7 @@ const XHAVEN_GH2 = {"classes":{"Bruiser":{"health":[10,12,14,16,18,20,22,24,26],
       return `./assets/bg/${encodeURIComponent(filename)}`;
     }
     function getClassIconUrl(className) {
-      const clean = String(className || '').replace(/\s*\(2e\)$/i, '').trim();
+      const clean = String(className || '').replace(/^Lv\s*\d+\s*[•·-]\s*/i, '').replace(/\s*\(2e\)$/i, '').trim();
       if (!clean) return '';
       const fn = `${clean}.png`;
       if (typeof CLASS_ICON_MAP !== 'undefined' && CLASS_ICON_MAP[fn]) {

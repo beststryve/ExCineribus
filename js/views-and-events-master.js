@@ -701,6 +701,7 @@ function renderWorldMap() {
       });
 
       document.getElementById('view-timeline').classList.toggle('hidden', state.activeTab !== 'timeline');
+      const _vs = document.getElementById('view-story'); if (_vs) _vs.classList.toggle('hidden', state.activeTab !== 'story');
       document.getElementById('view-figures').classList.toggle('hidden', state.activeTab !== 'figures');
       document.getElementById('view-party').classList.toggle('hidden', state.activeTab !== 'party');
       document.getElementById('view-map').classList.toggle('hidden', state.activeTab !== 'map');
@@ -793,6 +794,7 @@ function renderWorldMap() {
       renderFactions();
       if (state.activeTab === 'builder') renderBuilder();
       if (state.activeTab === 'flowchart') renderFlowchart();
+      if (state.activeTab === 'story' && typeof renderStory === 'function') renderStory();
       if (state.activeTab === 'combat') renderCombat();
       if (window.lucide && typeof window.lucide.createIcons === 'function') {
         window.lucide.createIcons();

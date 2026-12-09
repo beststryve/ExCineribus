@@ -189,6 +189,25 @@ for (const fn of requiredPsd) {
 assertFileExists('assets/bg/dark_bg.png', 'Combat dark_bg');
 ok(`All ${psdOk} core PSD card/UI textures and dark_bg.png exist`);
 
+console.log('6. Checking Story So Far chapter artwork...');
+const storyPath = path.join(ROOT, 'js', 'story.js');
+if (!fs.existsSync(storyPath)) {
+  fail('Missing js/story.js');
+} else {
+  const storySrc = fs.readFileSync(storyPath, 'utf8');
+  assertFileExists('assets/story/cover.jpg', 'Story hero cover artwork');
+  const storyImgs = [...storySrc.matchAll(/image:\s*['"]([^'"]+)['"]/g)].map(m => m[1]);
+  if (storyImgs.length < 9) {
+    fail(`Expected at least 9 chapter artwork entries in js/story.js, found ${storyImgs.length}`);
+  } else {
+    let storyOk = 0;
+    for (const imgRel of storyImgs) {
+      if (assertFileExists(imgRel, 'Story chapter artwork')) storyOk++;
+    }
+    ok(`All ${storyOk} Story So Far chapter artwork images exist`);
+  }
+}
+
 if (failures > 0) {
   console.error(`\nAsset verification FAILED with ${failures} error(s).`);
   process.exit(1);

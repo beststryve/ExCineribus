@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ex-cineribus-shell-v30';
+const CACHE_NAME = 'ex-cineribus-shell-v33';
 const SHELL_ASSETS = [
   './',
   './index.html',
@@ -15,6 +15,7 @@ const SHELL_ASSETS = [
   './js/app-core-player.js',
   './js/combat-player.js',
   './js/views-and-events-player.js',
+  './js/story.js',
   './js/flowchart.js',
   './js/sw-register.js',
   './manifest.webmanifest',
@@ -32,7 +33,17 @@ const SHELL_ASSETS = [
   './assets/psd/character-bar.png',
   './assets/fonts/PirataOne-Gloomhaven.ttf',
   './assets/fonts/GermaniaOne-Regular.ttf',
-  './assets/fonts/majallab.ttf'
+  './assets/fonts/majallab.ttf',
+  './assets/story/cover.jpg',
+  './assets/story/ch-01.jpg',
+  './assets/story/ch-02.jpg',
+  './assets/story/ch-03.jpg',
+  './assets/story/ch-04.jpg',
+  './assets/story/ch-05.jpg',
+  './assets/story/ch-06.jpg',
+  './assets/story/ch-07.jpg',
+  './assets/story/ch-08.jpg',
+  './assets/story/ch-09.jpg'
 ];
 
 self.addEventListener('install', (event) => {

@@ -122,6 +122,14 @@
             Timeline
           </button>
           <button
+            id="tab-story"
+            type="button"
+            class="tab-btn whitespace-nowrap px-2.5 py-1.5 rounded-md text-xs sm:text-sm font-medium transition-colors text-stone-400 hover:text-stone-200 border border-transparent"
+            data-tab="story"
+          >
+            Story So Far
+          </button>
+          <button
             id="tab-locations"
             type="button"
             class="tab-btn whitespace-nowrap px-2.5 py-1.5 rounded-md text-xs sm:text-sm font-medium transition-colors text-stone-400 hover:text-stone-200 border border-transparent"
@@ -499,6 +507,34 @@
       </section>
 
 
+
+      <!-- The Story So Far View -->
+      <section id="view-story" class="hidden space-y-6" aria-label="The Story So Far">
+        <div class="story-hero">
+          <div class="story-hero-banner">
+            <img id="story-hero-cover-img" src="./assets/story/cover.jpg" alt="Ex Cineribus — The Story So Far" class="story-hero-bg" />
+            <div class="story-hero-scrim"></div>
+            <div class="story-hero-content flex flex-wrap items-end justify-between gap-4">
+              <div class="space-y-1.5 max-w-2xl">
+                <div class="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.18em] text-amber-300/95">
+                  <i data-lucide="book-open" class="w-4 h-4"></i>
+                  <span>Chronicle of the Ex Cineribus Company</span>
+                </div>
+                <h2 class="gh-display text-3xl sm:text-4xl text-stone-100 tracking-wide drop-shadow">The Story So Far</h2>
+                <p class="text-xs sm:text-sm text-stone-300/95 leading-relaxed">
+                  A first-person field account from the road, chronicling every completed battle, pact, loss, and turning point in order.
+                </p>
+              </div>
+              <div id="story-meta-stats" class="badge-amber text-xs font-semibold px-3.5 py-1.5 rounded-lg border shrink-0 backdrop-blur-sm"></div>
+            </div>
+          </div>
+          <div class="story-hero-toc">
+            <div class="text-[11px] font-bold uppercase tracking-[0.16em] text-amber-400/85 mb-2.5">Chapters</div>
+            <div id="story-toc-list" class="flex flex-wrap gap-1.5"></div>
+          </div>
+        </div>
+        <div id="story-chapters-container" class="space-y-5"></div>
+      </section>
 
       <!-- Campaign Flowchart View (Spoiler-Free Interactive SVG Graph) -->
       <section id="view-flowchart" class="hidden space-y-4" aria-label="Campaign Flowchart">
@@ -1137,6 +1173,7 @@
   <script src="./js/app-core-master.js"></script>
   <script src="./js/xhaven-data.js"></script>
   <script src="./js/combat-master.js"></script>
+  <script src="./js/story.js"></script>
   <script src="./js/flowchart.js"></script>
   <script src="./js/views-and-events-master.js"></script>
   <script src="./js/sw-register.js"></script>

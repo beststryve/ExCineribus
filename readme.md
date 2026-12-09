@@ -1,0 +1,54 @@
+# Ex Cineribus — Gloomhaven 2nd Edition Campaign & Combat Companion
+
+A private, non-commercial Progressive Web App (PWA) built for our tabletop group's **Gloomhaven: Second Edition** campaign (*Ex Cineribus*). It combines a spoiler-controlled campaign tracker with an integrated single-device Combat Helper modeled after [X-Haven Assistant](https://github.com/Tarmslitaren/FrosthavenAssistant) and a Character Builder powered by [Gloomhaven Card Browser](https://github.com/cmlenius/gloomhaven-card-browser).
+
+> **Unofficial Fan Project:** This repository is a personal, non-commercial fan companion created for private tabletop play. It is not affiliated with, endorsed by, or sponsored by Cephalofair Games LLC.
+
+---
+
+## Features
+
+- **GM & Player Views:**
+  - `index.html` — PIN-protected GM dashboard for editing campaign progress, adding scenarios/events, and publishing `campaign.json` updates.
+  - `player.html` — Unlocked, read-only Player Dashboard that auto-syncs with `campaign.json` and keeps uncompleted unlocked scenarios hidden from spoiler-sensitive tabs.
+- **Campaign Tracking:** Chronological **Timeline**, **Scenario Guide**, interactive **World Map** (with zoom/pan and *Journey So Far* route overlay), **People**, **Party**, **Locations**, **Achievements & Events**, and **Guilds & Factions** reputation tracking.
+- **Character Builder:** Auto-unlocks starting classes and campaign-unlocked classes (with an optional spoiler toggle) and loads Gloomhaven 2nd Edition ability cards, character mats, and perk sheets on demand from [Gloomhaven Card Browser](https://www.google.com/search?q=https%3A%2F%2Fwww.gloomhavencards.com%2Fgh2%2Fcharacters).
+- **Integrated Combat Tab (Single-Device):** Built for local tabletop play without network/server sync. Includes GH2e scenario room-by-room monster spawns, visual monster/boss stat cards and ability decks, initiative turn progression with soft numpad, standee `1–10` picker, HP/Shield/condition tracking, elemental infusion decay, and Monster/Ally Attack Modifier Decks.
+- **Installable Offline PWA:** Includes `manifest.webmanifest`, `player-manifest.webmanifest`, and a Service Worker (`sw.js`) for GitHub Pages hosting and mobile/tablet installation.
+
+---
+
+## Credits & Acknowledgments
+
+This project stands on the shoulders of outstanding open-source work by the Gloomhaven community:
+
+- **[X-Haven Assistant](https://github.com/Tarmslitaren/FrosthavenAssistant)** by **Tarmslitaren** and contributors — The Combat tab's GH2e scenario data, monster stat/ability definitions, card layouts, icons, and turn/condition mechanics are adapted directly from X-Haven Assistant (licensed under **GNU AGPL-3.0**). If you are looking for a full-featured, cross-platform, networked tabletop companion app, please use and support the official X-Haven Assistant on [GitHub](https://github.com/Tarmslitaren/FrosthavenAssistant), the [App Store](https://apps.apple.com/us/app/x-haven-assistant/id1639494414), or [Google Play](https://play.google.com/store/apps/details?id=com.tarmslitaren.frosthaven_assistant&hl=en_US).
+- **[Gloomhaven Card Browser](https://github.com/cmlenius/gloomhaven-card-browser)** ([gloomhavencards.com](https://www.google.com/search?q=https%3A%2F%2Fwww.gloomhavencards.com%2Fgh2%2Fcharacters)) by **cmlenius** and contributors — Source for Gloomhaven 2nd Edition character ability card metadata, card art, and character mat/perk sheets used in the Character Builder tab.
+- **Cephalofair Games LLC & Isaac Childres** — Creators of *Gloomhaven* and *Gloomhaven: Second Edition*.
+
+---
+
+## Similar Community Projects
+
+If you are looking for general-purpose Gloomhaven / Frosthaven companion tools for your own table, check out these actively maintained community projects:
+
+- **[X-Haven Assistant](https://github.com/Tarmslitaren/FrosthavenAssistant)** — Cross-platform Flutter companion app (Android, iOS, Windows, macOS, Linux) with local network sync, full GH/GH2e/FH/JotL support, loot decks, and perks.
+- **[Gloomhaven Secretariat](https://github.com/Lurkars/gloomhavensecretariat)** ([gloomhaven-secretariat.de](https://gloomhaven-secretariat.de)) — Open-source web companion app covering scenario combat, campaign sheets, characters, items, and multi-device sync across official and community editions.
+- **[Gloomhaven Storyline Tracker](https://github.com/teamducro/gloomhaven-storyline)** ([gloomhaven-storyline.com](https://gloomhaven-storyline.com/)) — Spoiler-free interactive campaign flowchart, story recaps, world map, and party/campaign tracker.
+- **[Gloomhaven Card Browser](https://github.com/cmlenius/gloomhaven-card-browser)** ([gloomhavencards.com](https://www.google.com/search?q=https%3A%2F%2Fwww.gloomhavencards.com%2Fgh2%2Fcharacters)) — Fast searchable database and build planner for character ability cards, items, and events.
+
+---
+
+## License & Intellectual Property
+
+### Software License (GNU AGPL-3.0)
+Because the Combat engine, data structures, and UI components are derived from **[X-Haven Assistant](https://github.com/Tarmslitaren/FrosthavenAssistant)**, the code in this repository is distributed under the **GNU Affero General Public License v3.0 (AGPL-3.0)** in compliance with X-Haven Assistant's copyleft requirements.
+
+- You are free to view, fork, and modify this code for non-commercial purposes under the same **AGPL-3.0** license, provided you preserve copyright/attribution notices and make modified source code available.
+- See the full license text at [https://www.gnu.org/licenses/agpl-3.0.en.html](https://www.google.com/search?q=https%3A%2F%2Fwww.gnu.org%2Flicenses%2Fagpl-3.0.en.html).
+
+### Game Content, Assets & Fair Use
+- **Gloomhaven®** and **Gloomhaven: Second Edition** are registered trademarks of **Cephalofair Games LLC**.
+- All official game mechanics, names, artwork, iconography, monster stats, and scenario materials remain the intellectual property of **Cephalofair Games LLC** and are used strictly for **non-commercial, private fan use** in accordance with Cephalofair Games' community asset sharing under **Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International ([CC BY-NC-SA 4.0](https://www.google.com/search?q=https%3A%2F%2Fcreativecommons.org%2Flicenses%2Fby-nc-sa%2F4.0%2F))** and applicable fair use principles.
+- This project is completely free, contains no ads or monetization, and is not a substitute for owning the physical board game—a physical copy of *Gloomhaven: Second Edition* is still required to play.
+- If you are a rights holder and have concerns regarding any asset in this repository, please open an issue so it can be promptly addressed or removed.

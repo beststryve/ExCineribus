@@ -1,0 +1,212 @@
+#!/usr/bin/env node
+/**
+ * Ex Cineribus — Lightweight Headless Browser End-to-End Test (Playwright)
+ * Verifies Party portraits, World Map, Combat tab (Master), AMD cards, Ability card icons, HP display, and Turn flow.
+ *
+ * Usage:
+ *   npm install --no-save playwright && npx playwright install chromium
+ *   node tests/verify-browser.mjs
+ */
+import fs from 'node:fs';
+import http from 'node:http';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = path.resolve(__dirname, '..');
+
+const MIME = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'application/javascript; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.webmanifest': 'application/manifest+json; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.svg': 'image/svg+xml',
+  '.ttf': 'font/ttf',
+  '.woff2': 'font/woff2'
+};
+
+function startServer() {
+  return new Promise((resolve) => {
+    const server = http.createServer((req, res) => {
+      const reqPath = decodeURIComponent((req.url || '/').split('?')[0]);
+      const rel = reqPath === '/' ? 'index.html' : reqPath.replace(/^\/+/, '');
+      const full = path.resolve(ROOT, rel);
+      if (!full.startsWith(ROOT) || !fs.existsSync(full) || fs.statSync(full).isDirectory()) {
+        res.writeHead(404);
+        res.end('Not Found');
+        return;
+      }
+      const ext = path.extname(full).toLowerCase();
+      res.writeHead(200, { 'Content-Type': MIME[ext] || 'application/octet-stream' });
+      fs.createReadStream(full).pipe(res);
+    });
+    server.listen(0, '127.0.0.1', () => {
+      const { port } = server.address();
+      resolve({ server, baseUrl: `http://127.0.0.1:${port}` });
+    });
+  });
+}
+
+async function assertAllVisibleImagesLoaded(page, contextLabel) {
+  const broken = await page.evaluate(() => {
+    const imgs = Array.from(document.querySelectorAll('img')).filter((img) => {
+      const style = window.getComputedStyle(img);
+      return style.display !== 'none' && style.visibility !== 'hidden' && img.offsetParent !== null;
+    });
+    return imgs
+      .filter((img) => !img.complete || img.naturalWidth === 0)
+      .map((img) => ({ alt: img.alt, src: img.getAttribute('src') }));
+  });
+  if (broken.length > 0) {
+    throw new Error(`${contextLabel}: ${broken.length} broken image(s): ${JSON.stringify(broken)}`);
+  }
+}
+
+async function runTests() {
+  const { server, baseUrl } = await startServer();
+  const browser = await chromium.launch({ headless: true });
+
+  try {
+    for (const entry of [
+      { file: 'player.html', isMaster: false },
+      { file: 'index.html', isMaster: true }
+    ]) {
+      console.log(`\n=== Testing ${entry.file} ===`);
+      const context = await browser.newContext({ viewport: { width: 1366, height: 900 } });
+      const page = await context.newPage();
+
+      const pageErrors = [];
+      const failedLocalReqs = [];
+      page.on('pageerror', (err) => pageErrors.push(err.message));
+      page.on('response', (res) => {
+        if (res.url().startsWith(baseUrl) && res.status() >= 400) {
+          failedLocalReqs.push(`${res.status()} ${res.url()}`);
+        }
+      });
+
+      await page.goto(`${baseUrl}/${entry.file}`, { waitUntil: 'domcontentloaded' });
+      await page.waitForTimeout(1000);
+
+      // Unlock GM PIN gate on Master view
+      if (entry.isMaster) {
+        const pinGateVisible = await page.locator('#gm-pin-gate').isVisible();
+        if (pinGateVisible) {
+          for (const d of ['2', '9', '1', '5']) {
+            await page.locator(`#gm-pin-gate [data-pin-key="${d}"]`).click();
+          }
+          await page.waitForTimeout(300);
+          if (await page.locator('#gm-pin-gate').isVisible()) {
+            throw new Error('GM PIN gate did not unlock with PIN 2915');
+          }
+          console.log('  [PASS] GM PIN gate unlocked cleanly');
+        }
+      }
+
+      // 1. World Map Tab: verify map image loads
+      await page.locator('button[data-tab="map"]').click();
+      await page.waitForTimeout(300);
+      await assertAllVisibleImagesLoaded(page, `${entry.file} World Map Tab`);
+      console.log('  [PASS] World Map image loaded');
+
+      // 2. Party Tab: verify all 4 active party portraits load
+      await page.locator('button[data-tab="party"]').click();
+      await page.waitForTimeout(300);
+      const toggleBtns = page.locator('#party-current-container button[data-action="toggle-party"]');
+      const partyCount = await toggleBtns.count();
+      for (let i = 0; i < partyCount; i++) {
+        await toggleBtns.nth(i).click();
+      }
+      await page.waitForTimeout(300);
+      await assertAllVisibleImagesLoaded(page, `${entry.file} Party Tab`);
+      console.log(`  [PASS] Party tab portraits loaded (${partyCount} active members, 0 broken images)`);
+
+      // 3. Combat Tab (Master dashboard, or Player if enabled)
+      const combatTab = page.locator('button[data-tab="combat"]');
+      const hasCombat = (await combatTab.count()) > 0;
+      if (entry.isMaster && !hasCombat) {
+        throw new Error('Master index.html is missing the Combat tab');
+      }
+      if (hasCombat) {
+        await combatTab.click();
+        await page.waitForTimeout(300);
+        await page.selectOption('#combat-scenario-select', '43');
+        await page.locator('#combat-start-scenario-btn').click();
+        await page.waitForTimeout(400);
+
+        // Dismiss standee setup modal / round init prompt if open
+        for (const closeSel of ['#combat-standee-queue-auto', '#combat-standee-close', '#combat-round-init-skip', '#combat-round-init-close']) {
+          const el = page.locator(closeSel);
+          if ((await el.count()) && (await el.first().isVisible())) {
+            await el.first().click();
+            await page.waitForTimeout(250);
+          }
+        }
+
+        // Draw Monster Ability Cards
+        await page.locator('#combat-draw-btn').click();
+        await page.waitForTimeout(300);
+
+        // Draw Monster AMD (single + advantage x2)
+        await page.locator('#combat-amd-bar [data-combat-action="amd-draw"]').first().click();
+        await page.waitForTimeout(150);
+        await page.locator('#combat-amd-bar [data-combat-action="amd-adv"]').first().click();
+        await page.waitForTimeout(200);
+
+        await assertAllVisibleImagesLoaded(page, `${entry.file} Combat Tab (Portraits, AMD, Ability Icons)`);
+        console.log('  [PASS] Combat portraits, AMD cards, PSD frames & ability icons loaded');
+
+        // Verify NO XP/Loot counters on party rows & current-only HP
+        const xpLootCount = await page.locator('#combat-actors-list [data-combat-action="char-xp"], #combat-actors-list [data-combat-action="char-loot"]').count();
+        if (xpLootCount > 0) {
+          throw new Error(`${entry.file}: Found ${xpLootCount} unexpected XP/Loot buttons on party rows`);
+        }
+        const hpSlashCount = await page.evaluate(() => {
+          const hpBtns = document.querySelectorAll('#combat-actors-list [data-combat-action="hp-delta"]');
+          let slashes = 0;
+          hpBtns.forEach((b) => {
+            const box = b.parentElement;
+            if (box && /\d+\s*\/\s*\d+/.test(box.textContent || '')) slashes++;
+          });
+          return slashes;
+        });
+        if (hpSlashCount > 0) {
+          throw new Error(`${entry.file}: Found current/max slash in HP display`);
+        }
+        console.log('  [PASS] Current-only HP verified & party XP/Loot trackers absent');
+
+        // Test HP delta, Shield delta, Next Turn, Next Round, Undo
+        await page.locator('#combat-actors-list [data-combat-action="hp-delta"][data-delta="-1"]').first().click();
+        await page.locator('#combat-actors-list [data-combat-action="shield-delta"][data-delta="1"]').first().click();
+        await page.locator('#combat-next-turn-btn').click();
+        await page.locator('#combat-next-round-btn').click();
+        await page.locator('#combat-undo-btn').click();
+        await page.waitForTimeout(200);
+        console.log('  [PASS] Combat controls (HP, Shield, Next Turn, Next Round, Undo) succeeded');
+      }
+
+      if (pageErrors.length > 0) {
+        throw new Error(`${entry.file} runtime pageerror(s): ${pageErrors.join(' | ')}`);
+      }
+      if (failedLocalReqs.length > 0) {
+        throw new Error(`${entry.file} failed local HTTP requests: ${failedLocalReqs.join(' | ')}`);
+      }
+      console.log(`  [PASS] Zero console/page errors & zero 404s on ${entry.file}`);
+
+      await context.close();
+    }
+    console.log('\nAll browser end-to-end tests PASSED.');
+  } finally {
+    await browser.close();
+    server.close();
+  }
+}
+
+runTests().catch((err) => {
+  console.error('\nBrowser test suite FAILED:', err);
+  process.exit(1);
+});

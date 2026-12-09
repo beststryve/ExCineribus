@@ -1,8 +1,21 @@
-const CACHE_NAME = 'ex-cineribus-shell-v24';
+const CACHE_NAME = 'ex-cineribus-shell-v25';
 const SHELL_ASSETS = [
   './',
   './index.html',
   './player.html',
+  './styles.css',
+  './js/icons.js',
+  './js/gm-pin.js',
+  './js/xhaven-data.js',
+  './js/campaign-data-master.js',
+  './js/app-core-master.js',
+  './js/combat-master.js',
+  './js/views-and-events-master.js',
+  './js/campaign-data-player.js',
+  './js/app-core-player.js',
+  './js/combat-player.js',
+  './js/views-and-events-player.js',
+  './js/sw-register.js',
   './manifest.webmanifest',
   './player-manifest.webmanifest',
   './icons/icon-192.png',
@@ -13,12 +26,12 @@ const SHELL_ASSETS = [
   './assets/wyrm_portrait.jpg',
   './assets/mama_little_portrait.jpg',
   './assets/whisper_portrait.jpg',
-  './assets/fonts/GermaniaOne-Regular.ttf',
-  './assets/fonts/PirataOne-Gloomhaven.ttf',
-  './assets/fonts/majallab.ttf',
-  './assets/psd/character-bar.png',
+  './assets/bg/dark_bg.png',
   './assets/psd/gloomhaven-bar.png',
-  './assets/bg/dark_bg.png'
+  './assets/psd/character-bar.png',
+  './assets/fonts/PirataOne-Gloomhaven.ttf',
+  './assets/fonts/GermaniaOne-Regular.ttf',
+  './assets/fonts/majallab.ttf'
 ];
 
 self.addEventListener('install', (event) => {
@@ -51,10 +64,8 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       fetch(event.request, { cache: 'no-store' })
         .then((res) => {
-          if (res && res.ok) {
-            const copy = res.clone();
-            caches.open(CACHE_NAME).then((c) => c.put('./campaign.json', copy));
-          }
+          const copy = res.clone();
+          caches.open(CACHE_NAME).then((c) => c.put('./campaign.json', copy));
           return res;
         })
         .catch(() => caches.match('./campaign.json'))
@@ -62,33 +73,34 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Network-first for HTML navigations so GitHub Pages updates appear on first load
-  if (event.request.mode === 'navigate' || url.pathname.endsWith('.html') || url.pathname.endsWith('/')) {
+  // Network-first for HTML, CSS, and JS modules so updates apply immediately when online
+  if (
+    event.request.mode === 'navigate' ||
+    url.pathname.endsWith('.html') ||
+    url.pathname.endsWith('.css') ||
+    url.pathname.endsWith('.js')
+  ) {
     event.respondWith(
-      fetch(event.request, { cache: 'no-cache' })
+      fetch(event.request)
         .then((res) => {
-          if (res && res.ok) {
-            const copy = res.clone();
-            caches.open(CACHE_NAME).then((c) => c.put(event.request, copy));
-          }
+          const copy = res.clone();
+          caches.open(CACHE_NAME).then((c) => c.put(event.request, copy));
           return res;
         })
-        .catch(() => caches.match(event.request).then((c) => c || caches.match('./index.html')))
+        .catch(() => caches.match(event.request).then((r) => r || caches.match('./index.html')))
     );
     return;
   }
 
-  // Cache-first with background refresh for static images, fonts, and icons
+  // Cache-first for static images, fonts, and icons
   event.respondWith(
     caches.match(event.request).then((cached) => {
-      const networkFetch = fetch(event.request).then((res) => {
-        if (res && res.ok) {
-          const copy = res.clone();
-          caches.open(CACHE_NAME).then((c) => c.put(event.request, copy));
-        }
+      if (cached) return cached;
+      return fetch(event.request).then((res) => {
+        const copy = res.clone();
+        caches.open(CACHE_NAME).then((c) => c.put(event.request, copy));
         return res;
-      }).catch(() => cached);
-      return cached || networkFetch;
+      });
     })
   );
 });

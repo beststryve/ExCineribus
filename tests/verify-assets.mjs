@@ -1,0 +1,182 @@
+#!/usr/bin/env node
+/**
+ * Ex Cineribus — Lightweight Zero-Dependency Static & Asset Verifier
+ * Supports modular GitHub Pages architecture (index.html, player.html, styles.css, js/*.js)
+ * Usage: node tests/verify-assets.mjs
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import vm from 'node:vm';
+import { fileURLToPath } from 'node:url';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = path.resolve(__dirname, '..');
+
+let failures = 0;
+function ok(msg) { console.log(`  [PASS] ${msg}`); }
+function fail(msg) { console.error(`  [FAIL] ${msg}`); failures++; }
+
+function assertFileExists(relPath, label) {
+  const clean = String(relPath).replace(/^\.\//, '').replace(/^\/+/, '');
+  const full = path.join(ROOT, clean);
+  if (!fs.existsSync(full) || fs.statSync(full).size === 0) {
+    fail(`${label}: missing or empty -> ${clean}`);
+    return false;
+  }
+  return true;
+}
+
+console.log('1. Checking JSON manifests & campaign.json...');
+for (const jf of ['campaign.json', 'manifest.webmanifest', 'player-manifest.webmanifest']) {
+  const full = path.join(ROOT, jf);
+  try {
+    JSON.parse(fs.readFileSync(full, 'utf8'));
+    ok(`Valid JSON: ${jf}`);
+  } catch (err) {
+    fail(`Invalid JSON in ${jf}: ${err.message}`);
+  }
+}
+
+console.log('2. Checking party portraits in campaign.json...');
+const campaign = JSON.parse(fs.readFileSync(path.join(ROOT, 'campaign.json'), 'utf8'));
+const currentParty = campaign?.partyMembers?.current || [];
+if (currentParty.length === 0) fail('No current party members found in campaign.json');
+for (const member of currentParty) {
+  if (!member.profileImage) {
+    fail(`Missing profileImage for active party member: ${member.name}`);
+  } else if (assertFileExists(member.profileImage, `Portrait (${member.name})`)) {
+    ok(`Portrait exists for ${member.name}: ${member.profileImage}`);
+  }
+}
+
+console.log('3. Checking Service Worker shell assets...');
+const swSrc = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
+const shellMatch = swSrc.match(/const\s+SHELL_ASSETS\s*=\s*\[([\s\S]*?)\];/);
+if (!shellMatch) {
+  fail('Could not find SHELL_ASSETS in sw.js');
+} else {
+  const entries = [...shellMatch[1].matchAll(/['"]([^'"]+)['"]/g)].map(m => m[1]);
+  let swOk = 0;
+  for (const e of entries) {
+    if (e === './' || e === '/') continue;
+    if (assertFileExists(e, 'sw.js SHELL_ASSETS')) swOk++;
+  }
+  ok(`All ${swOk} sw.js SHELL_ASSETS exist on disk`);
+}
+
+console.log('4. Checking modular HTML shells, CSS links, external JS modules, and inline scripts...');
+const checkedScripts = new Set();
+for (const htmlFile of ['index.html', 'player.html']) {
+  const html = fs.readFileSync(path.join(ROOT, htmlFile), 'utf8');
+
+  // Verify local stylesheet links
+  const cssLinks = [...html.matchAll(/<link[^>]+rel=["']stylesheet["'][^>]+href=["'](\.\/[^"']+)["']/gi)].map(m => m[1]);
+  if (cssLinks.length === 0) {
+    fail(`${htmlFile}: expected local stylesheet link (e.g. ./styles.css)`);
+  } else {
+    for (const href of cssLinks) {
+      assertFileExists(href, `${htmlFile} stylesheet`);
+    }
+    ok(`${htmlFile}: ${cssLinks.length} local stylesheet(s) verified (${cssLinks.join(', ')})`);
+  }
+
+  // Verify local external <script src="./js/...">
+  const extScripts = [...html.matchAll(/<script[^>]+src=["'](\.\/[^"']+)["'][^>]*><\/script>/gi)].map(m => m[1]);
+  if (extScripts.length === 0) {
+    fail(`${htmlFile}: expected modular local <script src="./js/..."> tags`);
+  } else {
+    let extOk = 0;
+    for (const src of extScripts) {
+      if (assertFileExists(src, `${htmlFile} script`)) {
+        const clean = src.replace(/^\.\//, '');
+        if (!checkedScripts.has(clean)) {
+          checkedScripts.add(clean);
+          const jsCode = fs.readFileSync(path.join(ROOT, clean), 'utf8');
+          try {
+            new vm.Script(jsCode, { filename: clean });
+          } catch (err) {
+            fail(`JS syntax error in ${clean}: ${err.message}`);
+          }
+        }
+        extOk++;
+      }
+    }
+    ok(`${htmlFile}: ${extOk} external JS module(s) verified & parsed cleanly`);
+    try {
+      const combined = extScripts
+        .map(src => fs.readFileSync(path.join(ROOT, src.replace(/^\.\//, '')), 'utf8'))
+        .join('\n;\n');
+      new vm.Script(combined, { filename: `${htmlFile}:combined-scope` });
+      ok(`${htmlFile}: combined global scope across ${extOk} module(s) parsed cleanly`);
+    } catch (err) {
+      fail(`Cross-module scope/syntax error in ${htmlFile}: ${err.message}`);
+    }
+  }
+
+  // Verify any remaining inline scripts (e.g. splash failsafe)
+  const scriptRe = /<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi;
+  let idx = 0;
+  let m;
+  while ((m = scriptRe.exec(html)) !== null) {
+    try {
+      new vm.Script(m[1], { filename: `${htmlFile}#inline${idx}` });
+    } catch (err) {
+      fail(`JS syntax error in ${htmlFile} inline script #${idx}: ${err.message}`);
+    }
+    idx++;
+  }
+  ok(`${htmlFile}: ${idx} inline script(s) parsed cleanly`);
+}
+
+console.log('5. Checking AMD cards, monster portraits, PSD textures, and Combat background...');
+const xhavenPath = path.join(ROOT, 'js', 'xhaven-data.js');
+const xhavenSrc = fs.existsSync(xhavenPath)
+  ? fs.readFileSync(xhavenPath, 'utf8')
+  : fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+
+const amdMatch = xhavenSrc.match(/const\s+ATTACK_CARD_FILE_MAP\s*=\s*\{([\s\S]*?)\};/);
+if (!amdMatch) {
+  fail('Missing ATTACK_CARD_FILE_MAP in js/xhaven-data.js');
+} else {
+  const files = new Set([...amdMatch[1].matchAll(/:\s*['"]([^'"]+\.png)['"]/g)].map(x => x[1]));
+  files.add('back.png');
+  let count = 0;
+  for (const fn of files) {
+    if (assertFileExists(`assets/attack/${fn}`, 'AMD card')) count++;
+  }
+  ok(`All ${count} Attack Modifier card PNGs exist in assets/attack/`);
+}
+
+const monMatch = xhavenSrc.match(/const\s+MONSTER_FILE_MAP\s*=\s*(\{[\s\S]*?\});/);
+if (!monMatch) {
+  fail('Missing MONSTER_FILE_MAP in js/xhaven-data.js');
+} else {
+  const mapObj = JSON.parse(monMatch[1]);
+  const uniq = new Set(Object.values(mapObj));
+  let count = 0;
+  for (const fn of uniq) {
+    if (assertFileExists(`assets/monsters/${fn}`, 'Monster portrait')) count++;
+  }
+  ok(`All ${count} unique monster/boss portrait PNGs exist in assets/monsters/`);
+}
+
+const requiredPsd = [
+  'monsterStats-normal.png', 'monsterStats-boss.png',
+  'monsterAbility-front.png', 'MonsterAbility-back.png',
+  'character-bar.png', 'gloomhaven-bar.png', 'monster-box.png',
+  'class-token-bg.png', 'flying-stat.png', 'skull.png', 'add.png',
+  'element-fire.png', 'element-ice.png', 'element-air.png',
+  'element-earth.png', 'element-light.png', 'element-dark.png'
+];
+let psdOk = 0;
+for (const fn of requiredPsd) {
+  if (assertFileExists(`assets/psd/${fn}`, 'PSD texture')) psdOk++;
+}
+assertFileExists('assets/bg/dark_bg.png', 'Combat dark_bg');
+ok(`All ${psdOk} core PSD card/UI textures and dark_bg.png exist`);
+
+if (failures > 0) {
+  console.error(`\nAsset verification FAILED with ${failures} error(s).`);
+  process.exit(1);
+}
+console.log('\nAll static & asset checks PASSED.');

@@ -23,3 +23,13 @@
 1. In your Master app, make your campaign updates and click **Export JSON** to download `campaign.json`.
 2. Replace `campaign.json` in your GitHub repository and commit.
 3. When players open their installed app, it fetches `campaign.json`, detects the higher `version`, and updates automatically with a toast notification.
+
+
+## Automated Verification & GitHub Action
+- **Fast static & asset check (no install needed):** `node tests/verify-assets.mjs`
+- **Headless browser test (Playwright):**
+  ```bash
+  npm install --no-save playwright && npx playwright install chromium
+  node tests/verify-browser.mjs
+  ```
+- **GitHub Actions:** `.github/workflows/verify-app.yml` automatically runs both checks on every push or PR to `main` (and can be triggered manually from the **Actions** tab) to catch broken portraits, AMD cards, ability icons, or script errors before deployment.

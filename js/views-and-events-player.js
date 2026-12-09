@@ -1,0 +1,2426 @@
+function renderWorldMap() {
+      const pinsEl = document.getElementById('world-map-pins');
+      const journeyEl = document.getElementById('world-map-journey');
+      const journeyBtn = document.getElementById('map-journey-btn');
+      const detailEl = document.getElementById('world-map-detail');
+
+      if (journeyBtn) {
+        journeyBtn.className = state.showMapJourney
+          ? 'px-2.5 py-1.5 rounded-lg text-xs font-medium bg-amber-600/20 text-amber-200 border border-amber-500/40 inline-flex items-center gap-1.5 transition-colors'
+          : 'px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[#221317]/90 text-stone-300 hover:text-stone-100 border border-[#3f2027] inline-flex items-center gap-1.5 transition-colors';
+      }
+
+      if (journeyEl) {
+        if (!state.showMapJourney) {
+          journeyEl.innerHTML = '';
+        } else {
+          const journeyPts = getCompletedScenarios()
+            .filter(sc => sc.entryType !== 'character' && sc.mapCoord && parseMapCoord(sc.mapCoord))
+            .map(sc => ({ sc, pos: parseMapCoord(sc.mapCoord) }));
+          if (journeyPts.length >= 2) {
+            const ptsStr = journeyPts.map(p => `${p.pos.leftPct.toFixed(2)},${p.pos.topPct.toFixed(2)}`).join(' ');
+            const arrows = [];
+            for (let i = 0; i < journeyPts.length - 1; i++) {
+              const a = journeyPts[i].pos;
+              const b = journeyPts[i + 1].pos;
+              const dx = b.leftPct - a.leftPct;
+              const dy = b.topPct - a.topPct;
+              const dist = Math.hypot(dx, dy);
+              if (dist >= 2.2) {
+                const mx = (a.leftPct + b.leftPct) / 2;
+                const my = (a.topPct + b.topPct) / 2;
+                const angle = Math.atan2(dy, dx) * (180 / Math.PI);
+                arrows.push(`<polygon points="-0.75,-0.55 0.9,0 -0.75,0.55" fill="#fbbf24" stroke="rgba(12,10,9,0.85)" stroke-width="0.22" transform="translate(${mx.toFixed(2)},${my.toFixed(2)}) rotate(${angle.toFixed(1)})" />`);
+              }
+            }
+            journeyEl.innerHTML = `
+              <polyline points="${ptsStr}" fill="none" stroke="rgba(12, 10, 9, 0.8)" stroke-width="0.85" stroke-linecap="round" stroke-linejoin="round" />
+              <polyline points="${ptsStr}" fill="none" stroke="#fbbf24" stroke-width="0.42" stroke-dasharray="1.15 0.65" stroke-linecap="round" stroke-linejoin="round" />
+              ${arrows.join('')}
+            `;
+          } else {
+            journeyEl.innerHTML = '';
+          }
+        }
+      }
+
+      document.querySelectorAll('.map-filter-btn').forEach(btn => {
+        const active = btn.dataset.mapFilter === state.mapFilter;
+        btn.className = active
+          ? 'map-filter-btn px-2.5 py-1 rounded text-xs font-medium bg-red-900/45 text-amber-200 border border-amber-500/50'
+          : 'map-filter-btn px-2.5 py-1 rounded text-xs font-medium text-stone-400 hover:text-stone-200 border border-transparent';
+      });
+
+      const forceLinkedNums = new Set();
+      getCompletedScenarios().forEach(sc => {
+        sc.rewards.forEach(r => {
+          if (r.type === 'New Scenario' && r.forceLinked && r.scenarioNumber !== undefined) {
+            forceLinkedNums.add(r.scenarioNumber);
+          }
+        });
+      });
+
+      const mapScenarios = CAMPAIGN_SCENARIOS
+        .filter(sc => sc.entryType !== 'character' && sc.mapCoord && parseMapCoord(sc.mapCoord))
+        .filter(sc => {
+          const comp = isScenarioComplete(sc);
+          if (state.mapFilter === 'complete' && !comp) return false;
+          if (state.mapFilter === 'unlocked' && comp) return false;
+          return scenarioMatches(sc, state.search, state.pinnedOnly);
+        });
+
+      pinsEl.innerHTML = mapScenarios.map(sc => {
+        const pos = parseMapCoord(sc.mapCoord);
+        const comp = isScenarioComplete(sc);
+        const isSelected = state.selectedMapScenario === sc.number;
+        const isForceLinked = !comp && forceLinkedNums.has(sc.number);
+        const bgCls = comp
+          ? 'bg-emerald-600 hover:bg-emerald-500 text-white border-white/90'
+          : 'bg-amber-500 hover:bg-amber-400 text-stone-950 border-stone-950/90';
+        const ringCls = isSelected
+          ? 'ring-2 ring-white shadow-lg shadow-black/70 active'
+          : (isForceLinked ? 'ring-2 ring-red-500 shadow-md shadow-black/60' : 'shadow-md shadow-black/60');
+
+        return `
+          <button
+            type="button"
+            data-action="select-map-pin"
+            data-number="${escapeHtml(sc.number)}"
+            style="left: ${pos.leftPct.toFixed(2)}%; top: ${pos.topPct.toFixed(2)}%;"
+            class="map-pin absolute w-3 h-3 sm:w-3.5 sm:h-3.5 rounded-full border-[1.5px] flex items-center justify-center ${bgCls} ${ringCls}"
+            title="Scenario ${escapeHtml(sc.number)} (${escapeHtml(sc.mapCoord)}): ${escapeHtml(sc.title)} — ${comp ? 'Complete' : 'Unlocked'}"
+            aria-label="Scenario ${escapeHtml(sc.number)}: ${escapeHtml(sc.title)}"
+          ></button>
+        `;
+      }).join('');
+
+      const selected = mapScenarios.find(sc => sc.number === state.selectedMapScenario) || mapScenarios[0];
+      if (!selected) {
+        detailEl.innerHTML = '<p class="text-sm text-stone-400">No mapped scenarios match your current filter.</p>';
+        return;
+      }
+      state.selectedMapScenario = selected.number;
+
+      const comp = isScenarioComplete(selected);
+      const isForceLinked = !comp && forceLinkedNums.has(selected.number);
+      const questBadge = selected.number >= 0 && selected.number <= 52
+        ? '<span class="badge-amber text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded border">Main Quest</span>'
+        : '<span class="bg-sky-950/50 text-sky-300 border-sky-700/50 text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded border">Side Quest</span>';
+
+      detailEl.innerHTML = `
+        <div class="space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-1.5">
+              ${questBadge}
+              <span class="badge-slate text-[11px] font-medium px-2 py-0.5 rounded border">Grid ${escapeHtml(selected.mapCoord)}</span>
+            </div>
+            <span class="${comp ? 'badge-emerald' : 'badge-amber'} text-[11px] font-semibold px-2 py-0.5 rounded border">
+              ${comp ? 'Complete' : 'Unlocked'}
+            </span>
+          </div>
+
+          <div>
+            <h3 class="text-lg font-bold text-stone-100">Scenario ${escapeHtml(selected.number)}: ${escapeHtml(selected.title)}</h3>
+            ${selected.unlockedBy ? `<p class="text-xs text-stone-400 mt-0.5">Unlocked by: ${escapeHtml(selected.unlockedBy)}</p>` : ''}
+            ${isForceLinked ? '<p class="text-xs font-medium text-red-300 mt-1">Force Linked — must be next scenario challenged</p>' : ''}
+          </div>
+
+          ${selected.goals ? `
+            <div class="p-2.5 rounded-lg bg-amber-950/20 border border-amber-800/40">
+              <div class="text-[11px] font-semibold uppercase tracking-wider text-amber-300 mb-0.5">Scenario Goals</div>
+              <p class="text-xs text-stone-300 leading-relaxed">${escapeHtml(selected.goals)}</p>
+            </div>
+          ` : ''}
+
+          <div>
+            <div class="text-xs font-semibold uppercase tracking-wider text-stone-400 mb-1.5">Introduction</div>
+            <ul class="space-y-1.5 text-xs text-stone-300 leading-relaxed list-disc list-inside">
+              ${selected.summary.map(line => `<li>${escapeHtml(line)}</li>`).join('')}
+            </ul>
+          </div>
+
+          ${comp && selected.conclusion ? `
+            <div class="p-3 rounded-lg bg-[#211216]/80 border border-[#3f2027]">
+              <div class="text-xs font-semibold uppercase tracking-wider text-sky-300 mb-1.5">Conclusion (Section ${escapeHtml(selected.conclusion.section)})</div>
+              <ul class="space-y-1.5 text-xs text-stone-300 leading-relaxed list-disc list-inside">
+                ${selected.conclusion.events.map(line => `<li>${escapeHtml(line)}</li>`).join('')}
+              </ul>
+            </div>
+          ` : ''}
+        </div>
+      `;
+      applyMapTransform();
+    }
+
+    function renderParty() {
+      const currentEl = document.getElementById('party-current-container');
+      const previousEl = document.getElementById('party-previous-container');
+
+      const getEffectiveMember = (m) => {
+        const custom = (state.partyCustom && state.partyCustom[m.id]) || {};
+        return {
+          ...m,
+          level: custom.level !== undefined ? Number(custom.level) : Number(m.level || 3),
+          profileImage: custom.profileImage !== undefined ? custom.profileImage : m.profileImage,
+          bio: custom.bio !== undefined ? custom.bio : m.bio
+        };
+      };
+
+      const filterList = (list) => list.map(getEffectiveMember).filter(m =>
+        matchesSearch(`${m.name} ${m.charClass} ${m.status} ${m.notes} ${m.bio || ''}`, state.search)
+      );
+
+      const renderMemberCard = (m, isCurrent) => {
+        const badge = getClassIconBadge(m.icon);
+        const statusCls = isCurrent
+          ? 'badge-emerald'
+          : (m.status === 'KIA' ? 'badge-crimson' : 'badge-slate');
+        const isExpanded = state.partyExpandedIds.has(m.id);
+        const img = resolvePortraitUrl(m.profileImage || '');
+        const bioText = m.bio || '';
+
+        return `
+          <div class="card-surface border rounded-xl overflow-hidden transition-colors">
+            <div class="p-4 sm:p-5 space-y-2.5">
+              <div class="flex items-start justify-between gap-3">
+                <div class="flex items-center gap-3 min-w-0">
+                  ${img
+                    ? `<img src="${img}" alt="${escapeHtml(m.name)}" class="w-10 h-10 rounded-full border-2 border-amber-400/75 object-cover shadow-md shrink-0" />`
+                    : `<div class="w-9 h-9 rounded-full border-2 ${badge.cls} flex items-center justify-center shrink-0">${badge.svg}</div>`
+                  }
+                  <div class="min-w-0">
+                    <h3 class="text-base font-bold text-stone-100">${escapeHtml(m.name)}</h3>
+                    <p class="text-xs text-amber-300/90">${escapeHtml(m.charClass)}</p>
+                  </div>
+                </div>
+                <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+                  ${isCurrent ? `<span class="badge-amber text-[11px] font-semibold px-2 py-0.5 rounded border">Lv ${Number(m.level || 3)}</span>` : ''}
+                  <span class="${statusCls} text-[11px] font-semibold px-2 py-0.5 rounded border">
+                    ${escapeHtml(m.status)}
+                  </span>
+                  <button
+                    type="button"
+                    data-action="toggle-party"
+                    data-id="${escapeHtml(m.id)}"
+                    class="px-2.5 py-1 rounded-md border border-[#3f2027] bg-[#211216] text-stone-300 hover:text-white text-[11px] font-medium inline-flex items-center gap-1 transition-colors"
+                  >
+                    <span>${isExpanded ? 'Hide' : 'Details'}</span>
+                    <i data-lucide="${isExpanded ? 'chevron-up' : 'chevron-down'}" class="w-3 h-3"></i>
+                  </button>
+                </div>
+              </div>
+              <p class="text-sm text-stone-300 leading-relaxed">${escapeHtml(m.notes)}</p>
+            </div>
+            ${isExpanded ? `
+              <div class="px-4 sm:px-5 pb-4 pt-3 border-t border-[#3f2027]/80 space-y-3">
+                <div class="flex flex-col sm:flex-row gap-4 items-start">
+                  ${img ? `
+                    <img
+                      src="${img}"
+                      alt="${escapeHtml(m.name)} portrait"
+                      class="w-32 h-32 sm:w-36 sm:h-36 object-cover rounded-xl border border-stone-700 shrink-0 max-w-full"
+                    />
+                  ` : ''}
+                  <div class="flex-1 min-w-0 space-y-2">
+                    ${bioText ? `
+                      <div>
+                        <div class="text-[11px] font-semibold uppercase tracking-wider text-stone-400 mb-1">Bio / Notes</div>
+                        <p class="text-sm text-stone-200 leading-relaxed whitespace-pre-line">${escapeHtml(bioText)}</p>
+                      </div>
+                    ` : (!img ? '<p class="text-xs text-stone-400">No bio or portrait added yet.</p>' : '')}
+                  </div>
+                </div>
+              </div>
+            ` : ''}
+          </div>
+        `;
+      };
+
+      const cur = filterList(PARTY_MEMBERS.current);
+      const prev = filterList(PARTY_MEMBERS.previous);
+
+      currentEl.innerHTML = cur.length
+        ? cur.map(m => renderMemberCard(m, true)).join('')
+        : '<p class="text-sm text-stone-400 col-span-full">No current party members match your filter.</p>';
+
+      previousEl.innerHTML = prev.length
+        ? prev.map(m => renderMemberCard(m, false)).join('')
+        : '<p class="text-sm text-stone-400 col-span-full">No previous party members match your filter.</p>';
+    }
+
+    function renderFigures() {
+      const container = document.getElementById('figures-container');
+      const empty = document.getElementById('figures-empty');
+
+      const figureMap = new Map();
+      getCompletedScenarios().forEach(sc => {
+        sc.figures.forEach(fig => {
+          const official = FIGURE_BIOS[fig.name];
+          const displayName = official ? official.displayName : fig.name;
+          const bioText = official ? official.bio : fig.details;
+          if (!figureMap.has(fig.name)) {
+            figureMap.set(fig.name, {
+              ...fig,
+              name: displayName,
+              details: bioText,
+              scenarios: [`Scenario ${sc.number}: ${sc.title}`]
+            });
+          } else {
+            figureMap.get(fig.name).scenarios.push(`Scenario ${sc.number}: ${sc.title}`);
+          }
+        });
+      });
+
+      const items = Array.from(figureMap.values()).filter(f =>
+        matchesSearch(`${f.name} ${f.affiliation} ${f.details} ${f.scenarios.join(' ')}`, state.search)
+      );
+
+      if (items.length === 0) {
+        container.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+
+      empty.classList.add('hidden');
+      container.innerHTML = items.map(fig => `
+        <div class="card-surface border rounded-xl p-4 sm:p-5 space-y-2">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <h3 class="text-base font-bold text-stone-100">${escapeHtml(fig.name)}</h3>
+              <p class="text-xs text-amber-300/90">${escapeHtml(fig.affiliation)}</p>
+            </div>
+            <i data-lucide="user" class="w-4 h-4 text-stone-500 shrink-0 mt-1"></i>
+          </div>
+          <p class="text-sm text-stone-300 leading-relaxed">${escapeHtml(fig.details)}</p>
+          <div class="pt-2 border-t border-[#3f2027]/80 flex flex-wrap gap-1.5">
+            ${fig.scenarios.map(s => `
+              <span class="badge-slate text-[11px] px-2 py-0.5 rounded border">${escapeHtml(s)}</span>
+            `).join('')}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderLocationsAndUnlocks() {
+      const unlocksEl = document.getElementById('unlocks-container');
+      const completedEl = document.getElementById('completed-scenarios-container');
+      const otherUnlocksEl = document.getElementById('other-unlocks-container');
+      const locationsEl = document.getElementById('locations-container');
+
+      const unlockMap = new Map();
+      const otherUnlocks = [];
+      const loggedNumbers = new Set(getCompletedScenarios().filter(s => s.number !== null && s.number !== undefined).map(s => s.number));
+      const locMap = new Map();
+      const locTargetMap = new Map();
+
+      CAMPAIGN_SCENARIOS.forEach(sc => {
+        const completed = isScenarioComplete(sc);
+        if (sc.unlockedBy && !unlockMap.has(sc.number)) {
+          unlockMap.set(sc.number, {
+            number: sc.number,
+            title: sc.title,
+            unlockedIn: sc.unlockedBy,
+            isLogged: completed
+          });
+        }
+
+        sc.rewards.forEach(r => {
+          if (completed && r.type === 'New Scenario') {
+            unlockMap.set(r.scenarioNumber, {
+              number: r.scenarioNumber,
+              title: r.label || `Scenario ${r.scenarioNumber}`,
+              unlockedIn: r.condition ? `${(sc.number !== null && sc.number !== undefined) ? `Scenario ${sc.number}: ${sc.title}` : sc.title} (${r.condition})` : `${(sc.number !== null && sc.number !== undefined) ? `Scenario ${sc.number}: ${sc.title}` : sc.title}`,
+              forceLinked: Boolean(r.forceLinked),
+              isLogged: loggedNumbers.has(r.scenarioNumber)
+            });
+          } else if (completed && (r.type === 'Global Achievement' || r.type === 'City Event' || r.type === 'Road Event' || r.type === 'Item' || r.type === 'Personal Quest' || r.type === 'Class Unlock')) {
+            otherUnlocks.push({
+              type: r.type,
+              label: r.label,
+              source: (sc.number !== null && sc.number !== undefined) ? `Scenario ${sc.number}: ${sc.title}` : sc.title
+            });
+          }
+        });
+
+        if (completed && sc.entryType === 'character') {
+          const t = sc.title || '';
+          let charEventType = null;
+          if (/\bkia\b/i.test(t)) charEventType = 'Character Event — KIA';
+          else if (/\bretires\b/i.test(t)) charEventType = 'Character Event — Retires';
+          else if (/\bjoins the party\b/i.test(t)) charEventType = 'Character Event — Joins The Party';
+
+          if (charEventType) {
+            otherUnlocks.push({
+              type: charEventType,
+              label: sc.title,
+              source: sc.sourcePage ? `${sc.sourcePage}` : 'Campaign Timeline'
+            });
+          }
+        }
+
+        if (completed) {
+          sc.locations.forEach(loc => {
+            if (!locMap.has(loc)) locMap.set(loc, []);
+            locMap.get(loc).push(`Scenario ${sc.number}: ${sc.title}`);
+            if (!locTargetMap.has(loc)) {
+              locTargetMap.set(loc, {
+                isGloomhavenCity: /\(Gloomhaven\)|^Gloomhaven$/i.test(loc.trim()),
+                scenarioNumber: sc.mapCoord ? sc.number : null
+              });
+            } else if (sc.mapCoord && locTargetMap.get(loc).scenarioNumber === null) {
+              locTargetMap.get(loc).scenarioNumber = sc.number;
+            }
+          });
+        }
+      });
+
+      const unlocks = Array.from(unlockMap.values()).sort((a, b) => a.number - b.number);
+      const filteredUnlocks = unlocks.filter(u =>
+        matchesSearch(`${u.number} ${u.title} ${u.unlockedIn}`, state.search)
+      );
+
+      const renderScenarioCard = (u) => {
+        const sc = CAMPAIGN_SCENARIOS.find(s => s.number === u.number);
+        const hasIntro = Boolean(sc && Array.isArray(sc.summary) && sc.summary.length > 0);
+        const hasConclusion = Boolean(u.isLogged && sc && sc.conclusion && Array.isArray(sc.conclusion.events) && sc.conclusion.events.length > 0);
+        const isExpanded = hasIntro && state.unlockExpandedIds.has(u.number);
+        const hasActions = Boolean((sc && sc.status === 'unlocked') || hasIntro);
+
+        return `
+          <div class="card-surface border rounded-xl overflow-hidden transition-colors flex flex-col justify-between ${isExpanded ? 'sm:col-span-2 lg:col-span-3' : ''}">
+            <div class="p-4 space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs uppercase tracking-wider ${u.isLogged ? 'text-emerald-400' : 'text-amber-400'} font-semibold">Scenario ${escapeHtml(u.number)}</span>
+                <span class="${u.isLogged ? 'badge-emerald' : 'badge-amber'} text-[11px] font-medium px-2 py-0.5 rounded border shrink-0">
+                  ${u.isLogged ? 'Complete' : 'Unlocked'}
+                </span>
+              </div>
+              <div>
+                <div class="text-base font-bold text-stone-100 leading-snug">${escapeHtml(u.title)}</div>
+                <div class="text-xs text-stone-400 mt-1 leading-relaxed">From ${escapeHtml(u.unlockedIn)}</div>
+                ${u.forceLinked && !u.isLogged ? '<div class="text-[11px] font-medium text-red-300 mt-1.5">Force Linked — must be next scenario challenged</div>' : ''}
+              </div>
+              ${hasActions ? `
+                <div class="pt-2.5 border-t border-[#3f2027]/70 flex items-center justify-between gap-2">
+                  <div>
+
+                  </div>
+                  ${hasIntro ? `
+                    <button
+                      type="button"
+                      data-action="toggle-unlock"
+                      data-number="${escapeHtml(u.number)}"
+                      class="px-2 py-1 rounded-md border border-[#3f2027] bg-[#211216] text-stone-300 hover:text-white text-[11px] font-medium inline-flex items-center gap-1 transition-colors"
+                    >
+                      <span>${isExpanded ? 'Hide' : 'Details'}</span>
+                      <i data-lucide="${isExpanded ? 'chevron-up' : 'chevron-down'}" class="w-3 h-3"></i>
+                    </button>
+                  ` : ''}
+                </div>
+              ` : ''}
+            </div>
+            ${isExpanded ? `
+              <div class="px-4 pb-4 pt-3 border-t border-[#3f2027]/80 space-y-3">
+                <div>
+                  <h3 class="text-xs font-semibold uppercase tracking-wider text-stone-400 mb-1.5">Introduction</h3>
+                  <ul class="space-y-1.5 text-sm text-stone-300 leading-relaxed list-disc list-inside">
+                    ${sc.summary.map(line => `<li>${escapeHtml(line)}</li>`).join('')}
+                  </ul>
+                </div>
+                ${hasConclusion ? `
+                  <div class="p-3 rounded-lg bg-[#211216]/80 border border-[#3f2027]">
+                    <h3 class="text-xs font-semibold uppercase tracking-wider text-sky-300 mb-1.5">Conclusion (Section ${escapeHtml(sc.conclusion.section)})</h3>
+                    <ul class="space-y-1.5 text-sm text-stone-300 leading-relaxed list-disc list-inside">
+                      ${sc.conclusion.events.map(line => `<li>${escapeHtml(line)}</li>`).join('')}
+                    </ul>
+                  </div>
+                ` : ''}
+                ${u.isLogged && sc && sc.alternateConclusion ? `
+                  <div class="p-3 rounded-lg bg-[#211216]/80 border border-red-900/40">
+                    <h3 class="text-xs font-semibold uppercase tracking-wider text-red-300 mb-1.5">Alternate Conclusion (Section ${escapeHtml(sc.alternateConclusion.section)})</h3>
+                    <ul class="space-y-1.5 text-sm text-stone-300 leading-relaxed list-disc list-inside">
+                      ${sc.alternateConclusion.events.map(line => `<li>${escapeHtml(line)}</li>`).join('')}
+                    </ul>
+                  </div>
+                ` : ''}
+              </div>
+            ` : ''}
+          </div>
+        `;
+      };
+
+      const pendingUnlocks = filteredUnlocks.filter(u => !u.isLogged);
+      const completedScenarios = filteredUnlocks.filter(u => u.isLogged);
+
+      unlocksEl.innerHTML = pendingUnlocks.length
+        ? pendingUnlocks.map(renderScenarioCard).join('')
+        : '<p class="text-sm text-stone-400 col-span-full">No unlocked scenarios match your filter.</p>';
+
+      completedEl.innerHTML = completedScenarios.length
+        ? completedScenarios.map(renderScenarioCard).join('')
+        : '<p class="text-sm text-stone-400 col-span-full">No completed scenarios match your filter.</p>';
+
+      const filteredOther = otherUnlocks.filter(o =>
+        matchesSearch(`${o.type} ${o.label} ${o.source}`, state.search)
+      );
+
+      const ACHIEVEMENT_CATEGORIES = [
+        {
+          key: 'global',
+          title: 'Global Achievements',
+          icon: 'trophy',
+          match: (o) => o.type === 'Global Achievement',
+          headerCls: 'text-amber-300',
+          countCls: 'bg-amber-950/70 text-amber-200 border-amber-500/50',
+          cardCls: 'border-amber-500/35 border-l-4 border-l-amber-400 bg-amber-950/15',
+          badgeCls: 'bg-amber-950/70 text-amber-200 border-amber-500/45'
+        },
+        {
+          key: 'character',
+          title: 'Character Events',
+          icon: 'users',
+          match: (o) => o.type.startsWith('Character Event'),
+          headerCls: 'text-rose-300',
+          countCls: 'bg-rose-950/70 text-rose-200 border-rose-500/50',
+          cardCls: 'border-rose-500/35 border-l-4 border-l-rose-400 bg-rose-950/15',
+          badgeCls: 'bg-rose-950/70 text-rose-200 border-rose-500/45'
+        },
+        {
+          key: 'class',
+          title: 'Class Unlocks',
+          icon: 'sparkles',
+          match: (o) => o.type === 'Class Unlock',
+          headerCls: 'text-violet-300',
+          countCls: 'bg-violet-950/70 text-violet-200 border-violet-500/50',
+          cardCls: 'border-violet-500/35 border-l-4 border-l-violet-400 bg-violet-950/15',
+          badgeCls: 'bg-violet-950/70 text-violet-200 border-violet-500/45'
+        },
+        {
+          key: 'city',
+          title: 'City Events',
+          icon: 'building-2',
+          match: (o) => o.type === 'City Event',
+          headerCls: 'text-sky-300',
+          countCls: 'bg-sky-950/70 text-sky-200 border-sky-500/50',
+          cardCls: 'border-sky-500/35 border-l-4 border-l-sky-400 bg-sky-950/15',
+          badgeCls: 'bg-sky-950/70 text-sky-200 border-sky-500/45'
+        },
+        {
+          key: 'road',
+          title: 'Road Events',
+          icon: 'compass',
+          match: (o) => o.type === 'Road Event',
+          headerCls: 'text-emerald-300',
+          countCls: 'bg-emerald-950/70 text-emerald-200 border-emerald-500/50',
+          cardCls: 'border-emerald-500/35 border-l-4 border-l-emerald-400 bg-emerald-950/15',
+          badgeCls: 'bg-emerald-950/70 text-emerald-200 border-emerald-500/45'
+        },
+        {
+          key: 'pq',
+          title: 'Personal Quests',
+          icon: 'scroll-text',
+          match: (o) => o.type === 'Personal Quest',
+          headerCls: 'text-indigo-300',
+          countCls: 'bg-indigo-950/70 text-indigo-200 border-indigo-500/50',
+          cardCls: 'border-indigo-500/35 border-l-4 border-l-indigo-400 bg-indigo-950/15',
+          badgeCls: 'bg-indigo-950/70 text-indigo-200 border-indigo-500/45'
+        },
+        {
+          key: 'item',
+          title: 'Items & Gear',
+          icon: 'package',
+          match: (o) => o.type === 'Item',
+          headerCls: 'text-orange-300',
+          countCls: 'bg-orange-950/70 text-orange-200 border-orange-500/50',
+          cardCls: 'border-orange-500/35 border-l-4 border-l-orange-400 bg-orange-950/15',
+          badgeCls: 'bg-orange-950/70 text-orange-200 border-orange-500/45'
+        }
+      ];
+
+      if (!filteredOther.length) {
+        otherUnlocksEl.innerHTML = '<p class="text-sm text-stone-400">No achievements or deck unlocks match your filter.</p>';
+      } else {
+        const rendered = new Set();
+        const sectionsHtml = [];
+        ACHIEVEMENT_CATEGORIES.forEach(cat => {
+          const items = filteredOther.filter((o, idx) => !rendered.has(idx) && cat.match(o));
+          if (!items.length) return;
+          filteredOther.forEach((o, idx) => { if (cat.match(o)) rendered.add(idx); });
+          sectionsHtml.push(`
+            <div class="space-y-2.5">
+              <div class="flex items-center justify-between gap-2 pb-1.5 border-b border-[#3f2027]/80">
+                <h3 class="text-xs font-bold uppercase tracking-wider flex items-center gap-2 ${cat.headerCls}">
+                  <i data-lucide="${cat.icon}" class="w-4 h-4"></i>
+                  <span>${escapeHtml(cat.title)}</span>
+                </h3>
+                <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full border ${cat.countCls}">${items.length}</span>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                ${items.map(o => {
+                  let itemBadgeCls = cat.badgeCls;
+                  let itemCardCls = cat.cardCls;
+                  if (o.type === 'Character Event — Joins The Party') {
+                    itemBadgeCls = 'bg-emerald-950/75 text-emerald-200 border-emerald-500/50';
+                    itemCardCls = 'border-emerald-500/35 border-l-4 border-l-emerald-400 bg-emerald-950/15';
+                  } else if (o.type === 'Character Event — KIA') {
+                    itemBadgeCls = 'bg-red-950/80 text-red-200 border-red-500/55';
+                    itemCardCls = 'border-red-500/40 border-l-4 border-l-red-500 bg-red-950/20';
+                  } else if (o.type === 'Character Event — Retires') {
+                    itemBadgeCls = 'bg-rose-950/75 text-rose-200 border-rose-400/50';
+                    itemCardCls = 'border-rose-400/35 border-l-4 border-l-rose-400 bg-rose-950/15';
+                  }
+                  return `
+                    <div class="card-surface border rounded-xl p-4 space-y-1.5 ${itemCardCls}">
+                      <span class="inline-block text-[10px] uppercase tracking-wider font-semibold px-2 py-0.5 rounded border ${itemBadgeCls}">${escapeHtml(o.type)}</span>
+                      <div class="text-sm font-medium text-stone-100">${escapeHtml(o.label)}</div>
+                      <div class="text-xs text-stone-400">From ${escapeHtml(o.source)}</div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          `);
+        });
+        const leftovers = filteredOther.filter((_, idx) => !rendered.has(idx));
+        if (leftovers.length) {
+          sectionsHtml.push(`
+            <div class="space-y-2.5">
+              <div class="flex items-center justify-between gap-2 pb-1.5 border-b border-[#3f2027]/80">
+                <h3 class="text-xs font-bold uppercase tracking-wider flex items-center gap-2 text-stone-300">
+                  <i data-lucide="award" class="w-4 h-4"></i>
+                  <span>Other Unlocks</span>
+                </h3>
+                <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full border bg-stone-900 text-stone-300 border-stone-600">${leftovers.length}</span>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                ${leftovers.map(o => `
+                  <div class="card-surface border border-stone-600/40 border-l-4 border-l-stone-400 rounded-xl p-4 space-y-1.5">
+                    <span class="inline-block text-[10px] uppercase tracking-wider font-semibold px-2 py-0.5 rounded border bg-stone-900 text-stone-300 border-stone-600">${escapeHtml(o.type)}</span>
+                    <div class="text-sm font-medium text-stone-100">${escapeHtml(o.label)}</div>
+                    <div class="text-xs text-stone-400">From ${escapeHtml(o.source)}</div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          `);
+        }
+        otherUnlocksEl.innerHTML = sectionsHtml.join('');
+      }
+
+      const filteredLocations = Array.from(locMap.entries()).filter(([loc, scs]) =>
+        matchesSearch(`${loc} ${scs.join(' ')}`, state.search)
+      );
+
+      locationsEl.innerHTML = filteredLocations.length
+        ? filteredLocations.map(([loc, scs]) => {
+            const target = locTargetMap.get(loc) || { isGloomhavenCity: false, scenarioNumber: null };
+            const canJump = target.isGloomhavenCity || target.scenarioNumber !== null;
+            return `
+            <button
+              type="button"
+              ${canJump ? `data-action="jump-location-map" data-gloomhaven="${target.isGloomhavenCity ? '1' : '0'}" data-number="${target.scenarioNumber !== null ? target.scenarioNumber : ''}" data-loc="${escapeHtml(loc)}"` : 'disabled'}
+              class="w-full text-left card-surface border ${canJump ? 'hover:border-amber-500/50 cursor-pointer' : 'opacity-80 cursor-default'} rounded-xl p-4 space-y-2 transition-colors group"
+            >
+              <div class="font-semibold text-stone-100 flex items-center justify-between gap-2">
+                <span class="flex items-center gap-2 min-w-0">
+                  <i data-lucide="map-pin" class="w-4 h-4 text-amber-400/80 shrink-0"></i>
+                  <span class="truncate">${escapeHtml(loc)}</span>
+                </span>
+                ${canJump ? `<span class="text-[11px] font-medium text-amber-300/80 group-hover:text-amber-200 shrink-0">${target.isGloomhavenCity ? 'City Inset →' : 'View on Map →'}</span>` : ''}
+              </div>
+              <div class="flex flex-wrap gap-1.5">
+                ${scs.map(s => `<span class="badge-slate text-[11px] px-2 py-0.5 rounded border">${escapeHtml(s)}</span>`).join('')}
+              </div>
+            </button>`;
+          }).join('')
+        : '<p class="text-sm text-stone-400 col-span-full">No locations match your filter.</p>';
+    }
+
+    function updateControls() {
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        const active = btn.dataset.tab === state.activeTab;
+        btn.className = active
+          ? 'tab-btn whitespace-nowrap px-2.5 py-1.5 rounded-md text-xs sm:text-sm font-medium transition-colors bg-red-900/45 text-amber-200 border border-amber-500/50'
+          : 'tab-btn whitespace-nowrap px-2.5 py-1.5 rounded-md text-xs sm:text-sm font-medium transition-colors text-stone-400 hover:text-stone-200 border border-transparent';
+      });
+
+      document.getElementById('view-timeline').classList.toggle('hidden', state.activeTab !== 'timeline');
+      document.getElementById('view-figures').classList.toggle('hidden', state.activeTab !== 'figures');
+      document.getElementById('view-party').classList.toggle('hidden', state.activeTab !== 'party');
+      document.getElementById('view-map').classList.toggle('hidden', state.activeTab !== 'map');
+      document.getElementById('view-builder').classList.toggle('hidden', state.activeTab !== 'builder');
+      if (state.activeTab === 'combat') state.activeTab = 'timeline';
+      const _vc = document.getElementById('view-combat'); if (_vc) _vc.classList.toggle('hidden', true);
+      document.getElementById('view-locations').classList.toggle('hidden', state.activeTab !== 'locations');
+      document.getElementById('view-recorded-locations').classList.toggle('hidden', state.activeTab !== 'recorded-locations');
+      document.getElementById('view-achievements').classList.toggle('hidden', state.activeTab !== 'achievements');
+      document.getElementById('view-factions').classList.toggle('hidden', state.activeTab !== 'factions');
+
+      const pinBtn = document.getElementById('toggle-pinned-only');
+      pinBtn.className = state.pinnedOnly
+        ? 'px-3 py-1.5 text-sm rounded-lg border border-amber-500/50 bg-amber-500/15 text-amber-200 transition-colors flex items-center gap-1.5'
+        : 'px-3 py-1.5 text-sm rounded-lg border border-[#3f2027] bg-[#211216] text-stone-300 hover:border-stone-700 transition-colors flex items-center gap-1.5';
+
+      const allExpanded = getCompletedScenarios().filter(sc => sc.entryType !== 'character').every(sc => state.expandedIds.has(sc.id));
+      document.getElementById('toggle-expand-all').textContent = allExpanded ? 'Collapse All' : 'Expand All';
+      document.getElementById('clear-search').classList.toggle('hidden', !state.search);
+    }
+
+    function renderFactions() {
+      const container = document.getElementById('factions-container');
+      const empty = document.getElementById('factions-empty');
+
+      const repTotals = new Map();
+      const repSources = new Map();
+      getCompletedScenarios().forEach(sc => {
+        sc.rewards.forEach(r => {
+          if (Array.isArray(r.reputationChanges)) {
+            r.reputationChanges.forEach(rc => {
+              repTotals.set(rc.faction, (repTotals.get(rc.faction) || 0) + rc.delta);
+              if (!repSources.has(rc.faction)) repSources.set(rc.faction, []);
+              repSources.get(rc.faction).push(`Scenario ${sc.number}: ${sc.title} (${rc.delta >= 0 ? '+' : ''}${rc.delta})`);
+            });
+          }
+        });
+      });
+
+      const items = ORGANIZATIONS.filter(org =>
+        matchesSearch(`${org.name} ${org.description}`, state.search)
+      );
+
+      if (items.length === 0) {
+        container.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+
+      empty.classList.add('hidden');
+      container.innerHTML = items.map(org => {
+        const rep = repTotals.get(org.name) || 0;
+        const sources = repSources.get(org.name) || [];
+        const repBadgeClass = rep > 0 ? 'badge-amber' : rep < 0 ? 'badge-crimson' : 'badge-slate';
+        const repText = rep > 0 ? `+${rep} Reputation` : `${rep} Reputation`;
+
+        return `
+          <div class="card-surface border rounded-xl p-4 sm:p-5 space-y-3">
+            <div class="flex items-start justify-between gap-3">
+              <div class="flex items-center gap-2.5">
+                ${org.hasIcon
+                  ? `<div class="w-9 h-9 rounded-lg bg-[#211216] border border-[#3f2027] text-amber-300 flex items-center justify-center shrink-0">${org.iconSvg}</div>`
+                  : `<div class="w-9 h-9 rounded-lg bg-[#211216] border border-[#3f2027] text-stone-500 flex items-center justify-center shrink-0"><i data-lucide="shield" class="w-4 h-4"></i></div>`
+                }
+                <h3 class="text-base font-bold text-stone-100">${escapeHtml(org.name)}</h3>
+              </div>
+              <span class="${repBadgeClass} text-xs font-semibold px-2.5 py-1 rounded border shrink-0">
+                ${escapeHtml(repText)}
+              </span>
+            </div>
+            <p class="text-sm text-stone-300 leading-relaxed">${escapeHtml(org.description)}</p>
+            ${sources.length > 0 ? `
+              <div class="pt-2 border-t border-[#3f2027]/80 flex flex-wrap gap-1.5">
+                ${sources.map(s => `<span class="badge-slate text-[11px] px-2 py-0.5 rounded border">${escapeHtml(s)}</span>`).join('')}
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function render() {
+      updateStats();
+      updateControls();
+      renderTimeline();
+      renderFigures();
+      renderParty();
+      renderWorldMap();
+      renderLocationsAndUnlocks();
+      renderFactions();
+      if (state.activeTab === 'builder') renderBuilder();
+      if (window.lucide && typeof window.lucide.createIcons === 'function') {
+        window.lucide.createIcons();
+      }
+    }
+
+    // Event Listeners
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.activeTab = btn.dataset.tab;
+        render();
+      });
+    });
+
+    const searchInput = document.getElementById('search-input');
+    searchInput.addEventListener('input', (e) => {
+      state.search = e.target.value;
+      render();
+    });
+
+    document.getElementById('clear-search').addEventListener('click', () => {
+      state.search = '';
+      searchInput.value = '';
+      render();
+    });
+
+    document.getElementById('toggle-pinned-only').addEventListener('click', () => {
+      state.pinnedOnly = !state.pinnedOnly;
+      render();
+    });
+
+    document.getElementById('toggle-expand-all').addEventListener('click', () => {
+      const allExpanded = getCompletedScenarios().filter(sc => sc.entryType !== 'character').every(sc => state.expandedIds.has(sc.id));
+      if (allExpanded) {
+        state.expandedIds.clear();
+      } else {
+        getCompletedScenarios().forEach(sc => state.expandedIds.add(sc.id));
+      }
+      render();
+    });
+
+    const handleScenarioCardClick = (e) => {
+      const btn = e.target.closest('button[data-action]');
+      if (!btn) return;
+      const action = btn.dataset.action;
+      const num = Number(btn.dataset.number);
+
+      if (action === 'toggle-unlock') {
+        if (state.unlockExpandedIds.has(num)) {
+          state.unlockExpandedIds.delete(num);
+        } else {
+          state.unlockExpandedIds.add(num);
+        }
+        render();
+      }
+    };
+    document.getElementById('unlocks-container').addEventListener('click', handleScenarioCardClick);
+    document.getElementById('completed-scenarios-container').addEventListener('click', handleScenarioCardClick);
+
+    document.getElementById('timeline-container').addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-action]');
+      if (!btn) return;
+      const action = btn.dataset.action;
+      const id = btn.dataset.id;
+      if (action === 'toggle') {
+        if (state.expandedIds.has(id)) {
+          state.expandedIds.delete(id);
+        } else {
+          state.expandedIds.add(id);
+        }
+        render();
+      } else if (action === 'pin') {
+        if (state.pinnedIds.has(id)) {
+          state.pinnedIds.delete(id);
+        } else {
+          state.pinnedIds.add(id);
+        }
+        saveUiState();
+        render();
+      }
+    });
+
+    const handlePartyClick = (e) => {
+      const btn = e.target.closest('button[data-action="toggle-party"]');
+      if (!btn) return;
+      const id = btn.dataset.id;
+      if (state.partyExpandedIds.has(id)) {
+        state.partyExpandedIds.delete(id);
+      } else {
+        state.partyExpandedIds.add(id);
+      }
+      render();
+    };
+    document.getElementById('view-party').addEventListener('click', handlePartyClick);
+
+    document.getElementById('map-journey-btn').addEventListener('click', () => {
+      state.showMapJourney = !state.showMapJourney;
+      if (state.showMapJourney && state.mapFilter === 'unlocked') {
+        state.mapFilter = 'complete';
+      }
+      render();
+    });
+    document.querySelectorAll('.map-filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.mapFilter = btn.dataset.mapFilter;
+        render();
+      });
+    });
+    document.getElementById('main-content').addEventListener('click', (e) => {
+      const jumpMapBtn = e.target.closest('button[data-action="jump-to-map"]');
+      if (jumpMapBtn) {
+        jumpToWorldMap({ scenarioNumber: Number(jumpMapBtn.dataset.number) });
+        return;
+      }
+      const jumpLocBtn = e.target.closest('button[data-action="jump-location-map"]');
+      if (jumpLocBtn) {
+        const isCity = jumpLocBtn.dataset.gloomhaven === '1';
+        const numStr = jumpLocBtn.dataset.number;
+        jumpToWorldMap({
+          scenarioNumber: numStr !== '' ? Number(numStr) : null,
+          isGloomhavenCity: isCity,
+          label: jumpLocBtn.dataset.loc || ''
+        });
+      }
+    });
+
+
+    const builderEl = document.getElementById('view-builder');
+    if (builderEl) {
+      builderEl.addEventListener('click', (e) => {
+        const clsBtn = e.target.closest('button[data-action="builder-select-class"]');
+        if (clsBtn) {
+          state.builderClass = clsBtn.dataset.class;
+          const clsObj = getBuilderClassesList().find(c => c.name === state.builderClass);
+          state.builderHandLimit = clsObj ? clsObj.hand : 10;
+          state.builderSelectedCards = [];
+          renderBuilder();
+          return;
+        }
+        const cardBtn = e.target.closest('button[data-action="builder-toggle-card"]');
+        if (cardBtn) {
+          const f = cardBtn.dataset.file;
+          const idx = state.builderSelectedCards.indexOf(f);
+          if (idx >= 0) {
+            state.builderSelectedCards.splice(idx, 1);
+          } else {
+            if (state.builderSelectedCards.length >= Number(state.builderHandLimit || 10)) {
+              showToast(`Hand limit reached (${state.builderHandLimit} cards)`, true);
+              return;
+            }
+            state.builderSelectedCards.push(f);
+          }
+          renderBuilder();
+          return;
+        }
+        const loadBtn = e.target.closest('button[data-action="builder-load-build"]');
+        if (loadBtn) {
+          const b = state.builderSavedBuilds[loadBtn.dataset.key];
+          if (b) {
+            state.builderClass = b.charClass;
+            state.builderCharName = b.charName || '';
+            state.builderLevel = b.level || 1;
+            state.builderHandLimit = b.handLimit || 10;
+            state.builderSelectedCards = Array.isArray(b.cards) ? b.cards.slice() : [];
+            renderBuilder();
+            showToast(`Loaded build: ${b.charName || b.charClass}`);
+          }
+          return;
+        }
+        if (e.target.closest('button[data-action="builder-retry"]')) {
+          gh2eCardFetchStatus = 'idle';
+          ensureCardIndexLoaded();
+        }
+      });
+      document.getElementById('builder-show-locked').addEventListener('change', (e) => {
+        state.builderShowLocked = e.target.checked;
+        renderBuilder();
+      });
+      document.getElementById('builder-char-name').addEventListener('input', (e) => {
+        state.builderCharName = e.target.value;
+      });
+      document.getElementById('builder-level').addEventListener('change', (e) => {
+        state.builderLevel = Number(e.target.value);
+        renderBuilder();
+      });
+      document.getElementById('builder-hand-limit').addEventListener('change', (e) => {
+        state.builderHandLimit = Math.max(1, Math.min(20, Number(e.target.value) || 10));
+        renderBuilder();
+      });
+      document.getElementById('builder-toggle-selected').addEventListener('click', () => {
+        state.builderSelectedOnly = !state.builderSelectedOnly;
+        renderBuilder();
+      });
+      document.getElementById('builder-toggle-mat').addEventListener('click', () => {
+        state.builderShowMat = !state.builderShowMat;
+        renderBuilder();
+      });
+      document.getElementById('builder-clear-hand').addEventListener('click', () => {
+        state.builderSelectedCards = [];
+        renderBuilder();
+      });
+      document.getElementById('builder-save-build').addEventListener('click', () => {
+        const key = (state.builderCharName || state.builderClass).trim();
+        state.builderSavedBuilds[key] = {
+          charName: state.builderCharName.trim(),
+          charClass: state.builderClass,
+          level: state.builderLevel,
+          handLimit: state.builderHandLimit,
+          cards: state.builderSelectedCards.slice()
+        };
+        saveBuilderBuilds();
+        renderBuilder();
+        showToast(`Saved build for ${key}`);
+      });
+    }
+
+
+    const combatEl = document.getElementById('view-combat');
+    if (combatEl) {
+      let combatAddKind = 'monster';
+      const addModal = document.getElementById('combat-add-modal');
+      const presetSel = document.getElementById('combat-monster-preset');
+      const summonSel = document.getElementById('combat-summon-preset');
+      const openAddCombatModal = (kind) => {
+        combatAddKind = kind;
+        document.getElementById('combat-add-modal-title').textContent = kind === 'ally' ? 'Add Ally / Summon' : 'Add Monster Group';
+        document.getElementById('combat-xhaven-monster-picker').classList.toggle('hidden', kind === 'ally');
+        const summonPicker = document.getElementById('combat-xhaven-summon-picker');
+        if (summonPicker) summonPicker.classList.toggle('hidden', kind !== 'ally');
+        if (presetSel && XHAVEN_GH2 && XHAVEN_GH2.monsters) {
+          const names = Object.keys(XHAVEN_GH2.monsters).sort();
+          presetSel.innerHTML = `<option value="">-- Custom --</option>` + names.map(n => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join('');
+        }
+        if (summonSel && XHAVEN_GH2 && XHAVEN_GH2.classes) {
+          const opts = ['<option value="">-- Custom Ally / Summon --</option>'];
+          Object.entries(XHAVEN_GH2.classes).sort((a, b) => a[0].localeCompare(b[0])).forEach(([clsName, clsObj]) => {
+            const sums = (clsObj && clsObj.summons) || {};
+            Object.entries(sums).forEach(([sumName, sumObj]) => {
+              const hp = sumObj.health || 4;
+              const lv = sumObj.level || 1;
+              opts.push(`<option value="${escapeHtml(clsName + '||' + sumName)}">${escapeHtml(clsName)} — ${escapeHtml(sumName)} (Lv ${lv}, ${hp} HP)</option>`);
+            });
+          });
+          summonSel.innerHTML = opts.join('');
+        }
+        document.getElementById('combat-custom-name').value = '';
+        addModal.classList.remove('hidden');
+      };
+      if (summonSel) {
+        summonSel.addEventListener('change', () => {
+          const val = summonSel.value;
+          if (!val || !val.includes('||')) return;
+          const [clsName, sumName] = val.split('||');
+          const sumObj = XHAVEN_GH2.classes?.[clsName]?.summons?.[sumName];
+          if (!sumObj) return;
+          document.getElementById('combat-custom-name').value = sumName;
+          const hp = Number(sumObj.health) || 4;
+          document.getElementById('combat-custom-hp').value = hp;
+          document.getElementById('combat-custom-elite-hp').value = hp;
+          document.getElementById('combat-custom-shield').value = Number(sumObj.shields || sumObj.shield || 0);
+          document.getElementById('combat-custom-retaliate').value = Number(sumObj.retaliate || 0);
+        });
+      }
+      if (presetSel) {
+        presetSel.addEventListener('change', () => {
+          const m = XHAVEN_GH2.monsters && XHAVEN_GH2.monsters[presetSel.value];
+          if (!m) return;
+          document.getElementById('combat-custom-name').value = m.display || presetSel.value;
+          const stats = getMonsterLevelStats(m, Number(combatState.level ?? 2), combatState.playerCount);
+          if (stats) {
+            document.getElementById('combat-custom-hp').value = stats.normal.health;
+            document.getElementById('combat-custom-elite-hp').value = stats.elite.health;
+            document.getElementById('combat-custom-shield').value = stats.normal.shield || 0;
+            document.getElementById('combat-custom-retaliate').value = stats.normal.retaliate || 0;
+          }
+        });
+      }
+      document.getElementById('combat-add-monster-btn').addEventListener('click', () => openAddCombatModal('monster'));
+      document.getElementById('combat-add-ally-btn').addEventListener('click', () => openAddCombatModal('ally'));
+      document.getElementById('combat-add-close').addEventListener('click', () => addModal.classList.add('hidden'));
+      document.getElementById('combat-add-cancel').addEventListener('click', () => addModal.classList.add('hidden'));
+      document.getElementById('combat-add-confirm').addEventListener('click', () => {
+        const presetKey = presetSel ? presetSel.value : '';
+        const name = document.getElementById('combat-custom-name').value.trim();
+        if (!name) { showToast('Enter a name first.', true); return; }
+        pushCombatUndo();
+        const mDef = (presetKey && XHAVEN_GH2.monsters) ? XHAVEN_GH2.monsters[presetKey] : null;
+        const deckName = mDef ? mDef.deck : null;
+        const rawDeck = (deckName && XHAVEN_GH2.decks) ? XHAVEN_GH2.decks[deckName] : null;
+        const nHp = Math.max(1, Number(document.getElementById('combat-custom-hp').value) || 6);
+        const eHp = Math.max(1, Number(document.getElementById('combat-custom-elite-hp').value) || 10);
+        const sh = Math.max(0, Number(document.getElementById('combat-custom-shield').value) || 0);
+        const ret = Math.max(0, Number(document.getElementById('combat-custom-retaliate').value) || 0);
+        const newActorId = `${combatAddKind}-${Date.now()}`;
+        const mDefAdd = presetKey && XHAVEN_GH2.monsters ? XHAVEN_GH2.monsters[presetKey] : null;
+        const addStats = mDefAdd ? getMonsterLevelStats(mDefAdd, Number(combatState.level ?? 2), combatState.playerCount) : null;
+        const isAddedBoss = Boolean(addStats && addStats.isBoss);
+        combatState.actors.push({
+          id: newActorId,
+          kind: combatAddKind,
+          monsterKey: presetKey || undefined,
+          name,
+          sub: combatAddKind === 'ally' ? 'Ally / Summon' : (isAddedBoss ? `Boss • Lv ${combatState.level ?? 2}` : `Lv ${combatState.level ?? 2}`),
+          isBoss: isAddedBoss,
+          flying: Boolean(addStats && addStats.flying),
+          initiative: 50,
+          done: false,
+          normalStats: addStats ? addStats.normal : null,
+          eliteStats: addStats ? addStats.elite : null,
+          normalMaxHp: nHp,
+          eliteMaxHp: eHp,
+          baseShield: sh,
+          baseRetaliate: ret,
+          abilityDeck: Array.isArray(rawDeck) ? shuffleArr(rawDeck) : null,
+          abilityDiscard: [],
+          standees: (combatAddKind === 'ally' || isAddedBoss)
+            ? [{ num: 1, elite: false, hp: nHp, maxHp: nHp, shield: sh, retaliate: ret, plague: 0, conditions: [], conditionsAddedThisTurn: [] }]
+            : []
+        });
+        saveCombatState();
+        renderCombat();
+        addModal.classList.add('hidden');
+        if (combatAddKind === 'monster' && !isAddedBoss && typeof window.__openStandeePicker === 'function') {
+          window.__openStandeePicker(newActorId, false);
+        }
+      });
+
+      document.getElementById('combat-start-scenario-btn').addEventListener('click', () => {
+        const scNum = document.getElementById('combat-scenario-select').value;
+        startScenarioInCombat(scNum);
+      });
+      document.getElementById('combat-scenario-select').addEventListener('change', (e) => {
+        const scNum = e.target.value;
+        startScenarioInCombat(scNum);
+      });
+      document.getElementById('combat-players-select').addEventListener('change', (e) => {
+        pushCombatUndo();
+        combatState.playerCount = Number(e.target.value) || 4;
+        combatState.manualPlayerOverride = true;
+        rescaleCombatMonstersToLevel(combatState.level ?? getPartyLevelSummary().recLevel);
+        saveCombatState();
+        renderCombat();
+      });
+      document.getElementById('combat-level-select').addEventListener('change', (e) => {
+        pushCombatUndo();
+        combatState.manualLevelOverride = true;
+        rescaleCombatMonstersToLevel(Number(e.target.value));
+        saveCombatState();
+        renderCombat();
+        showToast(`Scenario Level set to Lv ${combatState.level} — monster stats & rewards updated`);
+      });
+      document.getElementById('combat-undo-btn').addEventListener('click', () => {
+        if (!combatUndoStack.length) { showToast('Nothing to undo'); return; }
+        combatState = JSON.parse(combatUndoStack.pop());
+        saveCombatState();
+        renderCombat();
+      });
+      function drawMonsterAbilityCard(a) {
+        if (!a || a.kind !== 'monster') return;
+        if (!Array.isArray(a.abilityDeck) || a.abilityDeck.length === 0) {
+          if (Array.isArray(a.abilityDiscard) && a.abilityDiscard.length > 0) {
+            a.abilityDeck = shuffleArr(a.abilityDiscard);
+            a.abilityDiscard = [];
+          } else {
+            const mDef = XHAVEN_GH2.monsters && XHAVEN_GH2.monsters[a.monsterKey];
+            const deckName = (mDef && mDef.deck) || a.monsterKey;
+            const rawDeck = XHAVEN_GH2.decks && XHAVEN_GH2.decks[deckName];
+            if (Array.isArray(rawDeck) && rawDeck.length) {
+              a.abilityDeck = shuffleArr(rawDeck);
+              a.abilityDiscard = [];
+            }
+          }
+        }
+        if (Array.isArray(a.abilityDeck) && a.abilityDeck.length) {
+          const card = a.abilityDeck.pop();
+          a.abilityDiscard = a.abilityDiscard || [];
+          a.abilityDiscard.push(card);
+          const title = card[0] || '';
+          const shuffleFlag = Boolean(card[2]);
+          const init = Number(card[3] || 50);
+          a.initiative = init;
+          a.drawnCardData = { nr: card[1] || '', title, shuffle: shuffleFlag, init, lines: card.slice(4), baseStats: a.normalStats || { move: 2, attack: 2 } };
+          a.drawnCard = `${init} · ${title}`;
+          if (shuffleFlag) a.needsAbilityShuffle = true;
+        } else {
+          const init = Math.floor(Math.random() * 90) + 5;
+          a.initiative = init;
+          a.drawnCard = `Init ${init}`;
+        }
+      }
+
+      function drawMonsterAbilityCards() {
+        pushCombatUndo();
+        combatState.actors.forEach(a => {
+          if (a.kind === 'monster' && !isMonsterInactive(a)) drawMonsterAbilityCard(a);
+        });
+        // X-Haven: activate first alive actor in initiative order
+        const ordered = combatState.actors.slice().sort((a, b) => (Number(a.initiative) || 99) - (Number(b.initiative) || 99));
+        let activated = false;
+        ordered.forEach(a => {
+          a.done = false;
+          if (!activated && (a.standees || []).some(st => st.hp > 0)) {
+            a.turnState = 'current';
+            activated = true;
+          } else {
+            a.turnState = 'notDone';
+          }
+        });
+        saveCombatState();
+        renderCombat();
+      }
+      document.getElementById('combat-draw-btn').addEventListener('click', drawMonsterAbilityCards);
+      function expireFigureConditions(fig) {
+        const addedNow = new Set(fig.conditionsAddedThisTurn || []);
+        fig.conditions = (fig.conditions || []).filter(c => !ROUND_END_CONDITIONS.has(c) || addedNow.has(c));
+        fig.conditionsAddedThisTurn = [];
+      }
+
+      function expireActorConditions(actor) {
+        (actor.standees || []).forEach(expireFigureConditions);
+        (actor.summons || []).forEach(expireFigureConditions);
+      }
+
+      function advanceCombatTurn(targetActorId) {
+        pushCombatUndo();
+        const ordered = combatState.actors.slice().sort((a, b) => (Number(a.initiative) || 99) - (Number(b.initiative) || 99));
+        let idx = targetActorId ? ordered.findIndex(a => a.id === targetActorId) : ordered.findIndex(a => a.turnState === 'current');
+        if (idx < 0) idx = ordered.findIndex(a => !a.done && a.turnState !== 'done' && (a.standees || []).some(st => st.hp > 0));
+        if (idx < 0) { showToast('All actors have completed their turns — click Next Round'); return; }
+
+        const clicked = ordered[idx];
+        // X-Haven setTurnDone: if clicked is current -> mark done & advance; else mark all before done and clicked current
+        if (!targetActorId || clicked.turnState === 'current') {
+          for (let i = 0; i <= idx; i++) {
+            if (ordered[i].turnState !== 'done') {
+              ordered[i].turnState = 'done';
+              ordered[i].done = true;
+              expireActorConditions(ordered[i]);
+            }
+          }
+          let nextIdx = idx + 1;
+          while (nextIdx < ordered.length && !(ordered[nextIdx].standees || []).some(st => st.hp > 0)) nextIdx++;
+          if (nextIdx < ordered.length) {
+            ordered[nextIdx].turnState = 'current';
+            ordered[nextIdx].done = false;
+          }
+          for (let i = nextIdx + 1; i < ordered.length; i++) {
+            ordered[i].turnState = 'notDone';
+            ordered[i].done = false;
+          }
+        } else {
+          for (let i = 0; i < idx; i++) {
+            if (ordered[i].turnState !== 'done') {
+              ordered[i].turnState = 'done';
+              ordered[i].done = true;
+              expireActorConditions(ordered[i]);
+            }
+          }
+          clicked.turnState = 'current';
+          clicked.done = false;
+          for (let i = idx + 1; i < ordered.length; i++) {
+            ordered[i].turnState = 'notDone';
+            ordered[i].done = false;
+          }
+        }
+        saveCombatState();
+        renderCombat();
+      }
+
+      const nextTurnBtnEl = document.getElementById('combat-next-turn-btn');
+      if (nextTurnBtnEl) nextTurnBtnEl.addEventListener('click', () => advanceCombatTurn(null));
+
+      // Initiative Soft Numpad Modal (Single & Sequential Round Prompt)
+      const numpadModal = document.getElementById('combat-numpad-modal');
+      const numpadDisplay = document.getElementById('combat-numpad-display');
+      const numpadTitle = document.getElementById('combat-numpad-title');
+      const numpadSub = document.getElementById('combat-numpad-sub');
+      const numpadSkipBtn = document.getElementById('combat-numpad-skip');
+      let numpadActorId = null;
+      let numpadBuffer = '';
+      let initPromptQueue = [];
+      let initPromptIdx = 0;
+
+      function openNumpadForActor(actorId, keepQueue = false) {
+        const a = combatState.actors.find(x => x.id === actorId);
+        if (!a || !numpadModal) return;
+        if (!keepQueue) {
+          initPromptQueue = [];
+          initPromptIdx = 0;
+        }
+        numpadActorId = actorId;
+        numpadBuffer = '';
+        const inQueue = initPromptQueue.length > 0;
+        if (numpadTitle) {
+          numpadTitle.textContent = inQueue
+            ? `Round ${combatState.round} · ${a.name} (${initPromptIdx + 1}/${initPromptQueue.length})`
+            : `Initiative · ${a.name}`;
+        }
+        if (numpadSub) {
+          numpadSub.textContent = inQueue
+            ? 'Set character initiative (2 digits auto-advances)'
+            : 'Tap 2 digits (auto-applies)';
+        }
+        if (numpadSkipBtn) numpadSkipBtn.classList.toggle('hidden', !inQueue);
+        if (numpadDisplay) numpadDisplay.textContent = inQueue ? '--' : String(a.initiative || 99).padStart(2, '0');
+        numpadModal.classList.remove('hidden');
+      }
+
+      function openRoundInitPrompt() {
+        const aliveChars = combatState.actors.filter(a => a.kind === 'character' && (a.standees || []).some(st => st.hp > 0));
+        if (!aliveChars.length) return;
+        initPromptQueue = aliveChars.map(a => a.id);
+        initPromptIdx = 0;
+        openNumpadForActor(initPromptQueue[0], true);
+      }
+      window.__openRoundInitPrompt = openRoundInitPrompt;
+
+      function advanceInitQueueOrClose() {
+        if (initPromptQueue.length > 0 && initPromptIdx + 1 < initPromptQueue.length) {
+          initPromptIdx += 1;
+          openNumpadForActor(initPromptQueue[initPromptIdx], true);
+        } else {
+          const wasQueue = initPromptQueue.length > 0;
+          initPromptQueue = [];
+          initPromptIdx = 0;
+          if (numpadModal) numpadModal.classList.add('hidden');
+          if (wasQueue) showToast(`Round ${combatState.round} initiatives set — click Draw Cards`);
+        }
+      }
+
+      function applyNumpadValue(val) {
+        const a = combatState.actors.find(x => x.id === numpadActorId);
+        if (a) {
+          pushCombatUndo();
+          a.initiative = Math.max(1, Math.min(99, Number(val) || 99));
+          saveCombatState();
+          renderCombat();
+        }
+        advanceInitQueueOrClose();
+      }
+
+      if (numpadModal) {
+        const closeNumpad = () => {
+          initPromptQueue = [];
+          initPromptIdx = 0;
+          numpadModal.classList.add('hidden');
+        };
+        document.getElementById('combat-numpad-close').addEventListener('click', closeNumpad);
+        numpadModal.addEventListener('click', (ev) => { if (ev.target === numpadModal) closeNumpad(); });
+        numpadModal.querySelectorAll('[data-numpad-digit]').forEach(b => {
+          b.addEventListener('click', () => {
+            numpadBuffer += b.dataset.numpadDigit;
+            if (numpadDisplay) numpadDisplay.textContent = numpadBuffer.padEnd(2, '_');
+            if (numpadBuffer.length >= 2) {
+              applyNumpadValue(numpadBuffer);
+            }
+          });
+        });
+        document.getElementById('combat-numpad-clear').addEventListener('click', () => {
+          numpadBuffer = '';
+          if (numpadDisplay) numpadDisplay.textContent = '--';
+        });
+        document.getElementById('combat-numpad-done').addEventListener('click', () => {
+          applyNumpadValue(numpadBuffer || 99);
+        });
+        document.getElementById('combat-numpad-rest').addEventListener('click', () => {
+          applyNumpadValue(99);
+        });
+        if (numpadSkipBtn) {
+          numpadSkipBtn.addEventListener('click', () => advanceInitQueueOrClose());
+        }
+      }
+
+      // Standee Number Grid Modal (1-10) — Manual & X-Haven Guided Room Queue
+      const standeeModal = document.getElementById('combat-standee-modal');
+      const standeeGrid = document.getElementById('combat-standee-grid');
+      const standeeTitle = document.getElementById('combat-standee-title');
+      const standeeSub = document.getElementById('combat-standee-sub');
+      const standeeNormBtn = document.getElementById('combat-standee-mode-normal');
+      const standeeEliteBtn = document.getElementById('combat-standee-mode-elite');
+      const standeeAutoBtn = document.getElementById('combat-standee-autofill');
+      const standeeDoneBtn = document.getElementById('combat-standee-done');
+      let standeeActorId = null;
+      let standeeEliteMode = false;
+      let standeeQueue = [];
+      let standeeQueueIdx = 0;
+      let standeeQueueOnComplete = null;
+
+      function addStandeeToActor(a, num, isElite) {
+        const hp = isElite ? (a.eliteMaxHp || 10) : (a.normalMaxHp || 6);
+        const sh = isElite && a.eliteStats ? (a.eliteStats.shield || 0) : (a.baseShield || 0);
+        const ret = isElite && a.eliteStats ? (a.eliteStats.retaliate || 0) : (a.baseRetaliate || 0);
+        a.standees.push({ num, elite: isElite, hp, maxHp: hp, shield: sh, retaliate: ret, plague: 0, conditions: [], conditionsAddedThisTurn: [] });
+        a.standees.sort((x, y) => (x.elite === y.elite ? x.num - y.num : (x.elite ? -1 : 1)));
+      }
+
+      function finishStandeeModal() {
+        const cb = standeeQueueOnComplete;
+        standeeQueue = [];
+        standeeQueueIdx = 0;
+        standeeQueueOnComplete = null;
+        if (standeeModal) standeeModal.classList.add('hidden');
+        if (typeof cb === 'function') cb();
+      }
+
+      function advanceStandeeQueue() {
+        if (standeeQueue.length > 0 && standeeQueueIdx + 1 < standeeQueue.length) {
+          standeeQueueIdx += 1;
+          const item = standeeQueue[standeeQueueIdx];
+          standeeActorId = item.actorId;
+          standeeEliteMode = item.needElite > item.addedElite;
+          renderStandeeGrid();
+        } else {
+          finishStandeeModal();
+        }
+      }
+
+      function openStandeePicker(actorId, eliteFirst = false) {
+        standeeQueue = [];
+        standeeQueueIdx = 0;
+        standeeQueueOnComplete = null;
+        standeeActorId = actorId;
+        standeeEliteMode = Boolean(eliteFirst);
+        renderStandeeGrid();
+        if (standeeModal) standeeModal.classList.remove('hidden');
+      }
+      window.__openStandeePicker = openStandeePicker;
+
+      function openStandeeQueue(queue, onComplete) {
+        if (!Array.isArray(queue) || !queue.length) {
+          if (typeof onComplete === 'function') onComplete();
+          return;
+        }
+        standeeQueue = queue.map(item => ({
+          ...item,
+          roomName: item.roomName || 'Spawn',
+          needElite: Number(item.needElite || 0),
+          needNormal: Number(item.needNormal || 0),
+          addedElite: Number(item.addedElite || 0),
+          addedNormal: Number(item.addedNormal || 0)
+        }));
+        standeeQueueIdx = 0;
+        standeeQueueOnComplete = onComplete || null;
+        const first = standeeQueue[0];
+        standeeActorId = first.actorId;
+        standeeEliteMode = first.needElite > first.addedElite;
+        renderStandeeGrid();
+        if (standeeModal) standeeModal.classList.remove('hidden');
+      }
+      window.__openStandeeQueue = openStandeeQueue;
+
+      function renderStandeeGrid() {
+        const a = combatState.actors.find(x => x.id === standeeActorId);
+        if (!a || !standeeGrid) return;
+        const qItem = standeeQueue.length ? standeeQueue[standeeQueueIdx] : null;
+        if (standeeTitle) {
+          standeeTitle.textContent = qItem
+            ? `${qItem.roomName} (${standeeQueueIdx + 1}/${standeeQueue.length}) · ${a.name}`
+            : `Standees · ${a.name}`;
+        }
+        if (standeeSub) {
+          if (qItem) {
+            const remE = Math.max(0, qItem.needElite - qItem.addedElite);
+            const remN = Math.max(0, qItem.needNormal - qItem.addedNormal);
+            const parts = [];
+            if (remE > 0) parts.push(`${remE} Elite`);
+            if (remN > 0) parts.push(`${remN} Normal`);
+            standeeSub.textContent = parts.length ? `Pick ${parts.join(' & ')} standee number(s)` : 'All standees placed!';
+          } else {
+            standeeSub.textContent = 'Tap standee numbers (1–10) to add or remove';
+          }
+        }
+        if (standeeAutoBtn) standeeAutoBtn.classList.toggle('hidden', !qItem);
+        if (standeeDoneBtn) standeeDoneBtn.textContent = (qItem && standeeQueueIdx + 1 < standeeQueue.length) ? 'Next →' : 'Done';
+        if (standeeNormBtn && standeeEliteBtn) {
+          standeeNormBtn.className = !standeeEliteMode
+            ? 'flex-1 py-1.5 rounded-lg border border-stone-300 bg-stone-200 text-stone-950 text-xs font-bold'
+            : 'flex-1 py-1.5 rounded-lg border border-[#3f2027] bg-[#211216] text-stone-300 text-xs font-semibold';
+          standeeEliteBtn.className = standeeEliteMode
+            ? 'flex-1 py-1.5 rounded-lg border border-amber-300 bg-amber-500 text-stone-950 text-xs font-bold'
+            : 'flex-1 py-1.5 rounded-lg border border-[#3f2027] bg-[#211216] text-amber-200 text-xs font-semibold';
+        }
+        const existingMap = new Map((a.standees || []).map(st => [st.num, st]));
+        standeeGrid.innerHTML = Array.from({ length: 10 }, (_, i) => i + 1).map(n => {
+          const ex = existingMap.get(n);
+          const cls = ex
+            ? (ex.elite ? 'bg-amber-500 text-stone-950 border-amber-300 ring-2 ring-amber-400/50' : 'bg-stone-200 text-stone-950 border-white ring-2 ring-white/40')
+            : 'bg-[#211216] hover:bg-[#3f2027] text-stone-200 border-[#3f2027]';
+          return `<button type="button" data-standee-pick="${n}" class="py-2.5 rounded-xl border text-sm font-bold transition-all ${cls}">${n}</button>`;
+        }).join('');
+      }
+
+      if (standeeModal) {
+        document.getElementById('combat-standee-close').addEventListener('click', finishStandeeModal);
+        standeeModal.addEventListener('click', (ev) => { if (ev.target === standeeModal) finishStandeeModal(); });
+        standeeNormBtn.addEventListener('click', () => { standeeEliteMode = false; renderStandeeGrid(); });
+        standeeEliteBtn.addEventListener('click', () => { standeeEliteMode = true; renderStandeeGrid(); });
+        if (standeeDoneBtn) standeeDoneBtn.addEventListener('click', advanceStandeeQueue);
+        if (standeeAutoBtn) {
+          standeeAutoBtn.addEventListener('click', () => {
+            pushCombatUndo();
+            for (let qi = standeeQueueIdx; qi < standeeQueue.length; qi++) {
+              const item = standeeQueue[qi];
+              const act = combatState.actors.find(x => x.id === item.actorId);
+              if (!act) continue;
+              const fillType = (count, isEl) => {
+                for (let k = 0; k < count; k++) {
+                  const used = new Set((act.standees || []).map(st => st.num));
+                  let nxt = 1;
+                  while (used.has(nxt)) nxt++;
+                  addStandeeToActor(act, nxt, isEl);
+                }
+              };
+              fillType(Math.max(0, item.needElite - item.addedElite), true);
+              fillType(Math.max(0, item.needNormal - item.addedNormal), false);
+            }
+            saveCombatState();
+            renderCombat();
+            finishStandeeModal();
+          });
+        }
+        standeeGrid.addEventListener('click', (ev) => {
+          const b = ev.target.closest('[data-standee-pick]');
+          if (!b) return;
+          const num = Number(b.dataset.standeePick);
+          const a = combatState.actors.find(x => x.id === standeeActorId);
+          if (!a) return;
+          const qItem = standeeQueue.length ? standeeQueue[standeeQueueIdx] : null;
+          pushCombatUndo();
+          const idx = (a.standees || []).findIndex(st => st.num === num);
+          if (idx >= 0) {
+            const removed = a.standees[idx];
+            a.standees.splice(idx, 1);
+            if (qItem) {
+              if (removed.elite && qItem.addedElite > 0) qItem.addedElite -= 1;
+              if (!removed.elite && qItem.addedNormal > 0) qItem.addedNormal -= 1;
+            }
+          } else {
+            addStandeeToActor(a, num, standeeEliteMode);
+            if (qItem) {
+              if (standeeEliteMode) qItem.addedElite += 1;
+              else qItem.addedNormal += 1;
+              if (standeeEliteMode && qItem.addedElite >= qItem.needElite && qItem.addedNormal < qItem.needNormal) {
+                standeeEliteMode = false;
+              }
+              if (qItem.addedElite >= qItem.needElite && qItem.addedNormal >= qItem.needNormal) {
+                saveCombatState();
+                renderCombat();
+                advanceStandeeQueue();
+                return;
+              }
+            }
+          }
+          saveCombatState();
+          renderCombat();
+          renderStandeeGrid();
+        });
+      }
+
+      // X-Haven Add Summon Modal Logic
+      const summonModal = document.getElementById('combat-summon-modal');
+      const summonTitle = document.getElementById('combat-summon-title');
+      const summonColorsEl = document.getElementById('combat-summon-colors');
+      const summonNrsEl = document.getElementById('combat-summon-nrs');
+      const summonListEl = document.getElementById('combat-summon-list');
+      const summonShowAllCb = document.getElementById('combat-summon-show-all');
+      const SUMMON_COLORS = ['blue', 'green', 'yellow', 'orange', 'white', 'purple', 'pink', 'red'];
+      let summonOwnerId = null;
+      let chosenSummonColor = 'blue';
+      let chosenSummonNr = 1;
+
+      function getActorClassName(actor) {
+        if (!actor) return '';
+        const m = (PARTY_MEMBERS.current || []).concat(PARTY_MEMBERS.previous || []).find(x => (`party-${x.id}` === actor.id) || (x.name === actor.name));
+        if (m && m.charClass) return m.charClass;
+        return String(actor.sub || '').replace(/^Lv\s*\d+\s*•\s*/i, '').trim();
+      }
+
+      function renderSummonModal() {
+        const owner = combatState.actors.find(x => x.id === summonOwnerId);
+        if (!owner || !summonModal) return;
+        const clsName = getActorClassName(owner);
+        const charLvl = Number(owner.level || 3);
+        const showAll = Boolean(summonShowAllCb && summonShowAllCb.checked);
+        if (summonTitle) summonTitle.textContent = `Add Summon · ${owner.name} (${clsName || 'Character'} Lv ${charLvl})`;
+
+        summonColorsEl.innerHTML = SUMMON_COLORS.map(col => `
+          <button type="button" data-summon-color="${col}" class="p-1 rounded-lg border transition-all flex items-center justify-center ${chosenSummonColor === col ? 'border-amber-300 bg-amber-500/25 ring-2 ring-amber-400/70 scale-105' : 'border-[#3f2027] bg-[#211216] opacity-75 hover:opacity-100'}">
+            <img src="${getSummonImageUrl(col)}" alt="${col}" class="w-6 h-6 object-contain" />
+          </button>
+        `).join('');
+
+        summonNrsEl.innerHTML = Array.from({ length: 8 }, (_, i) => i + 1).map(n => `
+          <button type="button" data-summon-nr="${n}" class="py-1.5 rounded-lg border text-xs font-bold transition-all ${chosenSummonNr === n ? 'border-amber-300 bg-amber-500 text-stone-950' : 'border-[#3f2027] bg-[#211216] text-stone-200 hover:bg-[#3f2027]'}">${n}</button>
+        `).join('');
+
+        const clsData = XHAVEN_GH2.classes && XHAVEN_GH2.classes[clsName];
+        const clsSummonsObj = (clsData && clsData.summons) || {};
+        const currentSummons = owner.summons || [];
+        const entries = [];
+
+        Object.entries(clsSummonsObj).forEach(([sName, sDef]) => {
+          const sLvl = Number(sDef.level || 1);
+          if (!showAll && sLvl > charLvl) return;
+          const maxStandees = Number(sDef.standees || 1);
+          const outCount = currentSummons.filter(x => x.name === sName).length;
+          if (outCount >= maxStandees) return;
+          entries.push({
+            name: sName,
+            level: sLvl,
+            health: evalSpecialHealth(sDef.health ?? 2, combatState.playerCount || 4, combatState.level ?? 2),
+            move: Number(sDef.move || 0),
+            attack: Number(sDef.attack || 0),
+            range: Number(sDef.range || 0),
+            gfx: sDef.gfx || '',
+            standees: maxStandees,
+            isItem: false
+          });
+        });
+
+        GH2E_ITEM_SUMMONS.forEach(it => {
+          entries.push({
+            ...it,
+            health: evalSpecialHealth(it.health ?? 2, combatState.playerCount || 4, combatState.level ?? 2)
+          });
+        });
+
+        summonListEl.innerHTML = entries.map((sm, idx) => {
+          const useGfx = sm.gfx || chosenSummonColor;
+          const showNr = !sm.gfx || sm.standees >= 2;
+          return `
+            <button type="button" data-pick-summon-idx="${idx}" class="w-full px-2.5 py-2 rounded-lg border border-[#3f2027] bg-[#1a0e11] hover:border-amber-400/70 hover:bg-[#261419] flex items-center justify-between gap-2 text-left transition-colors">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <div class="relative w-9 h-9 rounded-full border border-sky-400/60 bg-black/70 overflow-hidden flex items-center justify-center shrink-0">
+                  <img src="${getSummonImageUrl(useGfx)}" alt="${escapeHtml(sm.name)}" class="w-full h-full object-cover" />
+                  ${showNr ? `<span class="absolute inset-0 flex items-center justify-center text-xs font-extrabold text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.98)]">${chosenSummonNr}</span>` : ''}
+                </div>
+                <div class="min-w-0">
+                  <div class="text-xs font-bold text-stone-100 truncate">${escapeHtml(sm.name)}</div>
+                  <div class="text-[10px] text-stone-400">${sm.isItem ? 'Item Summon' : `Class Lv ${sm.level}`} · HP ${sm.health} · Move ${sm.move} · Atk ${sm.attack}${sm.range > 0 ? ` · Rng ${sm.range}` : ''}</div>
+                </div>
+              </div>
+              <span class="px-2 py-0.5 rounded bg-sky-950/80 border border-sky-500/45 text-[10px] font-semibold text-sky-200 shrink-0">Add</span>
+            </button>
+          `;
+        }).join('');
+        summonListEl._entries = entries;
+      }
+
+      function addSummonToOwner(owner, smDef) {
+        pushCombatUndo();
+        owner.summons = owner.summons || [];
+        const useGfx = smDef.gfx || chosenSummonColor;
+        const num = (!smDef.gfx || (smDef.standees || 1) >= 2) ? chosenSummonNr : 0;
+        const hp = Math.max(1, Number(smDef.health) || 2);
+        owner.summons.push({
+          id: `sum-${Date.now()}-${Math.random().toString(36).slice(2,5)}`,
+          name: smDef.name || 'Summon',
+          gfx: useGfx,
+          num,
+          hp,
+          maxHp: hp,
+          move: Number(smDef.move || 0),
+          attack: Number(smDef.attack || 0),
+          range: Number(smDef.range || 0),
+          shield: 0,
+          conditions: [],
+          conditionsAddedThisTurn: [],
+          roundSummoned: combatState.round
+        });
+        saveCombatState();
+        renderCombat();
+        showToast(`Summoned ${smDef.name} for ${owner.name}`);
+      }
+
+      if (summonModal) {
+        document.getElementById('combat-summon-close').addEventListener('click', () => summonModal.classList.add('hidden'));
+        summonModal.addEventListener('click', (ev) => { if (ev.target === summonModal) summonModal.classList.add('hidden'); });
+        if (summonShowAllCb) summonShowAllCb.addEventListener('change', renderSummonModal);
+        summonColorsEl.addEventListener('click', (ev) => {
+          const b = ev.target.closest('[data-summon-color]');
+          if (!b) return;
+          chosenSummonColor = b.dataset.summonColor;
+          renderSummonModal();
+        });
+        summonNrsEl.addEventListener('click', (ev) => {
+          const b = ev.target.closest('[data-summon-nr]');
+          if (!b) return;
+          chosenSummonNr = Number(b.dataset.summonNr) || 1;
+          renderSummonModal();
+        });
+        summonListEl.addEventListener('click', (ev) => {
+          const b = ev.target.closest('[data-pick-summon-idx]');
+          if (!b) return;
+          const entries = summonListEl._entries || [];
+          const sm = entries[Number(b.dataset.pickSummonIdx)];
+          const owner = combatState.actors.find(x => x.id === summonOwnerId);
+          if (owner && sm) {
+            addSummonToOwner(owner, sm);
+            summonModal.classList.add('hidden');
+          }
+        });
+        document.getElementById('combat-custom-summon-add').addEventListener('click', () => {
+          const owner = combatState.actors.find(x => x.id === summonOwnerId);
+          if (!owner) return;
+          const name = (document.getElementById('combat-custom-summon-name').value || '').trim() || 'Custom Summon';
+          const hp = Math.max(1, Number(document.getElementById('combat-custom-summon-hp').value) || 2);
+          const move = Math.max(0, Number(document.getElementById('combat-custom-summon-move').value) || 0);
+          const attack = Math.max(0, Number(document.getElementById('combat-custom-summon-atk').value) || 0);
+          const range = Math.max(0, Number(document.getElementById('combat-custom-summon-rng').value) || 0);
+          addSummonToOwner(owner, { name, health: hp, move, attack, range, gfx: '', standees: 8 });
+          summonModal.classList.add('hidden');
+        });
+      }
+
+      document.getElementById('combat-next-round-btn').addEventListener('click', () => {
+        pushCombatUndo();
+        combatState.round += 1;
+        Object.keys(combatState.elements).forEach(k => {
+          if (combatState.elements[k] > 0) combatState.elements[k] -= 1;
+        });
+        combatState.actors.forEach(a => {
+          const wasDone = (a.turnState === 'done') || Boolean(a.done);
+          if (!wasDone) {
+            expireActorConditions(a);
+          } else {
+            (a.standees || []).forEach(st => { st.conditionsAddedThisTurn = []; });
+            (a.summons || []).forEach(sm => { sm.conditionsAddedThisTurn = []; });
+          }
+          a.done = false;
+          a.turnState = 'notDone';
+          a.drawnCard = '';
+          a.drawnCardData = null;
+        });
+        ['monsterDeck', 'allyDeck'].forEach(dk => {
+          const d = combatState[dk];
+          const shouldShuffle = Boolean(d && (
+            d.needsShuffle
+            || (d.discard || []).some(x => String(x).includes('Shuffle'))
+            || (d.lastDrawn || []).some(x => String(x).includes('Shuffle'))
+          ));
+          if (shouldShuffle) {
+            d.draw = shuffleArr((d.draw || []).concat((d.discard || []).filter(c => !isOneShotAmdCard(c))));
+            d.discard = [];
+            d.lastDrawn = [];
+            d.needsShuffle = false;
+          }
+        });
+        combatState.actors.forEach(a => {
+          if (a.kind === 'character') a.initiative = 99;
+        });
+        const timedRes = getTimedSpawnQueueForRound(combatState.scenarioNumber, combatState.round);
+        saveCombatState();
+        renderCombat();
+        if (timedRes.queue.length) {
+          showToast(`Round ${combatState.round} Timed Spawn: ${timedRes.triggeredNames.join(', ')} — pick standees`);
+          if (typeof window.__openStandeeQueue === 'function') {
+            window.__openStandeeQueue(timedRes.queue, () => {
+              saveCombatState();
+              renderCombat();
+            });
+          } else {
+            autoSpawnQueuedStandees(timedRes.queue);
+            saveCombatState();
+            renderCombat();
+          }
+        }
+      });
+      document.getElementById('combat-reset-btn').addEventListener('click', () => {
+        pushCombatUndo();
+        combatState.round = 1;
+        combatState.openedRooms = [];
+        combatState.actors = [];
+        combatState.manualLevelOverride = false;
+        combatState.level = getPartyLevelSummary().recLevel;
+        combatState.elements = { fire: 0, ice: 0, air: 0, earth: 0, light: 0, dark: 0 };
+        combatState.monsterDeck = { draw: shuffleArr(STD_AMD_CARDS), discard: [], lastDrawn: [], needsShuffle: false };
+        combatState.allyDeck = { draw: shuffleArr(STD_AMD_CARDS), discard: [], lastDrawn: [], needsShuffle: false };
+        combatState.showAllyDeck = false;
+        ensurePartyInCombat(true);
+        saveCombatState();
+        renderCombat();
+      });
+
+      combatEl.addEventListener('change', (e) => {
+        const initInp = e.target.closest('input[data-combat-init]');
+        if (initInp) {
+          pushCombatUndo();
+          const a = combatState.actors.find(x => x.id === initInp.dataset.combatInit);
+          if (a) a.initiative = Number(initInp.value) || 99;
+          saveCombatState();
+          renderCombat();
+        }
+      });
+
+      combatEl.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-combat-action]');
+        if (!btn) return;
+        const act = btn.dataset.combatAction;
+        if (act === 'quick-spawn-scenario-monster') {
+          const mKey = btn.dataset.monsterKey;
+          const isElite = btn.dataset.elite === '1';
+          if (!mKey) return;
+          pushCombatUndo();
+          const lvl = Number(combatState.level ?? 2);
+          const mDef = (XHAVEN_GH2.monsters && XHAVEN_GH2.monsters[mKey]) || {};
+          const displayName = mDef.display || String(mKey).replace(/\s*\(2e\)$/i, '');
+          const stats = getMonsterLevelStats(mDef, lvl, combatState.playerCount);
+          const nStats = stats ? stats.normal : { health: 6, move: 2, attack: 2, shield: 0, retaliate: 0, immunities: [] };
+          const eStats = stats ? stats.elite : { health: 10, move: 3, attack: 3, shield: 0, retaliate: 0, immunities: [] };
+          let actor = combatState.actors.find(a => a.kind === 'monster' && a.monsterKey === mKey);
+          if (!actor) {
+            const deckName = mDef.deck || mKey;
+            const rawDeck = (XHAVEN_GH2.decks && XHAVEN_GH2.decks[deckName]) || null;
+            actor = {
+              id: `monster-${mKey}-${Date.now()}-${Math.random().toString(36).slice(2,6)}`,
+              kind: 'monster',
+              monsterKey: mKey,
+              name: displayName,
+              sub: stats && stats.isBoss ? `Boss • Lv ${lvl}` : `Lv ${lvl}`,
+              isBoss: Boolean(stats && stats.isBoss),
+              flying: Boolean(stats && stats.flying),
+              initiative: 50,
+              done: false,
+              normalStats: nStats,
+              eliteStats: eStats,
+              normalMaxHp: nStats.health,
+              eliteMaxHp: eStats.health,
+              baseShield: nStats.shield,
+              baseRetaliate: nStats.retaliate,
+              abilityDeck: Array.isArray(rawDeck) ? shuffleArr(rawDeck) : null,
+              abilityDiscard: [],
+              standees: []
+            };
+            combatState.actors.push(actor);
+          }
+          saveCombatState();
+          renderCombat();
+          if (typeof window.__openStandeeQueue === 'function') {
+            window.__openStandeeQueue([{ actorId: actor.id, roomName: 'Quick Spawn', name: displayName, needElite: isElite ? 1 : 0, needNormal: isElite ? 0 : 1, addedElite: 0, addedNormal: 0 }], () => {
+              saveCombatState();
+              renderCombat();
+            });
+          } else {
+            const used = new Set((actor.standees || []).map(s => s.num));
+            let nextNum = 1;
+            while (used.has(nextNum)) nextNum++;
+            const stStats = isElite ? eStats : nStats;
+            actor.standees.push({ num: nextNum, elite: isElite, hp: stStats.health, maxHp: stStats.health, shield: stStats.shield || 0, retaliate: stStats.retaliate || 0, conditions: [], conditionsAddedThisTurn: [] });
+            saveCombatState();
+            renderCombat();
+          }
+          showToast(`Spawning ${isElite ? 'Elite' : 'Normal'} ${displayName}`);
+          return;
+        }
+        if (act === 'spawn-special') {
+          pushCombatUndo();
+          const sType = btn.dataset.specialType || 'Escort';
+          const sName = btn.dataset.specialName || sType;
+          const sHp = Math.max(1, Number(btn.dataset.specialHp) || 6);
+          const sInit = Number(btn.dataset.specialInit) || 99;
+          combatState.actors.push({
+            id: `special-${Date.now()}-${Math.random().toString(36).slice(2,5)}`,
+            kind: 'ally',
+            name: sName,
+            sub: sType,
+            initiative: sInit,
+            done: false,
+            normalMaxHp: sHp,
+            eliteMaxHp: sHp,
+            baseShield: 0,
+            baseRetaliate: 0,
+            standees: [{ num: 1, elite: false, hp: sHp, maxHp: sHp, shield: 0, retaliate: 0, conditions: [] }]
+          });
+          saveCombatState();
+          renderCombat();
+          showToast(`Added ${sType}: ${sName} (${sHp} HP)`);
+          return;
+        }
+        if (act === 'spawn-special-ally-monster') {
+          pushCombatUndo();
+          const mKey = btn.dataset.monsterKey;
+          const mDef = (XHAVEN_GH2.monsters && XHAVEN_GH2.monsters[mKey]) || {};
+          const displayName = mDef.display || String(mKey).replace(/\s*\(2e\)$/i, '');
+          const stats = getMonsterLevelStats(mDef, Number(combatState.level ?? 2), combatState.playerCount);
+          const nStats = stats ? stats.normal : { health: 6, move: 2, attack: 2, shield: 0, retaliate: 0 };
+          combatState.actors.push({
+            id: `ally-monster-${Date.now()}-${Math.random().toString(36).slice(2,5)}`,
+            kind: 'ally',
+            monsterKey: mKey,
+            name: displayName,
+            sub: `Scenario Ally • Lv ${combatState.level ?? 2}`,
+            initiative: 50,
+            done: false,
+            normalMaxHp: nStats.health,
+            eliteMaxHp: nStats.health,
+            baseShield: nStats.shield || 0,
+            baseRetaliate: nStats.retaliate || 0,
+            standees: [{ num: 1, elite: false, hp: nStats.health, maxHp: nStats.health, shield: nStats.shield || 0, retaliate: nStats.retaliate || 0, conditions: [] }]
+          });
+          saveCombatState();
+          renderCombat();
+          showToast(`Added Scenario Ally: ${displayName}`);
+          return;
+        }
+        if (act === 'open-room') {
+          const roomsList = XHAVEN_GH2.rooms && XHAVEN_GH2.rooms[String(combatState.scenarioNumber)];
+          const rIdx = Number(btn.dataset.roomIdx);
+          if (roomsList && roomsList[rIdx]) {
+            pushCombatUndo();
+            const rName = Object.keys(roomsList[rIdx])[0];
+            const n = spawnRoomMonsters(roomsList[rIdx][rName], rName);
+            saveCombatState(); renderCombat();
+            showToast(n > 0 ? `Opened ${rName} — pick ${n} standee(s)` : `Opened ${rName}`);
+          }
+          return;
+        }
+        if (act === 'cycle-element') {
+          pushCombatUndo();
+          const el = btn.dataset.elem;
+          combatState.elements[el] = ((combatState.elements[el] || 0) + 2) % 3;
+          saveCombatState(); renderCombat(); return;
+        }
+        if (act === 'amd-draw') { drawAmdCard(btn.dataset.deck, 1); return; }
+        if (act === 'amd-adv') { drawAmdCard(btn.dataset.deck, 2); return; }
+        if (act === 'amd-bless' || act === 'amd-curse') {
+          const d = combatState[btn.dataset.deck];
+          const cardLabel = act === 'amd-bless' ? 'Bless (+2x2)' : 'Curse (Null)';
+          const existingCount = (d.draw || []).filter(c => c === cardLabel).length;
+          if (existingCount >= 10) {
+            showToast(act === 'amd-bless' ? 'Bless limit reached (10 max in deck)' : 'Monster Curse limit reached (10 max in deck)');
+            return;
+          }
+          pushCombatUndo();
+          d.draw.push(cardLabel);
+          d.draw = shuffleArr(d.draw);
+          saveCombatState(); renderCombat();
+          showToast(act === 'amd-bless' ? `Added Bless (${existingCount + 1}/10 in deck)` : `Added Curse (${existingCount + 1}/10 in deck)`);
+          return;
+        }
+        if (act === 'toggle-ally-amd') {
+          pushCombatUndo();
+          combatState.showAllyDeck = !combatState.showAllyDeck;
+          if (!combatState.allyDeck) combatState.allyDeck = { draw: shuffleArr(STD_AMD_CARDS), discard: [], lastDrawn: [] };
+          saveCombatState(); renderCombat(); return;
+        }
+        if (act === 'amd-shuffle') {
+          pushCombatUndo();
+          const d = combatState[btn.dataset.deck];
+          d.draw = shuffleArr((d.draw || []).concat((d.discard || []).filter(c => !isOneShotAmdCard(c))));
+          d.discard = [];
+          d.lastDrawn = [];
+          d.needsShuffle = false;
+          saveCombatState(); renderCombat(); return;
+        }
+        if (act === 'zoom-amd') {
+          const cardLbl = btn.dataset.card || '';
+          const zModal = document.getElementById('combat-zoom-modal');
+          const zTitle = document.getElementById('combat-zoom-title');
+          const zBody = document.getElementById('combat-zoom-body');
+          if (zModal && zBody) {
+            if (zTitle) zTitle.textContent = `Attack Modifier · ${cardLbl}`;
+            zBody.innerHTML = `<img src="${getAttackCardUrl(cardLbl)}" alt="${escapeHtml(cardLbl)}" class="max-h-[75vh] w-auto rounded-2xl shadow-2xl border-2 border-amber-400/60 object-contain" />`;
+            zModal.classList.remove('hidden');
+          }
+          return;
+        }
+        if (act === 'zoom-stat' || act === 'zoom-ability') {
+          if (e.target.closest('button[data-combat-action="open-standee-grid"], button[data-combat-action="draw-single-monster"]')) return;
+          const a = combatState.actors.find(x => x.id === btn.dataset.actor);
+          const zModal = document.getElementById('combat-zoom-modal');
+          const zTitle = document.getElementById('combat-zoom-title');
+          const zBody = document.getElementById('combat-zoom-body');
+          if (a && zModal && zBody) {
+            const cardNode = btn;
+            if (zTitle) zTitle.textContent = act === 'zoom-stat' ? `${a.name} — Stat Card` : `${a.name} — ${(a.drawnCardData && a.drawnCardData.title) || 'Ability Card'}`;
+            const clone = cardNode.cloneNode(true);
+            clone.removeAttribute('data-combat-action');
+            clone.querySelectorAll('button').forEach(b => b.remove());
+            clone.style.transform = 'scale(1.65)';
+            clone.style.transformOrigin = 'center center';
+            clone.style.margin = '72px 110px';
+            zBody.innerHTML = '';
+            zBody.appendChild(clone);
+            zModal.classList.remove('hidden');
+          }
+          return;
+        }
+
+        const actor = combatState.actors.find(x => x.id === btn.dataset.actor);
+        if (!actor) return;
+        if (act === 'toggle-char-conds') {
+          actor.showConds = !actor.showConds;
+          saveCombatState(); renderCombat(); return;
+        }
+        if (act === 'draw-single-monster') {
+          pushCombatUndo();
+          drawMonsterAbilityCard(actor);
+          saveCombatState(); renderCombat(); return;
+        }
+        if (act === 'open-summon-modal') {
+          summonOwnerId = actor.id;
+          chosenSummonColor = 'blue';
+          chosenSummonNr = ((actor.summons || []).length % 8) + 1;
+          renderSummonModal();
+          if (summonModal) summonModal.classList.remove('hidden');
+          return;
+        }
+        if (act === 'summon-hp-delta' || act === 'summon-shield-delta' || act === 'remove-summon' || act === 'toggle-summon-conds' || act === 'summon-toggle-cond') {
+          const sIdx2 = Number(btn.dataset.sidx);
+          const sm = actor.summons && actor.summons[sIdx2];
+          if (!sm) return;
+          if (act === 'toggle-summon-conds') {
+            sm.showConds = !sm.showConds;
+            saveCombatState(); renderCombat(); return;
+          }
+          pushCombatUndo();
+          if (act === 'remove-summon') {
+            actor.summons.splice(sIdx2, 1);
+            saveCombatState(); renderCombat(); return;
+          }
+          if (act === 'summon-hp-delta') {
+            sm.hp = Math.max(0, Math.min(sm.maxHp, sm.hp + Number(btn.dataset.delta || 0)));
+            if (sm.hp === 0) {
+              actor.summons.splice(sIdx2, 1);
+              showToast(`${sm.name} defeated`);
+            }
+            saveCombatState(); renderCombat(); return;
+          }
+          if (act === 'summon-shield-delta') {
+            sm.shield = Math.max(0, (sm.shield || 0) + Number(btn.dataset.delta || 0));
+            saveCombatState(); renderCombat(); return;
+          }
+          if (act === 'summon-toggle-cond') {
+            const c = btn.dataset.cond;
+            sm.conditions = sm.conditions || [];
+            sm.conditionsAddedThisTurn = sm.conditionsAddedThisTurn || [];
+            const ci = sm.conditions.indexOf(c);
+            if (ci >= 0) {
+              sm.conditions.splice(ci, 1);
+              sm.conditionsAddedThisTurn = sm.conditionsAddedThisTurn.filter(x => x !== c);
+            } else {
+              sm.conditions.push(c);
+              const tState = actor.turnState || (actor.done ? 'done' : 'notDone');
+              if (tState !== 'notDone' && !sm.conditionsAddedThisTurn.includes(c)) {
+                sm.conditionsAddedThisTurn.push(c);
+              }
+            }
+            saveCombatState(); renderCombat(); return;
+          }
+        }
+        if (act === 'open-numpad') { openNumpadForActor(actor.id); return; }
+        if (act === 'open-standee-grid') {
+          standeeActorId = actor.id;
+          standeeEliteMode = false;
+          renderStandeeGrid();
+          if (standeeModal) standeeModal.classList.remove('hidden');
+          return;
+        }
+        if (act === 'toggle-done') {
+          advanceCombatTurn(actor.id);
+          return;
+        }
+        if (act === 'remove-actor') {
+          pushCombatUndo();
+          combatState.actors = combatState.actors.filter(x => x.id !== actor.id);
+          saveCombatState(); renderCombat(); return;
+        }
+        if (act === 'add-standee') {
+          openStandeePicker(actor.id, btn.dataset.elite === '1');
+          return;
+        }
+        const idx = Number(btn.dataset.idx);
+        const st = actor.standees && actor.standees[idx];
+        if (!st) return;
+        if (act === 'toggle-standee-conds') {
+          st.showConds = !st.showConds;
+          saveCombatState(); renderCombat(); return;
+        }
+        if (act === 'remove-standee') {
+          pushCombatUndo();
+          actor.standees.splice(idx, 1);
+          if (actor.kind === 'monster' && actor.standees.length === 0) {
+            actor.done = false;
+            actor.turnState = 'notDone';
+          }
+          saveCombatState(); renderCombat(); return;
+        }
+        if (act === 'hp-delta') {
+          pushCombatUndo();
+          const delta = Number(btn.dataset.delta);
+          st.hp = Math.max(0, Math.min(st.maxHp, st.hp + delta));
+          saveCombatState(); renderCombat(); return;
+        }
+        if (act === 'shield-delta') {
+          pushCombatUndo();
+          const delta = Number(btn.dataset.delta);
+          st.shield = Math.max(0, (st.shield || 0) + delta);
+          saveCombatState(); renderCombat(); return;
+        }
+        if (act === 'plague-delta') {
+          pushCombatUndo();
+          const delta = Number(btn.dataset.delta);
+          st.plague = Math.max(0, Math.min(3, (st.plague || 0) + delta));
+          saveCombatState(); renderCombat(); return;
+        }
+        if (act === 'toggle-cond') {
+          pushCombatUndo();
+          const c = btn.dataset.cond;
+          st.conditions = st.conditions || [];
+          st.conditionsAddedThisTurn = st.conditionsAddedThisTurn || [];
+          const ci = st.conditions.indexOf(c);
+          if (ci >= 0) {
+            st.conditions.splice(ci, 1);
+            st.conditionsAddedThisTurn = st.conditionsAddedThisTurn.filter(x => x !== c);
+          } else {
+            st.conditions.push(c);
+            // X-Haven AddConditionCommand rule: only protect from expiring this turn if applied during or after this figure's turn
+            const tState = actor.turnState || (actor.done ? 'done' : 'notDone');
+            if (tState !== 'notDone' && !st.conditionsAddedThisTurn.includes(c)) {
+              st.conditionsAddedThisTurn.push(c);
+            }
+          }
+          saveCombatState(); renderCombat();
+        }
+      });
+
+      // === Tap-to-Zoom Card Modal Close (Close button, backdrop tap, Escape) ===
+      const zoomModalEl = document.getElementById('combat-zoom-modal');
+      const zoomCloseBtn = document.getElementById('combat-zoom-close');
+      const zoomBodyEl = document.getElementById('combat-zoom-body');
+      const closeZoomModal = () => {
+        if (!zoomModalEl) return;
+        zoomModalEl.classList.add('hidden');
+        if (zoomBodyEl) zoomBodyEl.innerHTML = '';
+      };
+      if (zoomCloseBtn) {
+        zoomCloseBtn.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          closeZoomModal();
+        });
+      }
+      if (zoomModalEl) {
+        zoomModalEl.addEventListener('click', (ev) => {
+          if (ev.target === zoomModalEl) closeZoomModal();
+        });
+      }
+      document.addEventListener('keydown', (ev) => {
+        if (ev.key === 'Escape' && zoomModalEl && !zoomModalEl.classList.contains('hidden')) {
+          closeZoomModal();
+        }
+      });
+
+      // === Combat UI Scale Slider (75% - 135%) ===
+      const applyCombatScale = (pct) => {
+        const clamped = Math.max(75, Math.min(135, Number(pct) || 100));
+        combatState.uiScale = clamped;
+        const lbl = document.getElementById('combat-scale-label');
+        if (lbl) lbl.textContent = `${clamped}%`;
+        const listEl = document.getElementById('combat-actors-list');
+        if (listEl) {
+          const factor = clamped / 100;
+          if ('zoom' in document.documentElement.style) {
+            listEl.style.zoom = String(factor);
+            listEl.style.transform = '';
+            listEl.style.width = '';
+          } else {
+            listEl.style.transform = factor === 1 ? '' : `scale(${factor})`;
+            listEl.style.transformOrigin = 'top left';
+            listEl.style.width = factor === 1 ? '' : `${(100 / factor).toFixed(2)}%`;
+          }
+        }
+      };
+      const combatScaleSlider = document.getElementById('combat-scale-slider');
+      if (combatScaleSlider) {
+        combatScaleSlider.addEventListener('input', (ev) => {
+          applyCombatScale(ev.target.value);
+        });
+        combatScaleSlider.addEventListener('change', (ev) => {
+          applyCombatScale(ev.target.value);
+          saveCombatState();
+        });
+      }
+
+      // === Drag-to-Reorder Combat Actors (Desktop HTML5 DnD + Mobile Touch on ⋮⋮ handle) ===
+      const actorsListEl = document.getElementById('combat-actors-list');
+      if (actorsListEl) {
+        let draggedActorId = null;
+
+        const commitActorReorder = (fromId, toId, insertAfter) => {
+          if (!fromId || !toId || fromId === toId) return;
+          pushCombatUndo();
+          // Sync actors array to current visual order first if previously initiative-sorted
+          const currentOrdered = combatState.manualOrder
+            ? combatState.actors.slice()
+            : combatState.actors.slice().sort((a, b) => (Number(a.initiative) || 99) - (Number(b.initiative) || 99));
+          const fromIdx = currentOrdered.findIndex(a => a.id === fromId);
+          if (fromIdx < 0) return;
+          const [moved] = currentOrdered.splice(fromIdx, 1);
+          let toIdx = currentOrdered.findIndex(a => a.id === toId);
+          if (toIdx < 0) return;
+          if (insertAfter) toIdx += 1;
+          currentOrdered.splice(toIdx, 0, moved);
+          combatState.actors = currentOrdered;
+          combatState.manualOrder = true;
+          saveCombatState();
+          renderCombat();
+        };
+
+        const clearDragHighlights = () => {
+          actorsListEl.querySelectorAll('[data-drag-actor]').forEach(el => {
+            el.classList.remove('opacity-50', 'ring-2', 'ring-amber-400', 'border-t-2', 'border-b-2', 'border-amber-400');
+          });
+        };
+
+        actorsListEl.addEventListener('dragstart', (ev) => {
+          if (ev.target.closest('button, input, select, textarea')) {
+            ev.preventDefault();
+            return;
+          }
+          const card = ev.target.closest('[data-drag-actor]');
+          if (!card) return;
+          draggedActorId = card.dataset.dragActor;
+          card.classList.add('opacity-50');
+          if (ev.dataTransfer) {
+            ev.dataTransfer.effectAllowed = 'move';
+            ev.dataTransfer.setData('text/plain', draggedActorId);
+          }
+        });
+
+        actorsListEl.addEventListener('dragover', (ev) => {
+          if (!draggedActorId) return;
+          const targetCard = ev.target.closest('[data-drag-actor]');
+          if (!targetCard || targetCard.dataset.dragActor === draggedActorId) return;
+          ev.preventDefault();
+          if (ev.dataTransfer) ev.dataTransfer.dropEffect = 'move';
+          clearDragHighlights();
+          const draggedEl = actorsListEl.querySelector(`[data-drag-actor="${CSS.escape(draggedActorId)}"]`);
+          if (draggedEl) draggedEl.classList.add('opacity-50');
+          targetCard.classList.add('ring-2', 'ring-amber-400');
+        });
+
+        actorsListEl.addEventListener('drop', (ev) => {
+          if (!draggedActorId) return;
+          ev.preventDefault();
+          const targetCard = ev.target.closest('[data-drag-actor]');
+          const fromId = draggedActorId;
+          draggedActorId = null;
+          clearDragHighlights();
+          if (!targetCard) return;
+          const toId = targetCard.dataset.dragActor;
+          const rect = targetCard.getBoundingClientRect();
+          const insertAfter = ev.clientY > (rect.top + rect.height / 2);
+          commitActorReorder(fromId, toId, insertAfter);
+        });
+
+        actorsListEl.addEventListener('dragend', () => {
+          draggedActorId = null;
+          clearDragHighlights();
+        });
+
+        // Mobile touch drag via ⋮⋮ handle
+        let touchDragId = null;
+        let touchTargetId = null;
+        let touchInsertAfter = false;
+        actorsListEl.addEventListener('touchstart', (ev) => {
+          const handle = ev.target.closest('[title*="Drag"]');
+          if (!handle) return;
+          const card = handle.closest('[data-drag-actor]');
+          if (!card) return;
+          touchDragId = card.dataset.dragActor;
+          touchTargetId = null;
+          card.classList.add('opacity-50');
+        }, { passive: true });
+
+        actorsListEl.addEventListener('touchmove', (ev) => {
+          if (!touchDragId || !ev.touches.length) return;
+          ev.preventDefault();
+          const t = ev.touches[0];
+          const el = document.elementFromPoint(t.clientX, t.clientY);
+          const targetCard = el && el.closest ? el.closest('[data-drag-actor]') : null;
+          clearDragHighlights();
+          const draggedEl = actorsListEl.querySelector(`[data-drag-actor="${CSS.escape(touchDragId)}"]`);
+          if (draggedEl) draggedEl.classList.add('opacity-50');
+          if (targetCard && targetCard.dataset.dragActor !== touchDragId) {
+            touchTargetId = targetCard.dataset.dragActor;
+            const rect = targetCard.getBoundingClientRect();
+            touchInsertAfter = t.clientY > (rect.top + rect.height / 2);
+            targetCard.classList.add('ring-2', 'ring-amber-400');
+          }
+        }, { passive: false });
+
+        actorsListEl.addEventListener('touchend', () => {
+          if (!touchDragId) return;
+          const fromId = touchDragId;
+          const toId = touchTargetId;
+          const after = touchInsertAfter;
+          touchDragId = null;
+          touchTargetId = null;
+          clearDragHighlights();
+          if (toId) commitActorReorder(fromId, toId, after);
+        });
+      }
+
+      // === Inline Figure Note Modal & Custom Note Row Modal ===
+      const figNoteModal = document.getElementById('combat-fig-note-modal');
+      const figNoteTitle = document.getElementById('combat-fig-note-title');
+      const figNoteInput = document.getElementById('combat-fig-note-input');
+      let figNoteCtx = null;
+      window.__openFigNoteModal = (actorId, standeeIdx, label, currentNote) => {
+        if (!figNoteModal || !figNoteInput) return;
+        figNoteCtx = { actorId, standeeIdx };
+        if (figNoteTitle) figNoteTitle.textContent = `Note · ${label || 'Figure'}`;
+        figNoteInput.value = currentNote || '';
+        figNoteModal.classList.remove('hidden');
+        setTimeout(() => figNoteInput.focus(), 30);
+      };
+      if (figNoteModal) {
+        const closeFigNote = () => figNoteModal.classList.add('hidden');
+        document.getElementById('combat-fig-note-close')?.addEventListener('click', closeFigNote);
+        figNoteModal.addEventListener('click', (ev) => { if (ev.target === figNoteModal) closeFigNote(); });
+        document.getElementById('combat-fig-note-clear')?.addEventListener('click', () => {
+          if (!figNoteCtx) return;
+          const a = combatState.actors.find(x => x.id === figNoteCtx.actorId);
+          if (a && a.standees && a.standees[figNoteCtx.standeeIdx]) {
+            pushCombatUndo();
+            a.standees[figNoteCtx.standeeIdx].note = '';
+            saveCombatState(); renderCombat();
+          }
+          closeFigNote();
+        });
+        document.getElementById('combat-fig-note-save')?.addEventListener('click', () => {
+          if (!figNoteCtx) return;
+          const a = combatState.actors.find(x => x.id === figNoteCtx.actorId);
+          if (a && a.standees && a.standees[figNoteCtx.standeeIdx]) {
+            pushCombatUndo();
+            a.standees[figNoteCtx.standeeIdx].note = (figNoteInput?.value || '').trim();
+            saveCombatState(); renderCombat();
+          }
+          closeFigNote();
+        });
+      }
+
+      const noteRowModal = document.getElementById('combat-note-row-modal');
+      const noteRowTitle = document.getElementById('combat-note-row-title');
+      const noteRowInput = document.getElementById('combat-note-row-input');
+      const noteRowColor = document.getElementById('combat-note-row-color');
+      const noteRowInit = document.getElementById('combat-note-row-init');
+      let editingNoteRowId = null;
+      window.__openNoteRowModal = (existingActor) => {
+        if (!noteRowModal || !noteRowInput) return;
+        editingNoteRowId = existingActor ? existingActor.id : null;
+        if (noteRowTitle) noteRowTitle.textContent = existingActor ? 'Edit Custom Note Row' : 'Add Custom Note Row';
+        noteRowInput.value = existingActor ? (existingActor.text || '') : '';
+        if (noteRowColor) noteRowColor.value = existingActor ? (existingActor.color || 'amber') : 'amber';
+        if (noteRowInit) noteRowInit.value = existingActor ? String(existingActor.initiative ?? 0) : '0';
+        noteRowModal.classList.remove('hidden');
+        setTimeout(() => noteRowInput.focus(), 30);
+      };
+      document.getElementById('combat-add-note-btn')?.addEventListener('click', () => window.__openNoteRowModal(null));
+      if (noteRowModal) {
+        const closeNoteRow = () => noteRowModal.classList.add('hidden');
+        document.getElementById('combat-note-row-close')?.addEventListener('click', closeNoteRow);
+        noteRowModal.addEventListener('click', (ev) => { if (ev.target === noteRowModal) closeNoteRow(); });
+        document.getElementById('combat-note-row-save')?.addEventListener('click', () => {
+          const text = (noteRowInput?.value || '').trim();
+          if (!text) { closeNoteRow(); return; }
+          const color = noteRowColor?.value || 'amber';
+          const init = Math.max(0, Math.min(99, Number(noteRowInit?.value || 0)));
+          pushCombatUndo();
+          if (editingNoteRowId) {
+            const ex = combatState.actors.find(a => a.id === editingNoteRowId);
+            if (ex) { ex.text = text; ex.color = color; ex.initiative = init; }
+          } else {
+            combatState.actors.push({
+              id: `note-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+              kind: 'note',
+              name: text,
+              text,
+              color,
+              initiative: init,
+              done: false,
+              standees: []
+            });
+          }
+          saveCombatState(); renderCombat(); closeNoteRow();
+        });
+      }
+    }
+
+    document.getElementById('world-map-pins').addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-action="select-map-pin"]');
+      if (!btn) return;
+      state.selectedMapScenario = Number(btn.dataset.number);
+      render();
+    });
+
+    document.querySelectorAll('[data-map-zoom]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const action = btn.dataset.mapZoom;
+        if (action === 'in') state.mapZoom = Math.min(2.5, state.mapZoom + 0.25);
+        else if (action === 'out') state.mapZoom = Math.max(1, state.mapZoom - 0.25);
+        else { state.mapZoom = 1; state.mapPanX = 0; state.mapPanY = 0; }
+        applyMapTransform();
+      });
+    });
+
+    const mapViewport = document.getElementById('world-map-viewport');
+    if (mapViewport) {
+      let dragging = false;
+      let startX = 0, startY = 0, origPanX = 0, origPanY = 0, moved = false;
+      mapViewport.addEventListener('pointerdown', (e) => {
+        if (state.mapZoom <= 1) return;
+        if (e.target.closest('button[data-action="select-map-pin"]')) return;
+        dragging = true;
+        moved = false;
+        startX = e.clientX;
+        startY = e.clientY;
+        origPanX = state.mapPanX;
+        origPanY = state.mapPanY;
+        mapViewport.classList.add('cursor-grabbing');
+      });
+      window.addEventListener('pointermove', (e) => {
+        if (!dragging) return;
+        const dx = e.clientX - startX;
+        const dy = e.clientY - startY;
+        if (Math.abs(dx) > 3 || Math.abs(dy) > 3) moved = true;
+        if (moved) {
+          state.mapPanX = origPanX + dx;
+          state.mapPanY = origPanY + dy;
+          applyMapTransform();
+        }
+      });
+      window.addEventListener('pointerup', () => {
+        if (!dragging) return;
+        dragging = false;
+        mapViewport.classList.remove('cursor-grabbing');
+      });
+      mapViewport.addEventListener('wheel', (e) => {
+        if (state.activeTab !== 'map') return;
+        e.preventDefault();
+        const delta = e.deltaY < 0 ? 0.25 : -0.25;
+        state.mapZoom = Math.max(1, Math.min(2.5, state.mapZoom + delta));
+        applyMapTransform();
+      }, { passive: false });
+    }
+
+    render();
+    const syncBtn = document.getElementById('sync-campaign-btn');
+    if (syncBtn) {
+      syncBtn.addEventListener('click', () => syncExternalCampaign(true));
+    }
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && Date.now() - __lastSyncCheck > 15000) {
+        syncExternalCampaign(false);
+      }
+    });
+
+    function hideSplash() {
+      const splash = document.getElementById('app-splash');
+      if (!splash || splash.dataset.dismissed) return;
+      splash.dataset.dismissed = '1';
+      splash.style.opacity = '0';
+      splash.style.pointerEvents = 'none';
+      setTimeout(() => { splash.style.display = 'none'; }, 220);
+    }
+
+    async function initWithSplash() {
+      const splash = document.getElementById('app-splash');
+      const isEmbedded = (() => { try { return window.self !== window.top; } catch (e) { return true; } })();
+      if (isEmbedded || !window.location || !window.location.protocol.startsWith('http')) {
+        if (splash) { splash.dataset.dismissed = '1'; splash.style.display = 'none'; }
+        return;
+      }
+      setTimeout(hideSplash, 850);
+      try {
+        const minWait = new Promise(r => setTimeout(r, 180));
+        const maxWait = new Promise(r => setTimeout(r, 700));
+        await Promise.race([
+          Promise.all([syncExternalCampaign(false), minWait]),
+          maxWait
+        ]);
+      } finally {
+        hideSplash();
+      }
+    }
+    syncPartyLevelsToCombat();
+    populateCombatScenarioPicker();
+    initWithSplash();

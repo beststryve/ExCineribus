@@ -1,11 +1,14 @@
 (function () {
   const STORY_COVER_IMAGE = './assets/story/cover.jpg';
   const ROMAN_NUMERALS = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV'];
+  const PLAYBACK_RATES = [1, 1.25, 1.5, 0.85];
 
   const STORY_CHAPTERS = [
     {
       id: 'ch-01',
       image: './assets/story/ch-01.jpg',
+      audio: './assets/story/audio/ch-01.mp3',
+      audioDuration: 133,
       era: 'Act I · Blood-Red Coin',
       title: 'The Sleeping Lion & The Ledger',
       scenarios: ['0', '1', '2'],
@@ -21,6 +24,8 @@
     {
       id: 'ch-02',
       image: './assets/story/ch-02.jpg',
+      audio: './assets/story/audio/ch-02.mp3',
+      audioDuration: 49,
       era: 'Act I · Blood-Red Coin',
       title: 'Where the Stone Fell',
       scenarios: [],
@@ -36,7 +41,9 @@
     {
       id: 'ch-03',
       image: './assets/story/ch-03.jpg',
-      era: 'Act II · The Aesther & The Ruins',
+      audio: './assets/story/audio/ch-03.mp3',
+      audioDuration: 104,
+      era: 'Act II · The Aesther & The Knives',
       title: 'The Crooked Bone & The Lonely Construct',
       scenarios: ['3', '88'],
       location: 'Sinking Market → Copperneck Mountains → East Road',
@@ -50,7 +57,9 @@
     {
       id: 'ch-04',
       image: './assets/story/ch-04.jpg',
-      era: 'Act II · The Aesther & The Ruins',
+      audio: './assets/story/audio/ch-04.mp3',
+      audioDuration: 119,
+      era: 'Act II · The Aesther & The Knives',
       title: 'Caught Between Three Knives',
       scenarios: ['4', '5', '6'],
       location: 'Mixed District → Copperneck → Lingering Swamp',
@@ -65,6 +74,8 @@
     {
       id: 'ch-05',
       image: './assets/story/ch-05.jpg',
+      audio: './assets/story/audio/ch-05.mp3',
+      audioDuration: 67,
       era: 'Act III · The Eye & The Cure',
       title: 'The Mountain That Spoke',
       scenarios: ['28'],
@@ -79,6 +90,8 @@
     {
       id: 'ch-06',
       image: './assets/story/ch-06.jpg',
+      audio: './assets/story/audio/ch-06.mp3',
+      audioDuration: 75,
       era: 'Act III · The Eye & The Cure',
       title: 'Passionivy, Explosions & A New Sawbones',
       scenarios: ['61', '62'],
@@ -95,7 +108,9 @@
     {
       id: 'ch-07',
       image: './assets/story/ch-07.jpg',
-      era: 'Act IV · Departures & Transformations',
+      audio: './assets/story/audio/ch-07.mp3',
+      audioDuration: 114,
+      era: 'Act IV · Herald, Tether & Vigil',
       title: 'The Bear Cub & The Herald of Xorn',
       scenarios: ['66', '58'],
       eventTitles: [
@@ -117,10 +132,12 @@
     {
       id: 'ch-08',
       image: './assets/story/ch-08.jpg',
-      era: 'Act IV · Departures & Transformations',
+      audio: './assets/story/audio/ch-08.mp3',
+      audioDuration: 57,
+      era: 'Act IV · Herald, Tether & Vigil',
       title: 'A Tether Across Planes',
       scenarios: [],
-      eventTitles: ['Catalyst The Tinkerer: Completes Personal Quest', 'Catalyst the Tinkerer Retires', 'Whisper the Soultether: Joins the Party'],
+      eventTitles: ['Catalyst The Tinkerer: Completes Personal Quest', 'Catalyst the Tinkerer Retires', 'Whisper the Soultether: Joins The Party'],
       location: 'The Crooked Bone, Gloomhaven',
       quote: 'By then, almost none of the faces I\'d first sat beside at The Sleeping Lion remained—only the road, and the Gloom waiting at the end of it.',
       quoteAttr: 'The Crooked Bone, Sinking Market',
@@ -132,7 +149,9 @@
     {
       id: 'ch-09',
       image: './assets/story/ch-09.jpg',
-      era: 'Act V · The Rift & The Vigil',
+      audio: './assets/story/audio/ch-09.mp3',
+      audioDuration: 91,
+      era: 'Act IV · Herald, Tether & Vigil',
       title: 'Withered Flesh & Drawn Steel',
       scenarios: ['9', '42'],
       location: 'Still River Crypt → Watcher Mountain Foothills',
@@ -144,6 +163,442 @@
       ]
     }
   ];
+
+  // Persistent Audiobook Player State
+  const audioTracks = STORY_CHAPTERS.filter((ch) => Boolean(ch.audio));
+  const totalChronicleSeconds = audioTracks.reduce((sum, ch) => sum + (ch.audioDuration || 0), 0);
+  const storyAudio = typeof Audio !== 'undefined' ? new Audio() : null;
+  if (storyAudio) {
+    storyAudio.preload = 'metadata';
+  }
+
+  const audioState = {
+    activeId: audioTracks.length ? audioTracks[0].id : null,
+    loadedId: null,
+    isPlaying: false,
+    isLoading: false,
+    rateIndex: 0,
+    autoAdvance: true,
+    muted: false,
+    scrubbing: false,
+    errorMsg: ''
+  };
+
+  function formatTime(sec) {
+    const safe = Number.isFinite(sec) && sec > 0 ? Math.floor(sec) : 0;
+    const mins = Math.floor(safe / 60);
+    const rem = safe % 60;
+    return `${mins}:${String(rem).padStart(2, '0')}`;
+  }
+
+  function getTrackIndexById(id) {
+    return audioTracks.findIndex((t) => t.id === id);
+  }
+
+  function getChapterKicker(ch) {
+    let chapNum = 0;
+    for (let i = 0; i < STORY_CHAPTERS.length; i++) {
+      const item = STORY_CHAPTERS[i];
+      const isInterlude = !item.scenarios || item.scenarios.length === 0;
+      if (!isInterlude) chapNum += 1;
+      if (item.id === ch.id) {
+        return isInterlude ? 'Interlude' : `Chapter ${ROMAN_NUMERALS[chapNum - 1] || chapNum}`;
+      }
+    }
+    return 'Chronicle';
+  }
+
+  function svgPlay(cls) {
+    return `<svg class="${cls}" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.14v13.72a1 1 0 0 0 1.52.85l11.02-6.86a1 1 0 0 0 0-1.7L9.52 4.29A1 1 0 0 0 8 5.14z"/></svg>`;
+  }
+
+  function svgPause(cls) {
+    return `<svg class="${cls}" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4" width="4.5" height="16" rx="1.2"/><rect x="13.5" y="4" width="4.5" height="16" rx="1.2"/></svg>`;
+  }
+
+  function svgPrev(cls) {
+    return `<svg class="${cls}" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="5" y="5" width="2.5" height="14" rx="1"/><path d="M18.5 5.6a1 1 0 0 0-1.54-.84l-8.4 6.4a1 1 0 0 0 0 1.68l8.4 6.4a1 1 0 0 0 1.54-.84V5.6z"/></svg>`;
+  }
+
+  function svgNext(cls) {
+    return `<svg class="${cls}" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="16.5" y="5" width="2.5" height="14" rx="1"/><path d="M5.5 5.6a1 1 0 0 1 1.54-.84l8.4 6.4a1 1 0 0 1 0 1.68l-8.4 6.4a1 1 0 0 1-1.54-.84V5.6z"/></svg>`;
+  }
+
+  function svgVolume(muted, cls) {
+    if (muted) {
+      return `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>`;
+    }
+    return `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>`;
+  }
+
+  function updateMediaSession(track) {
+    if (!track || typeof navigator === 'undefined' || !('mediaSession' in navigator)) return;
+    try {
+      navigator.mediaSession.metadata = new MediaMetadata({
+        title: `${getChapterKicker(track)} — ${track.title}`,
+        artist: 'Ex Cineribus Chronicle',
+        album: track.era,
+        artwork: track.image ? [{ src: track.image, sizes: '512x512', type: 'image/jpeg' }] : []
+      });
+      navigator.mediaSession.setActionHandler('play', () => playChapter(audioState.activeId, { toggle: false }));
+      navigator.mediaSession.setActionHandler('pause', () => pauseAudio());
+      navigator.mediaSession.setActionHandler('previoustrack', () => stepTrack(-1));
+      navigator.mediaSession.setActionHandler('nexttrack', () => stepTrack(1));
+    } catch (_) {
+      // Ignore MediaSession errors in headless/restricted contexts
+    }
+  }
+
+  function pauseAudio() {
+    if (!storyAudio) return;
+    storyAudio.pause();
+    audioState.isPlaying = false;
+    audioState.isLoading = false;
+    syncAudioUI();
+  }
+
+  function playChapter(id, opts) {
+    const options = opts || {};
+    const targetId = id || audioState.activeId || (audioTracks[0] && audioTracks[0].id);
+    const track = audioTracks.find((t) => t.id === targetId);
+    if (!track || !storyAudio) return;
+
+    const isSameLoaded = audioState.loadedId === track.id;
+    if (options.toggle && isSameLoaded && !storyAudio.paused) {
+      pauseAudio();
+      return;
+    }
+
+    audioState.activeId = track.id;
+    audioState.errorMsg = '';
+
+    if (!isSameLoaded) {
+      audioState.loadedId = track.id;
+      audioState.isLoading = true;
+      storyAudio.src = track.audio;
+      storyAudio.load();
+    }
+
+    storyAudio.playbackRate = PLAYBACK_RATES[audioState.rateIndex] || 1;
+    storyAudio.muted = audioState.muted;
+    updateMediaSession(track);
+    syncAudioUI();
+
+    const playPromise = storyAudio.play();
+    if (playPromise && typeof playPromise.then === 'function') {
+      playPromise
+        .then(() => {
+          audioState.isPlaying = true;
+          audioState.isLoading = false;
+          syncAudioUI();
+        })
+        .catch(() => {
+          audioState.isPlaying = false;
+          audioState.isLoading = false;
+          syncAudioUI();
+        });
+    } else {
+      audioState.isPlaying = true;
+      audioState.isLoading = false;
+      syncAudioUI();
+    }
+
+    if (options.scrollToCard) {
+      const card = document.getElementById(track.id);
+      if (card && typeof card.scrollIntoView === 'function') {
+        card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+    }
+  }
+
+  function stepTrack(delta, opts) {
+    if (!audioTracks.length) return;
+    const curIdx = Math.max(0, getTrackIndexById(audioState.activeId));
+    const nextIdx = curIdx + delta;
+    if (nextIdx < 0 || nextIdx >= audioTracks.length) {
+      pauseAudio();
+      return;
+    }
+    playChapter(audioTracks[nextIdx].id, {
+      toggle: false,
+      scrollToCard: Boolean(opts && opts.scrollToCard)
+    });
+  }
+
+  if (storyAudio) {
+    storyAudio.addEventListener('play', () => {
+      audioState.isPlaying = true;
+      syncAudioUI();
+    });
+    storyAudio.addEventListener('playing', () => {
+      audioState.isPlaying = true;
+      audioState.isLoading = false;
+      syncAudioUI();
+    });
+    storyAudio.addEventListener('pause', () => {
+      audioState.isPlaying = false;
+      syncAudioUI();
+    });
+    storyAudio.addEventListener('waiting', () => {
+      audioState.isLoading = true;
+      syncAudioUI();
+    });
+    storyAudio.addEventListener('loadedmetadata', () => {
+      syncAudioUI();
+    });
+    storyAudio.addEventListener('timeupdate', () => {
+      syncAudioProgressOnly();
+    });
+    storyAudio.addEventListener('ended', () => {
+      const curIdx = getTrackIndexById(audioState.activeId);
+      if (audioState.autoAdvance && curIdx >= 0 && curIdx < audioTracks.length - 1) {
+        stepTrack(1, { scrollToCard: true });
+      } else {
+        audioState.isPlaying = false;
+        syncAudioUI();
+      }
+    });
+    storyAudio.addEventListener('error', () => {
+      audioState.isPlaying = false;
+      audioState.isLoading = false;
+      audioState.errorMsg = 'Audio file unavailable';
+      syncAudioUI();
+    });
+  }
+
+  function getActiveDuration(track) {
+    if (storyAudio && audioState.loadedId === track.id && Number.isFinite(storyAudio.duration) && storyAudio.duration > 0) {
+      return storyAudio.duration;
+    }
+    return track.audioDuration || 0;
+  }
+
+  function getActiveCurrentTime(track) {
+    if (storyAudio && audioState.loadedId === track.id && Number.isFinite(storyAudio.currentTime)) {
+      return storyAudio.currentTime;
+    }
+    return 0;
+  }
+
+  function syncAudioProgressOnly() {
+    const bar = document.getElementById('story-chronicle-player');
+    if (!bar) return;
+    const track = audioTracks.find((t) => t.id === audioState.activeId) || audioTracks[0];
+    if (!track) return;
+
+    const dur = getActiveDuration(track);
+    const cur = getActiveCurrentTime(track);
+    const pct = dur > 0 ? Math.min(100, Math.max(0, (cur / dur) * 100)) : 0;
+
+    const curEl = bar.querySelector('[data-story-time-current]');
+    const durEl = bar.querySelector('[data-story-time-duration]');
+    const rangeEl = bar.querySelector('[data-story-scrubber]');
+    if (curEl) curEl.textContent = formatTime(cur);
+    if (durEl) durEl.textContent = formatTime(dur);
+    if (rangeEl && !audioState.scrubbing) {
+      rangeEl.value = String(Math.round(pct * 10));
+      rangeEl.style.setProperty('--story-scrub-pct', `${pct.toFixed(2)}%`);
+    }
+
+    // Update active inline button progress fill
+    const activeBtn = document.querySelector(`[data-story-play="${track.id}"]`);
+    if (activeBtn) {
+      activeBtn.style.setProperty('--story-btn-pct', `${pct.toFixed(2)}%`);
+      const timeSpan = activeBtn.querySelector('[data-story-btn-time]');
+      if (timeSpan && audioState.loadedId === track.id && cur > 0) {
+        timeSpan.textContent = `${formatTime(cur)} / ${formatTime(dur)}`;
+      }
+    }
+  }
+
+  function ensureChronicleBarElement() {
+    let bar = document.getElementById('story-chronicle-player');
+    if (bar) return bar;
+    const hero = document.querySelector('#view-story .story-hero');
+    if (!hero) return null;
+    bar = document.createElement('div');
+    bar.id = 'story-chronicle-player';
+    bar.className = 'story-audio-bar';
+    const toc = hero.querySelector('.story-hero-toc');
+    if (toc) {
+      hero.insertBefore(bar, toc);
+    } else {
+      hero.appendChild(bar);
+    }
+    return bar;
+  }
+
+  function renderChronicleBar() {
+    const bar = ensureChronicleBarElement();
+    if (!bar || !audioTracks.length) return;
+    const trackIdx = Math.max(0, getTrackIndexById(audioState.activeId));
+    const track = audioTracks[trackIdx] || audioTracks[0];
+    const dur = getActiveDuration(track);
+    const cur = getActiveCurrentTime(track);
+    const pct = dur > 0 ? Math.min(100, Math.max(0, (cur / dur) * 100)) : 0;
+    const rate = PLAYBACK_RATES[audioState.rateIndex] || 1;
+    const isPlaying = audioState.isPlaying;
+    const isFirst = trackIdx === 0;
+    const isLast = trackIdx === audioTracks.length - 1;
+
+    bar.innerHTML = `
+      <div class="story-audio-bar-top">
+        <div class="story-audio-controls">
+          <button type="button" data-story-audio-action="prev" class="story-audio-icon-btn" title="Previous Chapter" aria-label="Previous Chapter" ${isFirst ? 'disabled' : ''}>
+            ${svgPrev('w-3.5 h-3.5')}
+          </button>
+          <button type="button" data-story-audio-action="toggle" class="story-audio-main-btn ${isPlaying ? 'is-playing' : ''}" aria-label="${isPlaying ? 'Pause Chronicle Narration' : 'Listen to Full Chronicle'}">
+            ${isPlaying ? svgPause('w-4 h-4') : svgPlay('w-4 h-4')}
+            <span>${audioState.isLoading ? 'Loading…' : (isPlaying ? 'Pause Chronicle' : 'Listen to Full Chronicle')}</span>
+          </button>
+          <button type="button" data-story-audio-action="next" class="story-audio-icon-btn" title="Next Chapter" aria-label="Next Chapter" ${isLast ? 'disabled' : ''}>
+            ${svgNext('w-3.5 h-3.5')}
+          </button>
+        </div>
+        <div class="story-audio-now">
+          <div class="story-audio-now-kicker">
+            <span>${escapeHtml(getChapterKicker(track))}</span>
+            <span class="opacity-45">•</span>
+            <span>Track ${trackIdx + 1} of ${audioTracks.length}</span>
+            <span class="opacity-45">•</span>
+            <span>Full Chronicle ${formatTime(totalChronicleSeconds)}</span>
+          </div>
+          <div class="story-audio-now-title">${escapeHtml(track.title)}</div>
+          ${audioState.errorMsg ? `<div class="text-[11px] text-rose-400 mt-0.5">${escapeHtml(audioState.errorMsg)}</div>` : ''}
+        </div>
+        <div class="story-audio-tools">
+          <button type="button" data-story-audio-action="rate" class="story-audio-chip-btn" title="Playback Speed">${rate}×</button>
+          <button type="button" data-story-audio-action="auto" class="story-audio-chip-btn ${audioState.autoAdvance ? 'is-active' : ''}" title="Auto-play next chapter">Auto: ${audioState.autoAdvance ? 'On' : 'Off'}</button>
+          <button type="button" data-story-audio-action="mute" class="story-audio-icon-btn" title="${audioState.muted ? 'Unmute' : 'Mute'}" aria-label="${audioState.muted ? 'Unmute' : 'Mute'}">
+            ${svgVolume(audioState.muted, 'w-3.5 h-3.5')}
+          </button>
+        </div>
+      </div>
+      <div class="story-audio-scrubber-row">
+        <span data-story-time-current class="story-audio-time">${formatTime(cur)}</span>
+        <input
+          type="range"
+          min="0"
+          max="1000"
+          value="${Math.round(pct * 10)}"
+          data-story-scrubber
+          aria-label="Chronicle narration progress"
+          class="story-audio-range"
+          style="--story-scrub-pct: ${pct.toFixed(2)}%"
+        />
+        <span data-story-time-duration class="story-audio-time">${formatTime(dur)}</span>
+      </div>
+    `;
+
+    if (!bar.dataset.audioWired) {
+      bar.dataset.audioWired = '1';
+      bar.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-story-audio-action]');
+        if (!btn) return;
+        const action = btn.dataset.storyAudioAction;
+        if (action === 'toggle') {
+          playChapter(audioState.activeId, { toggle: true });
+        } else if (action === 'prev') {
+          stepTrack(-1, { scrollToCard: true });
+        } else if (action === 'next') {
+          stepTrack(1, { scrollToCard: true });
+        } else if (action === 'rate') {
+          audioState.rateIndex = (audioState.rateIndex + 1) % PLAYBACK_RATES.length;
+          if (storyAudio) storyAudio.playbackRate = PLAYBACK_RATES[audioState.rateIndex];
+          syncAudioUI();
+        } else if (action === 'auto') {
+          audioState.autoAdvance = !audioState.autoAdvance;
+          syncAudioUI();
+        } else if (action === 'mute') {
+          audioState.muted = !audioState.muted;
+          if (storyAudio) storyAudio.muted = audioState.muted;
+          syncAudioUI();
+        }
+      });
+
+      bar.addEventListener('input', (e) => {
+        const range = e.target.closest('[data-story-scrubber]');
+        if (!range) return;
+        audioState.scrubbing = true;
+        const pctVal = Number(range.value) / 10;
+        range.style.setProperty('--story-scrub-pct', `${pctVal.toFixed(2)}%`);
+        const curTrack = audioTracks.find((t) => t.id === audioState.activeId) || audioTracks[0];
+        if (curTrack) {
+          const curEl = bar.querySelector('[data-story-time-current]');
+          if (curEl) curEl.textContent = formatTime((pctVal / 100) * getActiveDuration(curTrack));
+        }
+      });
+
+      bar.addEventListener('change', (e) => {
+        const range = e.target.closest('[data-story-scrubber]');
+        if (!range) return;
+        audioState.scrubbing = false;
+        const curTrack = audioTracks.find((t) => t.id === audioState.activeId) || audioTracks[0];
+        if (!curTrack || !storyAudio) return;
+        const pctVal = Number(range.value) / 1000;
+        if (audioState.loadedId !== curTrack.id) {
+          audioState.loadedId = curTrack.id;
+          storyAudio.src = curTrack.audio;
+          storyAudio.load();
+          const targetSec = pctVal * (curTrack.audioDuration || 0);
+          storyAudio.addEventListener('loadedmetadata', () => {
+            if (Number.isFinite(storyAudio.duration)) {
+              storyAudio.currentTime = Math.min(storyAudio.duration, targetSec);
+            }
+          }, { once: true });
+        } else if (Number.isFinite(storyAudio.duration) && storyAudio.duration > 0) {
+          storyAudio.currentTime = pctVal * storyAudio.duration;
+        }
+        syncAudioProgressOnly();
+      });
+    }
+  }
+
+  function syncChapterButtonsAndCards() {
+    const cards = document.querySelectorAll('#story-chapters-container .story-chapter-card');
+    cards.forEach((card) => {
+      const isThisActive = card.id === audioState.activeId && audioState.loadedId === card.id;
+      const isThisPlaying = isThisActive && audioState.isPlaying;
+      card.classList.toggle('story-chapter-playing', isThisPlaying);
+    });
+
+    const buttons = document.querySelectorAll('#story-chapters-container [data-story-play]');
+    buttons.forEach((btn) => {
+      const chId = btn.dataset.storyPlay;
+      const track = audioTracks.find((t) => t.id === chId);
+      if (!track) return;
+      const isThisLoaded = audioState.loadedId === chId;
+      const isThisPlaying = isThisLoaded && audioState.isPlaying;
+      const dur = getActiveDuration(track);
+      const cur = isThisLoaded ? getActiveCurrentTime(track) : 0;
+      const pct = dur > 0 ? Math.min(100, Math.max(0, (cur / dur) * 100)) : 0;
+
+      btn.classList.toggle('is-playing', isThisPlaying);
+      btn.classList.toggle('is-active', isThisLoaded && !isThisPlaying && cur > 0);
+      btn.style.setProperty('--story-btn-pct', `${pct.toFixed(2)}%`);
+      btn.setAttribute('aria-pressed', isThisPlaying ? 'true' : 'false');
+
+      const iconWrap = btn.querySelector('[data-story-btn-icon]');
+      const labelEl = btn.querySelector('[data-story-btn-label]');
+      const timeEl = btn.querySelector('[data-story-btn-time]');
+      if (iconWrap) iconWrap.innerHTML = isThisPlaying ? svgPause('w-3.5 h-3.5') : svgPlay('w-3.5 h-3.5');
+      if (labelEl) {
+        labelEl.textContent = isThisPlaying
+          ? 'Playing'
+          : (isThisLoaded && cur > 0 ? 'Resume' : 'Listen');
+      }
+      if (timeEl) {
+        timeEl.textContent = (isThisLoaded && cur > 0)
+          ? `${formatTime(cur)} / ${formatTime(dur)}`
+          : formatTime(dur);
+      }
+    });
+  }
+
+  function syncAudioUI() {
+    renderChronicleBar();
+    syncChapterButtonsAndCards();
+  }
 
   function buildDynamicEpilogueChapters() {
     if (typeof getCompletedScenarios !== 'function') return [];
@@ -222,15 +677,29 @@
       const doneCount = typeof getCompletedScenarios === 'function'
         ? getCompletedScenarios().filter((s) => s.entryType !== 'character').length
         : 15;
-      metaEl.textContent = `${allChapters.length} Chapters · ${doneCount} Completed Scenarios`;
+      const chapterTotal = allChapters.filter((ch) => (ch.scenarios || []).length > 0).length;
+      const interludeTotal = allChapters.length - chapterTotal;
+      metaEl.textContent = interludeTotal > 0
+        ? `4 Acts · ${chapterTotal} Chapters · ${interludeTotal} Interludes · ${doneCount} Completed Scenarios`
+        : `4 Acts · ${chapterTotal} Chapters · ${doneCount} Completed Scenarios`;
     }
+
+    let chapterCounter = 0;
+    const displayLabels = filtered.map((ch) => {
+      if (!ch.scenarios || ch.scenarios.length === 0) {
+        return { isInterlude: true, tocPrefix: '✦', kicker: 'Interlude' };
+      }
+      const roman = ROMAN_NUMERALS[chapterCounter] || String(chapterCounter + 1);
+      chapterCounter += 1;
+      return { isInterlude: false, tocPrefix: `${roman}.`, kicker: `Chapter ${roman}` };
+    });
 
     if (tocEl) {
       tocEl.innerHTML = filtered.map((ch, idx) => {
-        const roman = ROMAN_NUMERALS[idx] || String(idx + 1);
+        const lbl = displayLabels[idx];
         return `
           <a href="#${escapeHtml(ch.id)}" class="story-toc-pill">
-            <span class="story-toc-num">${roman}.</span>
+            <span class="story-toc-num">${lbl.tocPrefix}</span>
             <span>${escapeHtml(ch.title)}</span>
           </a>
         `;
@@ -239,14 +708,26 @@
 
     if (!filtered.length) {
       container.innerHTML = '<div class="card-surface border rounded-xl p-8 text-center text-sm text-stone-400">No story chapters match your current search filter.</div>';
+      renderChronicleBar();
       return;
     }
 
     container.innerHTML = filtered.map((ch, idx) => {
-      const roman = ROMAN_NUMERALS[idx] || String(idx + 1);
+      const lbl = displayLabels[idx];
       const scBadges = (ch.scenarios || []).map((num) =>
         `<button type="button" data-story-jump-scenario="${escapeHtml(num)}" class="story-scenario-btn" title="View Scenario #${escapeHtml(num)} on Timeline">Scenario #${escapeHtml(num)}</button>`
       ).join('');
+
+      const audioBtnHtml = ch.audio ? `
+        <button type="button" data-story-play="${escapeHtml(ch.id)}" class="story-play-btn" aria-pressed="false" title="Listen to ${escapeHtml(ch.title)}">
+          <span class="story-play-btn-fill" aria-hidden="true"></span>
+          <span class="story-play-btn-content">
+            <span data-story-btn-icon class="inline-flex items-center">${svgPlay('w-3.5 h-3.5')}</span>
+            <span data-story-btn-label>Listen</span>
+            <span class="story-eq-bars" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span data-story-btn-time class="story-play-btn-time">${formatTime(ch.audioDuration || 0)}</span>
+          </span>
+        </button>` : '';
 
       const artHtml = ch.image ? `
         <div class="story-art-frame">
@@ -273,14 +754,17 @@
             <header class="story-chapter-header">
               <div class="space-y-1">
                 <div class="story-chapter-kicker">
-                  <span>Chapter ${roman}</span>
+                  <span>${lbl.kicker}</span>
                   <span class="opacity-45">•</span>
                   <span>${escapeHtml(ch.era)}</span>
                 </div>
                 <h3 class="gh-display story-chapter-title">${escapeHtml(ch.title)}</h3>
                 ${(!ch.image && ch.location) ? `<div class="text-xs text-stone-400">${escapeHtml(ch.location)}</div>` : ''}
               </div>
-              ${scBadges ? `<div class="flex flex-wrap items-center gap-1.5 shrink-0">${scBadges}</div>` : ''}
+              <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+                ${audioBtnHtml}
+                ${scBadges}
+              </div>
             </header>
             ${quoteHtml}
             <div class="story-prose">
@@ -295,6 +779,11 @@
     if (!container.dataset.storyWired) {
       container.dataset.storyWired = '1';
       container.addEventListener('click', (e) => {
+        const playBtn = e.target.closest('[data-story-play]');
+        if (playBtn) {
+          playChapter(playBtn.dataset.storyPlay, { toggle: true });
+          return;
+        }
         const btn = e.target.closest('[data-story-jump-scenario]');
         if (!btn || typeof state === 'undefined') return;
         const num = btn.dataset.storyJumpScenario;
@@ -306,5 +795,7 @@
         if (typeof render === 'function') render();
       });
     }
+
+    syncAudioUI();
   };
 })();

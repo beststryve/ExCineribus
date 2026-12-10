@@ -206,6 +206,16 @@ if (!fs.existsSync(storyPath)) {
     }
     ok(`All ${storyOk} Story So Far chapter artwork images exist`);
   }
+  const storyAudios = [...storySrc.matchAll(/audio:\s*['"]([^'"]+)['"]/g)].map(m => m[1]);
+  if (storyAudios.length < 9) {
+    fail(`Expected at least 9 chapter narration audio entries in js/story.js, found ${storyAudios.length}`);
+  } else {
+    let audioOk = 0;
+    for (const audRel of storyAudios) {
+      if (assertFileExists(audRel, 'Story chapter narration audio')) audioOk++;
+    }
+    ok(`All ${audioOk} Story So Far narration MP3 tracks exist`);
+  }
 }
 
 if (failures > 0) {

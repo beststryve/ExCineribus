@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ex-cineribus-shell-v33';
+const CACHE_NAME = 'ex-cineribus-shell-v34';
 const SHELL_ASSETS = [
   './',
   './index.html',
@@ -104,13 +104,20 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  // Stream audio directly so HTTP 206 Range requests & scrubbing work reliably
+  if (url.pathname.endsWith('.mp3') || event.request.headers.has('range')) {
+    return;
+  }
+
   // Cache-first for static images, fonts, and icons
   event.respondWith(
     caches.match(event.request).then((cached) => {
       if (cached) return cached;
       return fetch(event.request).then((res) => {
-        const copy = res.clone();
-        caches.open(CACHE_NAME).then((c) => c.put(event.request, copy));
+        if (res && res.ok && res.status === 200) {
+          const copy = res.clone();
+          caches.open(CACHE_NAME).then((c) => c.put(event.request, copy));
+        }
         return res;
       });
     })

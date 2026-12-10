@@ -113,7 +113,7 @@ async function runTests() {
       await assertAllVisibleImagesLoaded(page, `${entry.file} World Map Tab`);
       console.log('  [PASS] World Map image loaded');
 
-      // 2. Party Tab: verify all 4 active party portraits load
+      // 2. Party Tab: verify all active & previous party portraits and bios load
       await page.locator('button[data-tab="party"]').click();
       await page.waitForTimeout(300);
       const toggleBtns = page.locator('#party-current-container button[data-action="toggle-party"]');
@@ -121,9 +121,21 @@ async function runTests() {
       for (let i = 0; i < partyCount; i++) {
         await toggleBtns.nth(i).click();
       }
+      const prevToggleBtns = page.locator('#party-previous-container button[data-action="toggle-party"]');
+      const prevCount = await prevToggleBtns.count();
+      if (prevCount < 5) {
+        throw new Error(`${entry.file}: expected at least 5 previous party members, found ${prevCount}`);
+      }
+      for (let i = 0; i < prevCount; i++) {
+        await prevToggleBtns.nth(i).click();
+      }
       await page.waitForTimeout(300);
+      const prevImgs = await page.locator('#party-previous-container img').count();
+      if (prevImgs < prevCount) {
+        throw new Error(`${entry.file}: expected portrait <img> for all ${prevCount} previous members, found ${prevImgs}`);
+      }
       await assertAllVisibleImagesLoaded(page, `${entry.file} Party Tab`);
-      console.log(`  [PASS] Party tab portraits loaded (${partyCount} active members, 0 broken images)`);
+      console.log(`  [PASS] Party tab portraits & bios loaded (${partyCount} active + ${prevCount} previous members, 0 broken images)`);
 
       // 3. Combat Tab (Master dashboard, or Player if enabled)
       const combatTab = page.locator('button[data-tab="combat"]');

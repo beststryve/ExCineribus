@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ex-cineribus-shell-v38';
+const CACHE_NAME = 'ex-cineribus-shell-v39';
 const SHELL_ASSETS = [
   './',
   './index.html',
@@ -29,6 +29,11 @@ const SHELL_ASSETS = [
   './assets/wyrm_portrait.jpg',
   './assets/mama_little_portrait.jpg',
   './assets/whisper_portrait.jpg',
+  './assets/stryve_portrait.jpg',
+  './assets/onyx_portrait.jpg',
+  './assets/scribbles_portrait.jpg',
+  './assets/lumi_portrait.jpg',
+  './assets/catalyst_portrait.jpg',
   './assets/bg/dark_bg.png',
   './assets/psd/gloomhaven-bar.png',
   './assets/psd/character-bar.png',

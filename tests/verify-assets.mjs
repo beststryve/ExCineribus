@@ -37,15 +37,30 @@ for (const jf of ['campaign.json', 'manifest.webmanifest', 'player-manifest.webm
   }
 }
 
-console.log('2. Checking party portraits in campaign.json...');
+console.log('2. Checking party portraits & bios in campaign.json...');
 const campaign = JSON.parse(fs.readFileSync(path.join(ROOT, 'campaign.json'), 'utf8'));
 const currentParty = campaign?.partyMembers?.current || [];
+const previousParty = campaign?.partyMembers?.previous || [];
 if (currentParty.length === 0) fail('No current party members found in campaign.json');
+if (previousParty.length === 0) fail('No previous party members found in campaign.json');
 for (const member of currentParty) {
   if (!member.profileImage) {
     fail(`Missing profileImage for active party member: ${member.name}`);
   } else if (assertFileExists(member.profileImage, `Portrait (${member.name})`)) {
-    ok(`Portrait exists for ${member.name}: ${member.profileImage}`);
+    ok(`Active portrait exists for ${member.name}: ${member.profileImage}`);
+  }
+  if (!member.bio || !String(member.bio).trim()) {
+    fail(`Missing bio for active party member: ${member.name}`);
+  }
+}
+for (const member of previousParty) {
+  if (!member.profileImage) {
+    fail(`Missing profileImage for previous party member: ${member.name}`);
+  } else if (assertFileExists(member.profileImage, `Previous Portrait (${member.name})`)) {
+    ok(`Previous portrait exists for ${member.name}: ${member.profileImage}`);
+  }
+  if (!member.bio || !String(member.bio).trim()) {
+    fail(`Missing bio for previous party member: ${member.name}`);
   }
 }
 

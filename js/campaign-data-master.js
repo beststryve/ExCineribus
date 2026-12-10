@@ -1639,100 +1639,100 @@
     let PARTY_MEMBERS = {
       current: [
         {
-          id: 'party-zoidberg',
-          name: 'Dr. Zoidberg',
-          charClass: 'Sawbones',
+          id: "party-zoidberg",
+          name: "Dr. Zoidberg",
+          charClass: "Sawbones",
           level: 4,
-          icon: 'saw',
-          status: 'Active',
-          profileImage: './assets/zoidberg_portrait.jpg',
-          bio: 'One of the most respected paths in Human society is to serve the Great Oak - a giant tree in the capital city of White Oak which is believed to be the source of all benevolence. Followers of the Oak typically provide medicine to their community through groups of Sawbones who do their best to ward off the pestilence and death that can manifest in larger Human cities. Contrary to popular belief, however, there is nothing miraculous about their healing methods, as anyone who as come to them with a gangrenous leg knows all too well. The mystique of the profession can get lost amongst the screams when the Sawbones hacks off a limb.',
-          notes: 'Joined the party following Scenario 62: Alchemy Lab.'
+          icon: "saw",
+          status: "Active",
+          profileImage: "./assets/zoidberg_portrait.jpg",
+          bio: "A Sawbones in the tradition of the Great Oak's battlefield surgeons, Dr. Zoidberg joined the company in the wake of the Gloomhaven University explosion (Scenario 62: Alchemy Lab) and Scribbles' retirement. Serving as the party's senior veteran, he has patched the company through the Corpsewood bandit raid (Scenario 66), the frozen cathedral of the Palace of Ice (Scenario 58), the collapse of the Ruinous Rift (Scenario 9), and The Vigil's ambush in the Secluded Valley (Scenario 42)—proving that whatever mystique surrounds a Sawbones' methods, they keep the company standing.",
+          notes: "Joined the party following Scenario 62: Alchemy Lab."
         },
         {
-          id: 'party-wyrm',
-          name: 'Wyrm',
-          charClass: 'Plagueherald',
+          id: "party-wyrm",
+          name: "Wyrm",
+          charClass: "Plagueherald",
           level: 3,
-          icon: 'plagueherald',
-          status: 'Active',
-          profileImage: './assets/wyrm_portrait.jpg',
-          bio: 'A Harrower is not one single life form, but rather a swarm of thousands of insects gathered to form a hive-mind intelligence. Their existence, in fact, predates all other sentient life, going back to the volatile early ages of the world. They have always maintained their distance from the operations of humans and other ancestries, concerning themselves with their own disparate machinations. When Harrowes do interact with others, they shape their swarms into a vaguely Human form, so as to minimize the other party’s discomfort.\n\nHarrowers may also prove disconcerting to others because of the reputation of the followers of Xorn - Harrowers who embrace a world filled with corruption and illness. Either misguided or ignorant of physiology different from their own, these Plagueheralds believe that the spread of disease throughout a society will strengthen it and propel it towards great things. One should be wary of allying with a Plagueherald. Their ability to spread decay and death across both sides of the battlefield is a terrifying thing to behold.',
-          notes: 'Onyx reborn as Wyrm the Plagueherald following Scenario 58: Palace of Ice.'
+          icon: "plagueherald",
+          status: "Active",
+          profileImage: "./assets/wyrm_portrait.jpg",
+          bio: "A Harrower hive-mind of thousands of insects shaped into a vaguely Human silhouette, Wyrm was born in the crystalline cathedral of the Palace of Ice (Scenario 58). When Onyx struck the altar with the Scepter of Xorn and fell to the condensed green vortex, a swarm burst from the corpse proclaiming: \"The Herald of Xorn has emerged! The plague will walk the earth once more!\" Marching with the company since, Wyrm has brought Xorn's decay to the demons of the Ruinous Rift (Scenario 9) and The Vigil's ambush in the Secluded Valley (Scenario 42).",
+          notes: "Onyx reborn as Wyrm the Plagueherald following Scenario 58: Palace of Ice."
         },
         {
-          id: 'party-mama-little',
-          name: 'Mama & Little',
-          charClass: 'Wildfury',
+          id: "party-mama-little",
+          name: "Mama & Little",
+          charClass: "Wildfury",
           level: 3,
-          icon: 'wildfury',
-          status: 'Active',
-          profileImage: './assets/mama_little_portrait.jpg',
-          bio: 'Vermlings share a strong kinship with the natural world through their cultural practices. Many Vermling clans use very little technology, preferring their existence to remain close to nature. Because of this, some have attuned themselves to the feelings of the wilds around them and choose to act as its avatar. Nature’s wrath rains down upon their enemies with invocations of fangs and claws.',
-          notes: 'Joined the party following Scenario 66: A Friend in Need and Lumi Lovri\'s retirement.'
+          icon: "wildfury",
+          status: "Active",
+          profileImage: "./assets/mama_little_portrait.jpg",
+          bio: "A Vermling Wildfury attuned to the wrath of the wilds, Mama & Little joined the company following the Corpsewood rescue (Scenario 66: A Friend in Need) and Lumi Lovri's retirement—where a staff-wielding Vermling calmed Lumi's bear cub and took it into the wilds. Stepping onto the frontline alongside Dr. Zoidberg, they have fought through the frozen Palace of Ice (Scenario 58), held the line while Hail collapsed the Ruinous Rift (Scenario 9), and battled through The Vigil's ambush in the Secluded Valley (Scenario 42).",
+          notes: "Joined the party following Scenario 66: A Friend in Need and Lumi Lovri's retirement."
         },
         {
-          id: 'party-whisper',
-          name: 'Whisper',
-          charClass: 'Soultether',
+          id: "party-whisper",
+          name: "Whisper",
+          charClass: "Soultether",
           level: 3,
-          icon: 'soulthether',
-          status: 'Active',
-          profileImage: './assets/whisper_portrait.jpg',
-          bio: 'Aesthers were once Human, but a tragedy long ago caused them to lose their physical form, scattering it across the infinite planes. Those who willed their psyche back together returned to a world they no longer recognized, and so they left, traveling the planes in search of knowledge and hidden insights. Occasionally they return, driven by varied purposes and employing bewildering methods.\n\nThe planes are not as discrete as one would think. All living things are connected across all planes, and those with the proper knowledge can learn to see those connections. With enough power and skill, Soultethers can pull on those connections and bring fantastic creatures across the planar barriers into their world. Such efforts are taxing, but the result is an army of the most dangerous creatures across the infinite planes.',
-          notes: 'Joined the party following Catalyst the Tinkerer\'s retirement.'
+          icon: "soulthether",
+          status: "Active",
+          profileImage: "./assets/whisper_portrait.jpg",
+          bio: "A translucent Aesther Soultether pulled across the planar veil at The Crooked Bone when Catalyst's final enhancement gave Hail a tether to grab—carving a portal into the air to tug on the \"rope\" and draw a bewildered Whisper into the world. Stepping in as Catalyst retired (Section 86.5), Whisper quickly proved their command over planar connections, fighting beside Hail to seal the Ruinous Rift (Scenario 9) and facing down The Vigil's ambush in the Secluded Valley (Scenario 42).",
+          notes: "Joined the party following Catalyst the Tinkerer's retirement."
         }
       ],
       previous: [
         {
-          id: 'party-stryve',
-          name: 'Stryve',
-          charClass: 'Cragheart',
-          icon: 'skull',
-          status: 'KIA',
-          profileImage: '',
-          bio: '',
-          notes: 'Killed in action between Scenario 2 and Scenario 3. "Who could have guessed....ranged attacks" -Stryve.'
+          id: "party-stryve",
+          name: "Stryve",
+          charClass: "Cragheart",
+          icon: "skull",
+          status: "KIA",
+          profileImage: "./assets/stryve_portrait.jpg",
+          bio: "A founding Savvas Cragheart of the company, Stryve answered Jekserah's summons at The Sleeping Lion and helped carve the party's first path through the Black Barrow and the Barrow Lair. His run ended abruptly in action between Scenario 2 and Scenario 3—leaving behind one unforgettable epitaph: \"Who could have guessed....ranged attacks\" -Stryve.",
+          notes: "Killed in action between Scenario 2 and Scenario 3. \"Who could have guessed....ranged attacks\" -Stryve."
         },
         {
-          id: 'party-onyx',
-          name: 'Onyx',
-          charClass: 'Bruiser',
-          icon: 'bruiser',
-          status: 'Reborn as Wyrm',
-          profileImage: '',
-          bio: '',
-          notes: 'Joined after Stryve was KIA; completed Personal Quest (Scenario 58: Palace of Ice) and was reborn as Wyrm the Plagueherald.'
+          id: "party-onyx",
+          name: "Onyx",
+          charClass: "Bruiser",
+          icon: "bruiser",
+          status: "Reborn as Wyrm",
+          profileImage: "./assets/onyx_portrait.jpg",
+          bio: "An Inox Bruiser who stepped into the company's frontline after Stryve fell in action. Driven by a vision from the Scepter of Xorn, Onyx led the party high into the freezing Copperneck Mountains to the crystalline cathedral of the Palace of Ice (Scenario 58). When he struck the altar with the Scepter, the shattered tomb unleashed a swirling green vortex that disintegrated their foes—then condensed into a beam that pierced his chest, killing him on the ice as a swarm of insects burst forth and Onyx was reborn as Wyrm the Plagueherald.",
+          notes: "Joined after Stryve was KIA; completed Personal Quest (Scenario 58: Palace of Ice) and was reborn as Wyrm the Plagueherald."
         },
         {
-          id: 'party-scribbles',
-          name: 'Scribbles aka "Minotaur"',
-          charClass: 'Mindthief',
-          icon: 'brain',
-          status: 'Retired',
-          profileImage: '',
-          bio: '',
-          notes: 'Completed Personal Quest (unlocked Scenario 61: Dangerous Grove) and retired in Section 118.3.'
+          id: "party-scribbles",
+          name: "Scribbles aka \"Minotaur\"",
+          charClass: "Mindthief",
+          icon: "brain",
+          status: "Retired",
+          profileImage: "./assets/scribbles_portrait.jpg",
+          bio: "A founding Vermling Mindthief who helped Professor Haltrip at Gloomhaven University gather the final ingredients needed to stabilize his alchemical cure—braving enraged beasts in Dagger Forest to harvest passionivy fruit (Scenario 61: Dangerous Grove) and surviving the university lab's fallout (Scenario 62). With his personal quest fulfilled, Scribbles retired in Section 118.3 to pursue other interests before his time was up, leaving the company hoping his life remains fulfilling.",
+          notes: "Completed Personal Quest (unlocked Scenario 61: Dangerous Grove) and retired in Section 118.3."
         },
         {
-          id: 'party-lumi',
-          name: 'Lumi Lovri',
-          charClass: 'Spellweaver',
-          icon: 'spellweaver',
-          status: 'Retired',
-          profileImage: '',
-          bio: '',
-          notes: 'Completed Personal Quest (Section 122.5 · Adoptive Parent, unlocked Scenario 66: A Friend in Need) and retired.'
+          id: "party-lumi",
+          name: "Lumi Lovri",
+          charClass: "Spellweaver",
+          icon: "spellweaver",
+          status: "Retired",
+          profileImage: "./assets/lumi_portrait.jpg",
+          bio: "A founding Orchid Spellweaver whose personal quest (Section 122.5 · Adoptive Parent) turned a detour into the Corpsewood into a desperate rescue after bandits kidnapped her bear cub. Fighting alongside a Vermling wielding a gnarled wooden staff to clear the bandit cave (Scenario 66: A Friend in Need), Lumi realized the cub could never stay safe in a mercenary's life, entrusted it to the Vermling, and retired from the company back in Gloomhaven.",
+          notes: "Completed Personal Quest (Section 122.5 · Adoptive Parent, unlocked Scenario 66: A Friend in Need) and retired."
         },
         {
-          id: 'party-catalyst',
-          name: 'Catalyst',
-          charClass: 'Tinkerer',
-          icon: 'tinkerer',
-          status: 'Retired',
-          profileImage: '',
-          bio: '',
-          notes: 'Completed Personal Quest (Section 71.2 · Augmented Abilities) and retired in Section 86.5.'
+          id: "party-catalyst",
+          name: "Catalyst",
+          charClass: "Tinkerer",
+          icon: "tinkerer",
+          status: "Retired",
+          profileImage: "./assets/catalyst_portrait.jpg",
+          bio: "A founding Quatryl Tinkerer whose pursuit of Augmented Abilities (Section 71.2) brought the party to The Crooked Bone for a final enhancement. There, Catalyst noticed something weighing on Hail's mind—leading Hail to trace a voice tugging on the orb's enhancements, carve a portal into the air, and pull the Aesther Whisper into the world. With his objectives complete, Catalyst retired in Section 86.5 to finally put the inventions rattling around in his mind into practice.",
+          notes: "Completed Personal Quest (Section 71.2 · Augmented Abilities) and retired in Section 86.5."
         }
       ]
     };

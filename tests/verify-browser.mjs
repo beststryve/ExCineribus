@@ -188,6 +188,56 @@ async function runTests() {
         console.log('  [PASS] Combat controls (HP, Shield, Next Turn, Next Round, Undo) succeeded');
       }
 
+      // 4. Milestone 3: Guided Complete Scenario Workflow & Rules Engine (Master only)
+      if (entry.isMaster) {
+        const beforeCompleteCount = Number(await page.locator('#stat-scenarios').textContent());
+        await page.locator('button[data-tab="locations"]').click();
+        await page.waitForTimeout(250);
+        const firstCompleteBtn = page.locator('#unlocks-container button[data-action="toggle-complete"]').first();
+        if ((await firstCompleteBtn.count()) === 0) {
+          throw new Error('Master Scenario Guide missing Complete button on unlocked scenario');
+        }
+        await firstCompleteBtn.click();
+        await page.waitForTimeout(250);
+        if (!(await page.locator('#complete-scenario-modal').isVisible())) {
+          throw new Error('Guided Complete Scenario modal did not open from Scenario Guide');
+        }
+        // Adjust reputation (+1 The Military)
+        await page.locator('#complete-scenario-modal button[data-cs-action="rep-delta"][data-faction="The Military"][data-delta="1"]').click();
+        // Add a follow-up scenario unlock
+        await page.locator('#complete-scenario-modal button[data-cs-action="add-unlock"]').click();
+        await page.locator('#complete-scenario-modal input[data-cs-unlock-idx][data-cs-field="scenarioNumber"]').last().fill('99');
+        await page.locator('#complete-scenario-modal input[data-cs-unlock-idx][data-cs-field="title"]').last().fill('CI Test Follow-up');
+        // Add an achievement
+        await page.locator('#complete-scenario-modal button[data-cs-action="add-achievement"]').click();
+        await page.locator('#complete-scenario-modal input[data-cs-ach-idx][data-cs-field="label"]').last().fill('CI Test Achievement');
+        // Block one conflicting unlocked path if available
+        const blockChips = page.locator('#complete-scenario-modal button[data-cs-action="toggle-block"]');
+        if ((await blockChips.count()) > 0) {
+          await blockChips.first().click();
+        }
+        // Submit completion
+        await page.locator('#complete-scenario-modal button[data-cs-action="submit"]').click();
+        await page.waitForTimeout(300);
+        if ((await page.locator('#cs-story-prompt-text').count()) > 0) {
+          throw new Error('Unexpected manual Story So Far prompt textarea still present');
+        }
+        await page.locator('#complete-scenario-modal button[data-cs-action="go-flowchart"]').click();
+        await page.waitForTimeout(300);
+        const afterCompleteCount = Number(await page.locator('#stat-scenarios').textContent());
+        if (afterCompleteCount !== beforeCompleteCount + 1) {
+          throw new Error(`Expected COMPLETE stat to increment from ${beforeCompleteCount} to ${beforeCompleteCount + 1}, got ${afterCompleteCount}`);
+        }
+        // Verify Story So Far remains strictly curated (no uncurated dynamic chapters injected)
+        await page.locator('button[data-tab="story"]').click();
+        await page.waitForTimeout(250);
+        const dynChapterCount = await page.locator('#story-chapters-container article[id^="dyn-"]').count();
+        if (dynChapterCount !== 0) {
+          throw new Error(`Expected Story So Far to remain strictly curated (0 dynamic chapters), found ${dynChapterCount}`);
+        }
+        console.log('  [PASS] Milestone 3 Guided Complete Scenario modal & rules engine verified (Story So Far left curated)');
+      }
+
       if (pageErrors.length > 0) {
         throw new Error(`${entry.file} runtime pageerror(s): ${pageErrors.join(' | ')}`);
       }

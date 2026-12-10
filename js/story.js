@@ -665,7 +665,7 @@
       coverImg.setAttribute('src', STORY_COVER_IMAGE);
     }
 
-    const allChapters = STORY_CHAPTERS.concat(buildDynamicEpilogueChapters());
+    const allChapters = STORY_CHAPTERS.slice();
     const searchQ = (typeof state !== 'undefined' && state.search) ? state.search.trim().toLowerCase() : '';
     const filtered = searchQ
       ? allChapters.filter((ch) =>

@@ -250,10 +250,19 @@
 
           <div class="flex items-center gap-1.5 ml-auto sm:ml-0 relative">
             <button
+              id="complete-scenario-open-btn"
+              type="button"
+              class="px-2.5 py-1.5 text-xs font-medium rounded-lg border border-emerald-600/50 bg-emerald-950/50 text-emerald-200 hover:bg-emerald-900/55 transition-colors inline-flex items-center gap-1.5"
+              title="Complete a scenario with guided conclusions, rewards, reputation, unlocks & blocked paths"
+            >
+              <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i>
+              <span>Complete Scenario</span>
+            </button>
+            <button
               id="add-entry-btn"
               type="button"
               class="px-2.5 py-1.5 text-xs font-medium rounded-lg border border-amber-600/40 bg-amber-600/15 text-amber-200 hover:bg-amber-600/25 transition-colors inline-flex items-center gap-1.5"
-              title="Add a new Scenario or Character Event"
+              title="Log a Character/Table Event or unlock a new Scenario"
             >
               <i data-lucide="plus" class="w-3.5 h-3.5"></i>
               <span>Add Entry</span>
@@ -959,70 +968,58 @@
     <div id="add-entry-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
       <div class="w-full max-w-2xl bg-stone-950 border border-[#3f2027] rounded-xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
         <div class="px-5 py-3.5 border-b border-[#3f2027] flex items-center justify-between">
-          <h3 class="text-sm font-semibold text-amber-200">Add New Campaign Entry</h3>
+          <div>
+            <h3 class="text-sm font-semibold text-amber-200">Add Event or Unlock Scenario</h3>
+            <p class="text-[11px] text-stone-400">Log Character/Table events or unlock a new scenario (use <strong>Complete Scenario</strong> to finish unlocked scenarios)</p>
+          </div>
           <button type="button" id="add-entry-close" class="p-1 text-stone-400 hover:text-stone-200">
             <i data-lucide="x" class="w-4 h-4"></i>
           </button>
         </div>
         <div class="p-5 overflow-y-auto space-y-3 text-xs">
           <div class="flex items-center gap-2 bg-[#211216] p-1 rounded-lg border border-[#3f2027] w-fit">
-            <button type="button" id="add-type-scenario" class="px-3 py-1 rounded font-medium bg-red-900/45 text-amber-200 border border-amber-500/50">Scenario</button>
-            <button type="button" id="add-type-character" class="px-3 py-1 rounded font-medium text-stone-400 hover:text-stone-200 border border-transparent">Character Event</button>
+            <button type="button" id="add-type-character" class="px-3 py-1 rounded font-medium bg-red-900/45 text-amber-200 border border-amber-500/50">Character / Table Event</button>
+            <button type="button" id="add-type-scenario" class="px-3 py-1 rounded font-medium text-stone-400 hover:text-stone-200 border border-transparent">Unlock Scenario</button>
           </div>
-          <div id="add-scenario-fields" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div id="add-scenario-fields" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label class="block text-stone-400 mb-1">Scenario #</label>
               <input id="add-sc-number" type="number" placeholder="e.g. 12 or 43" class="w-full px-3 py-1.5 rounded-lg bg-[#211216] border border-[#3f2027] text-stone-100 focus:outline-none focus:border-amber-500/60" />
               <div id="add-sc-db-hint" class="hidden text-[10px] text-emerald-300 mt-1"></div>
             </div>
             <div>
-              <label class="block text-stone-400 mb-1">Status</label>
-              <select id="add-sc-status" class="w-full px-3 py-1.5 rounded-lg bg-[#211216] border border-[#3f2027] text-stone-100 focus:outline-none focus:border-amber-500/60">
-                <option value="complete">Complete</option>
-                <option value="unlocked">Unlocked (Not Yet Completed)</option>
-              </select>
+              <label class="block text-stone-400 mb-1">Map Coordinate (e.g. L1)</label>
+              <input id="add-sc-map" type="text" placeholder="e.g. L1" class="w-full px-3 py-1.5 rounded-lg bg-[#211216] border border-[#3f2027] text-stone-100 focus:outline-none focus:border-amber-500/60" />
             </div>
             <div class="sm:col-span-2">
               <label class="block text-stone-400 mb-1">Title</label>
               <input id="add-sc-title" type="text" placeholder="Scenario title" class="w-full px-3 py-1.5 rounded-lg bg-[#211216] border border-[#3f2027] text-stone-100 focus:outline-none focus:border-amber-500/60" />
             </div>
             <div>
-              <label class="block text-stone-400 mb-1">Map Coordinate (e.g. L1)</label>
-              <input id="add-sc-map" type="text" placeholder="e.g. L1" class="w-full px-3 py-1.5 rounded-lg bg-[#211216] border border-[#3f2027] text-stone-100 focus:outline-none focus:border-amber-500/60" />
+              <label class="block text-stone-400 mb-1">Unlocked By</label>
+              <input id="add-sc-unlocked" type="text" placeholder="e.g. City Event #14 or Personal Quest" class="w-full px-3 py-1.5 rounded-lg bg-[#211216] border border-[#3f2027] text-stone-100 focus:outline-none focus:border-amber-500/60" />
             </div>
             <div>
               <label class="block text-stone-400 mb-1">Complexity</label>
               <input id="add-sc-complexity" type="text" placeholder="e.g. 2/3" class="w-full px-3 py-1.5 rounded-lg bg-[#211216] border border-[#3f2027] text-stone-100 focus:outline-none focus:border-amber-500/60" />
             </div>
-            <div>
-              <label class="block text-stone-400 mb-1">Unlocked By</label>
-              <input id="add-sc-unlocked" type="text" placeholder="e.g. Scenario 42" class="w-full px-3 py-1.5 rounded-lg bg-[#211216] border border-[#3f2027] text-stone-100 focus:outline-none focus:border-amber-500/60" />
-            </div>
-            <div>
-              <label class="block text-stone-400 mb-1">Designer</label>
+            <div class="sm:col-span-2">
+              <label class="block text-stone-400 mb-1">Designer (optional)</label>
               <input id="add-sc-designer" type="text" placeholder="e.g. Isaac Childres" class="w-full px-3 py-1.5 rounded-lg bg-[#211216] border border-[#3f2027] text-stone-100 focus:outline-none focus:border-amber-500/60" />
             </div>
             <div class="sm:col-span-2">
-              <label class="block text-stone-400 mb-1">Goals</label>
+              <label class="block text-stone-400 mb-1">Goals (optional)</label>
               <input id="add-sc-goals" type="text" placeholder="e.g. Kill all enemies" class="w-full px-3 py-1.5 rounded-lg bg-[#211216] border border-[#3f2027] text-stone-100 focus:outline-none focus:border-amber-500/60" />
             </div>
             <div class="sm:col-span-2">
               <label class="block text-stone-400 mb-1">Introduction (one paragraph per line)</label>
               <textarea id="add-sc-summary" rows="3" class="w-full px-3 py-2 rounded-lg bg-[#211216] border border-[#3f2027] text-stone-100 focus:outline-none focus:border-amber-500/60"></textarea>
             </div>
-            <div class="sm:col-span-2">
-              <label class="block text-stone-400 mb-1">Conclusion Events (one per line)</label>
-              <textarea id="add-sc-conclusion" rows="2" class="w-full px-3 py-2 rounded-lg bg-[#211216] border border-[#3f2027] text-stone-100 focus:outline-none focus:border-amber-500/60"></textarea>
-            </div>
-            <div class="sm:col-span-2">
-              <label class="block text-stone-400 mb-1">Rewards (one per line)</label>
-              <textarea id="add-sc-rewards" rows="2" class="w-full px-3 py-2 rounded-lg bg-[#211216] border border-[#3f2027] text-stone-100 focus:outline-none focus:border-amber-500/60"></textarea>
-            </div>
           </div>
-          <div id="add-character-fields" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div id="add-character-fields" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div class="sm:col-span-2">
               <label class="block text-stone-400 mb-1">Event Title</label>
-              <input id="add-ch-title" type="text" placeholder="e.g. Dr. Zoidberg Retires" class="w-full px-3 py-1.5 rounded-lg bg-[#211216] border border-[#3f2027] text-stone-100 focus:outline-none focus:border-amber-500/60" />
+              <input id="add-ch-title" type="text" placeholder="e.g. Dr. Zoidberg Retires or City Event #14" class="w-full px-3 py-1.5 rounded-lg bg-[#211216] border border-[#3f2027] text-stone-100 focus:outline-none focus:border-amber-500/60" />
             </div>
             <div>
               <label class="block text-stone-400 mb-1">Class / Event Icon</label>
@@ -1035,12 +1032,17 @@
                 <option value="brain">Mindthief</option>
                 <option value="spellweaver">Spellweaver</option>
                 <option value="tinkerer">Tinkerer</option>
+                <option value="sprout">Table / Event Milestone</option>
                 <option value="skull">KIA / Skull</option>
               </select>
             </div>
             <div>
-              <label class="block text-stone-400 mb-1">Section / Reference (optional)</label>
-              <input id="add-ch-source" type="text" placeholder="e.g. Section 42.1" class="w-full px-3 py-1.5 rounded-lg bg-[#211216] border border-[#3f2027] text-stone-100 focus:outline-none focus:border-amber-500/60" />
+              <label class="block text-stone-400 mb-1">Section / Event # (optional)</label>
+              <input id="add-ch-source" type="text" placeholder="e.g. City Event #14 or Section 42.1" class="w-full px-3 py-1.5 rounded-lg bg-[#211216] border border-[#3f2027] text-stone-100 focus:outline-none focus:border-amber-500/60" />
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-stone-400 mb-1">Unlocks Scenario # (optional — adds unlocked scenario automatically)</label>
+              <input id="add-ch-unlocks-sc" type="number" min="0" max="200" placeholder="Leave blank if this event does not unlock a scenario" class="w-full px-3 py-1.5 rounded-lg bg-[#211216] border border-[#3f2027] text-stone-100 focus:outline-none focus:border-amber-500/60" />
             </div>
             <div class="sm:col-span-2">
               <label class="block text-stone-400 mb-1">Notes / Summary (one line per bullet)</label>
@@ -1163,6 +1165,8 @@
         </div>
       </div>
     </div>
+    <!-- Guided Complete Scenario Modal (Milestone 3) -->
+    <div id="complete-scenario-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4"></div>
     <div id="sw-update-banner" class="hidden fixed bottom-4 left-4 z-50 px-3.5 py-2 rounded-xl bg-stone-900/95 border border-amber-500/60 shadow-2xl flex items-center gap-3 text-xs text-amber-100">
       <span>New version available</span>
       <button id="sw-reload-btn" type="button" class="px-2.5 py-1 rounded-lg bg-amber-500 text-stone-950 font-semibold">Reload</button>
@@ -1176,6 +1180,7 @@
   <script src="./js/combat-master.js"></script>
   <script src="./js/story.js"></script>
   <script src="./js/flowchart.js"></script>
+  <script src="./js/complete-scenario.js"></script>
   <script src="./js/views-and-events-master.js"></script>
   <script src="./js/sw-register.js"></script>
 </body>

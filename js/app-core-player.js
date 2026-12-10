@@ -75,13 +75,15 @@ const STORAGE_KEY = 'gh2e_player_ui_v1';
     }
 
     function isScenarioComplete(sc) {
+      if (!sc) return false;
+      if (sc.status === 'blocked' || sc.blocked === true) return false;
       return sc.status !== 'unlocked' || state.completedNumbers.has(sc.number);
     }
 
     function getCompletedScenarios() {
-      const base = CAMPAIGN_SCENARIOS.filter(sc => sc.status !== 'unlocked');
+      const base = CAMPAIGN_SCENARIOS.filter(sc => sc.status !== 'unlocked' && sc.status !== 'blocked' && sc.blocked !== true);
       const interactive = CAMPAIGN_SCENARIOS
-        .filter(sc => sc.status === 'unlocked' && state.completedNumbers.has(sc.number))
+        .filter(sc => sc.status === 'unlocked' && sc.blocked !== true && state.completedNumbers.has(sc.number))
         .sort((a, b) => state.completedOrder.indexOf(a.number) - state.completedOrder.indexOf(b.number));
       return base.concat(interactive);
     }

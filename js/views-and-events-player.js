@@ -333,7 +333,7 @@ function renderWorldMap() {
               forceLinked: Boolean(r.forceLinked),
               isLogged: loggedNumbers.has(r.scenarioNumber)
             });
-          } else if (completed && (r.type === 'Global Achievement' || r.type === 'City Event' || r.type === 'Road Event' || r.type === 'Item' || r.type === 'Personal Quest' || r.type === 'Class Unlock')) {
+          } else if (completed && (r.type === 'Global Achievement' || r.type === 'Party Achievement' || r.type === 'City Event' || r.type === 'Road Event' || r.type === 'Item' || r.type === 'Personal Quest' || r.type === 'Class Unlock')) {
             otherUnlocks.push({
               type: r.type,
               label: r.label,
@@ -381,24 +381,26 @@ function renderWorldMap() {
 
       const renderScenarioCard = (u) => {
         const sc = CAMPAIGN_SCENARIOS.find(s => s.number === u.number);
+        const isBlocked = Boolean(!u.isLogged && sc && (sc.status === 'blocked' || sc.blocked === true));
         const hasIntro = Boolean(sc && Array.isArray(sc.summary) && sc.summary.length > 0);
         const hasConclusion = Boolean(u.isLogged && sc && sc.conclusion && Array.isArray(sc.conclusion.events) && sc.conclusion.events.length > 0);
         const isExpanded = hasIntro && state.unlockExpandedIds.has(u.number);
-        const hasActions = Boolean((sc && sc.status === 'unlocked') || hasIntro);
+        const hasActions = Boolean((sc && sc.status === 'unlocked' && !isBlocked) || hasIntro);
 
         return `
-          <div class="card-surface border rounded-xl overflow-hidden transition-colors flex flex-col justify-between ${isExpanded ? 'sm:col-span-2 lg:col-span-3' : ''}">
+          <div class="card-surface border rounded-xl overflow-hidden transition-colors flex flex-col justify-between ${isBlocked ? 'opacity-75 border-red-900/50' : ''} ${isExpanded ? 'sm:col-span-2 lg:col-span-3' : ''}">
             <div class="p-4 space-y-2">
               <div class="flex items-center justify-between gap-2">
-                <span class="text-xs uppercase tracking-wider ${u.isLogged ? 'text-emerald-400' : 'text-amber-400'} font-semibold">Scenario ${escapeHtml(u.number)}</span>
-                <span class="${u.isLogged ? 'badge-emerald' : 'badge-amber'} text-[11px] font-medium px-2 py-0.5 rounded border shrink-0">
-                  ${u.isLogged ? 'Complete' : 'Unlocked'}
+                <span class="text-xs uppercase tracking-wider ${u.isLogged ? 'text-emerald-400' : (isBlocked ? 'text-red-400' : 'text-amber-400')} font-semibold">Scenario ${escapeHtml(u.number)}</span>
+                <span class="${u.isLogged ? 'badge-emerald' : (isBlocked ? 'badge-crimson' : 'badge-amber')} text-[11px] font-medium px-2 py-0.5 rounded border shrink-0">
+                  ${u.isLogged ? 'Complete' : (isBlocked ? 'Blocked' : 'Unlocked')}
                 </span>
               </div>
               <div>
                 <div class="text-base font-bold text-stone-100 leading-snug">${escapeHtml(u.title)}</div>
                 <div class="text-xs text-stone-400 mt-1 leading-relaxed">From ${escapeHtml(u.unlockedIn)}</div>
-                ${u.forceLinked && !u.isLogged ? '<div class="text-[11px] font-medium text-red-300 mt-1.5">Force Linked — must be next scenario challenged</div>' : ''}
+                ${isBlocked && Array.isArray(sc.blockedBy) && sc.blockedBy.length ? `<div class="text-[11px] font-medium text-red-300 mt-1.5">${escapeHtml(sc.blockedBy.join(' • '))}</div>` : ''}
+                ${u.forceLinked && !u.isLogged && !isBlocked ? '<div class="text-[11px] font-medium text-red-300 mt-1.5">Force Linked — must be next scenario challenged</div>' : ''}
               </div>
               ${hasActions ? `
                 <div class="pt-2.5 border-t border-[#3f2027]/70 flex items-center justify-between gap-2">

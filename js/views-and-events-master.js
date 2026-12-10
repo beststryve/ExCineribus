@@ -364,7 +364,7 @@ function renderWorldMap() {
               forceLinked: Boolean(r.forceLinked),
               isLogged: loggedNumbers.has(r.scenarioNumber)
             });
-          } else if (completed && (r.type === 'Global Achievement' || r.type === 'City Event' || r.type === 'Road Event' || r.type === 'Item' || r.type === 'Personal Quest' || r.type === 'Class Unlock')) {
+          } else if (completed && (r.type === 'Global Achievement' || r.type === 'Party Achievement' || r.type === 'City Event' || r.type === 'Road Event' || r.type === 'Item' || r.type === 'Personal Quest' || r.type === 'Class Unlock')) {
             otherUnlocks.push({
               type: r.type,
               label: r.label,
@@ -412,29 +412,31 @@ function renderWorldMap() {
 
       const renderScenarioCard = (u) => {
         const sc = CAMPAIGN_SCENARIOS.find(s => s.number === u.number);
+        const isBlocked = Boolean(!u.isLogged && sc && (sc.status === 'blocked' || sc.blocked === true));
         const hasIntro = Boolean(sc && Array.isArray(sc.summary) && sc.summary.length > 0);
         const hasConclusion = Boolean(u.isLogged && sc && sc.conclusion && Array.isArray(sc.conclusion.events) && sc.conclusion.events.length > 0);
         const isExpanded = hasIntro && state.unlockExpandedIds.has(u.number);
-        const hasActions = Boolean(!u.isLogged || (sc && sc.status === 'unlocked') || hasIntro);
+        const hasActions = Boolean((!u.isLogged && !isBlocked) || (sc && sc.status === 'unlocked') || hasIntro);
 
         return `
-          <div class="card-surface border rounded-xl overflow-hidden transition-colors flex flex-col justify-between ${isExpanded ? 'sm:col-span-2 lg:col-span-3' : ''}">
+          <div class="card-surface border rounded-xl overflow-hidden transition-colors flex flex-col justify-between ${isBlocked ? 'opacity-75 border-red-900/50' : ''} ${isExpanded ? 'sm:col-span-2 lg:col-span-3' : ''}">
             <div class="p-4 space-y-2">
               <div class="flex items-center justify-between gap-2">
-                <span class="text-xs uppercase tracking-wider ${u.isLogged ? 'text-emerald-400' : 'text-amber-400'} font-semibold">Scenario ${escapeHtml(u.number)}</span>
-                <span class="${u.isLogged ? 'badge-emerald' : 'badge-amber'} text-[11px] font-medium px-2 py-0.5 rounded border shrink-0">
-                  ${u.isLogged ? 'Complete' : 'Unlocked'}
+                <span class="text-xs uppercase tracking-wider ${u.isLogged ? 'text-emerald-400' : (isBlocked ? 'text-red-400' : 'text-amber-400')} font-semibold">Scenario ${escapeHtml(u.number)}</span>
+                <span class="${u.isLogged ? 'badge-emerald' : (isBlocked ? 'badge-crimson' : 'badge-amber')} text-[11px] font-medium px-2 py-0.5 rounded border shrink-0">
+                  ${u.isLogged ? 'Complete' : (isBlocked ? 'Blocked' : 'Unlocked')}
                 </span>
               </div>
               <div>
                 <div class="text-base font-bold text-stone-100 leading-snug">${escapeHtml(u.title)}</div>
                 <div class="text-xs text-stone-400 mt-1 leading-relaxed">From ${escapeHtml(u.unlockedIn)}</div>
-                ${u.forceLinked && !u.isLogged ? '<div class="text-[11px] font-medium text-red-300 mt-1.5">Force Linked — must be next scenario challenged</div>' : ''}
+                ${isBlocked && Array.isArray(sc.blockedBy) && sc.blockedBy.length ? `<div class="text-[11px] font-medium text-red-300 mt-1.5">${escapeHtml(sc.blockedBy.join(' • '))}</div>` : ''}
+                ${u.forceLinked && !u.isLogged && !isBlocked ? '<div class="text-[11px] font-medium text-red-300 mt-1.5">Force Linked — must be next scenario challenged</div>' : ''}
               </div>
               ${hasActions ? `
                 <div class="pt-2.5 border-t border-[#3f2027]/70 flex flex-wrap items-center justify-between gap-2">
                   <div class="flex flex-wrap items-center gap-1.5">
-                    ${sc && sc.status === 'unlocked' ? `
+                    ${sc && sc.status === 'unlocked' && !isBlocked ? `
                       <button
                         type="button"
                         data-action="toggle-complete"
@@ -442,13 +444,13 @@ function renderWorldMap() {
                         class="px-2 py-1 rounded-md border text-[11px] font-medium inline-flex items-center gap-1 transition-colors ${u.isLogged
                           ? 'border-stone-700 bg-[#211216] text-stone-400 hover:text-stone-200'
                           : 'border-emerald-700/60 bg-emerald-950/40 text-emerald-300 hover:bg-emerald-900/50'}"
-                        title="${u.isLogged ? 'Revert to Unlocked' : 'Mark scenario complete and add to timeline'}"
+                        title="${u.isLogged ? 'Revert to Unlocked' : 'Open guided Complete Scenario workflow'}"
                       >
                         <i data-lucide="${u.isLogged ? 'rotate-ccw' : 'check'}" class="w-3 h-3"></i>
                         <span>${u.isLogged ? 'Undo' : 'Complete'}</span>
                       </button>
                     ` : ''}
-                    ${!u.isLogged ? `
+                    ${!u.isLogged && !isBlocked ? `
                       <button
                         type="button"
                         data-action="open-in-combat"
@@ -853,14 +855,20 @@ function renderWorldMap() {
         if (state.completedNumbers.has(num)) {
           state.completedNumbers.delete(num);
           state.completedOrder = state.completedOrder.filter(n => n !== num);
+          const sc = CAMPAIGN_SCENARIOS.find(x => x && x.entryType !== 'character' && Number(x.number) === num);
+          if (sc) sc.status = 'unlocked';
+          saveUiState();
+          render();
+        } else if (typeof window.openCompleteScenarioModal === 'function') {
+          window.openCompleteScenarioModal(num);
         } else {
           state.completedNumbers.add(num);
           if (!state.completedOrder.includes(num)) {
             state.completedOrder.push(num);
           }
+          saveUiState();
+          render();
         }
-        saveUiState();
-        render();
       } else if (action === 'open-in-combat') {
         combatState.scenarioNumber = num;
         saveCombatState();
@@ -1244,6 +1252,10 @@ function renderWorldMap() {
           }
           if (isScenarioComplete(sc)) {
             showToast(`Scenario #${scNum}: ${sc.title} is already Complete`);
+            return;
+          }
+          if (typeof window.openCompleteScenarioModal === 'function') {
+            window.openCompleteScenarioModal(scNum);
             return;
           }
           state.completedNumbers.add(scNum);
@@ -2820,7 +2832,8 @@ function renderWorldMap() {
       const completedSet = new Set(getCompletedScenarios().map(sc => sc.number));
       const exportedScenarios = CAMPAIGN_SCENARIOS.map(sc => {
         if (sc.entryType === 'character') return Object.assign({}, sc);
-        return Object.assign({}, sc, { status: completedSet.has(sc.number) ? 'complete' : 'unlocked' });
+        const isBlk = sc.status === 'blocked' || sc.blocked === true;
+        return Object.assign({}, sc, { status: completedSet.has(sc.number) ? 'complete' : (isBlk ? 'blocked' : 'unlocked') });
       });
       const exportedParty = JSON.parse(JSON.stringify(PARTY_MEMBERS));
       Object.keys(state.partyCustom || {}).forEach(id => {
@@ -2992,7 +3005,7 @@ function renderWorldMap() {
     const addEntryBtn = document.getElementById('add-entry-btn');
     const addEntryModal = document.getElementById('add-entry-modal');
     if (addEntryBtn && addEntryModal) {
-      let addMode = 'scenario';
+      let addMode = 'character';
       const btnSc = document.getElementById('add-type-scenario');
       const btnCh = document.getElementById('add-type-character');
       const fieldsSc = document.getElementById('add-scenario-fields');
@@ -3010,14 +3023,12 @@ function renderWorldMap() {
       btnCh.addEventListener('click', () => setAddMode('character'));
       let addMatchedDbEntry = null;
       const addScHintEl = document.getElementById('add-sc-db-hint');
-      const clearAddScenarioForm = () => {
+      const clearAddForms = () => {
         addMatchedDbEntry = null;
-        ['add-sc-number', 'add-sc-title', 'add-sc-map', 'add-sc-complexity', 'add-sc-unlocked', 'add-sc-designer', 'add-sc-goals', 'add-sc-summary', 'add-sc-conclusion', 'add-sc-rewards'].forEach(id => {
+        ['add-sc-number', 'add-sc-title', 'add-sc-map', 'add-sc-complexity', 'add-sc-unlocked', 'add-sc-designer', 'add-sc-goals', 'add-sc-summary', 'add-ch-title', 'add-ch-source', 'add-ch-unlocks-sc', 'add-ch-summary'].forEach(id => {
           const el = document.getElementById(id);
           if (el) el.value = '';
         });
-        const stEl = document.getElementById('add-sc-status');
-        if (stEl) stEl.value = 'unlocked';
         if (addScHintEl) { addScHintEl.textContent = ''; addScHintEl.classList.add('hidden'); }
       };
 
@@ -3033,8 +3044,6 @@ function renderWorldMap() {
           document.getElementById('add-sc-designer').value = dbItem.designer || '';
           document.getElementById('add-sc-goals').value = dbItem.goals || '';
           document.getElementById('add-sc-summary').value = Array.isArray(dbItem.summary) ? dbItem.summary.join('\n') : '';
-          document.getElementById('add-sc-conclusion').value = (dbItem.conclusion && Array.isArray(dbItem.conclusion.events)) ? dbItem.conclusion.events.join('\n') : '';
-          document.getElementById('add-sc-rewards').value = Array.isArray(dbItem.rewards) ? dbItem.rewards.map(r => r.label || '').filter(Boolean).join('\n') : '';
           if (addScHintEl) {
             addScHintEl.textContent = `✓ Auto-populated from Scenario Database (#${key}: ${dbItem.title})`;
             addScHintEl.classList.remove('hidden');
@@ -3043,7 +3052,7 @@ function renderWorldMap() {
         }
         if (addMatchedDbEntry) {
           addMatchedDbEntry = null;
-          ['add-sc-title', 'add-sc-map', 'add-sc-complexity', 'add-sc-unlocked', 'add-sc-designer', 'add-sc-goals', 'add-sc-summary', 'add-sc-conclusion', 'add-sc-rewards'].forEach(id => {
+          ['add-sc-title', 'add-sc-map', 'add-sc-complexity', 'add-sc-unlocked', 'add-sc-designer', 'add-sc-goals', 'add-sc-summary'].forEach(id => {
             const el = document.getElementById(id);
             if (el) el.value = '';
           });
@@ -3068,8 +3077,8 @@ function renderWorldMap() {
       }
 
       addEntryBtn.addEventListener('click', () => {
-        clearAddScenarioForm();
-        setAddMode('scenario');
+        clearAddForms();
+        setAddMode('character');
         addEntryModal.classList.remove('hidden');
       });
       document.getElementById('add-entry-close').addEventListener('click', () => addEntryModal.classList.add('hidden'));
@@ -3084,21 +3093,23 @@ function renderWorldMap() {
             return;
           }
           const num = Number(numRaw);
-          const status = document.getElementById('add-sc-status').value;
-          const concLines = document.getElementById('add-sc-conclusion').value.split(/\r?\n/).map(x => x.trim()).filter(Boolean);
-          const rewLines = document.getElementById('add-sc-rewards').value.split(/\r?\n/).map(x => x.trim()).filter(Boolean);
+          if (CAMPAIGN_SCENARIOS.some(x => x && x.entryType !== 'character' && Number(x.number) === num)) {
+            showToast(`Scenario #${num} is already in the campaign.`, true);
+            return;
+          }
           const dbSrc = (addMatchedDbEntry && Number(addMatchedDbEntry.number) === num) ? addMatchedDbEntry : null;
-          const dbRewMap = new Map((dbSrc && Array.isArray(dbSrc.rewards) ? dbSrc.rewards : []).map(r => [String(r.label || '').trim(), r]));
-          const structuredRewards = rewLines.map(lbl => {
-            const matched = dbRewMap.get(lbl);
-            return matched ? JSON.parse(JSON.stringify(matched)) : { type: 'Note', label: lbl };
-          });
+          const pendingConclusion = (dbSrc && dbSrc.conclusion)
+            ? Object.assign({}, JSON.parse(JSON.stringify(dbSrc.conclusion)), { pending: true })
+            : null;
+          const pendingRewards = (dbSrc && Array.isArray(dbSrc.rewards))
+            ? JSON.parse(JSON.stringify(dbSrc.rewards))
+            : [];
           entry = {
-            id: dbSrc ? (dbSrc.id || `scenario-${num}`) : `custom-sc-${num}-${Date.now()}`,
+            id: dbSrc ? (dbSrc.id || `scenario-${num}`) : `scenario-${num}`,
             number: num,
             title,
             category: 'Scenario',
-            status,
+            status: 'unlocked',
             mapCoord: document.getElementById('add-sc-map').value.trim() || undefined,
             complexity: document.getElementById('add-sc-complexity').value.trim() || undefined,
             unlockedBy: document.getElementById('add-sc-unlocked').value.trim() || undefined,
@@ -3108,14 +3119,42 @@ function renderWorldMap() {
             summary: document.getElementById('add-sc-summary').value.split(/\r?\n/).map(x => x.trim()).filter(Boolean),
             locations: dbSrc && Array.isArray(dbSrc.locations) ? dbSrc.locations.slice() : [],
             figures: dbSrc && Array.isArray(dbSrc.figures) ? JSON.parse(JSON.stringify(dbSrc.figures)) : [],
-            conclusion: concLines.length ? { section: (dbSrc && dbSrc.conclusion && dbSrc.conclusion.section) ? dbSrc.conclusion.section : undefined, heading: 'Conclusion', events: concLines } : null,
-            rewards: structuredRewards
+            conclusion: pendingConclusion,
+            ...(pendingRewards.length ? { rewardsPending: true } : {}),
+            rewards: pendingRewards
           };
         } else {
           const title = document.getElementById('add-ch-title').value.trim();
           if (!title) {
-            showToast('Please enter a Character Event title.', true);
+            showToast('Please enter an Event title.', true);
             return;
+          }
+          const unlocksRaw = (document.getElementById('add-ch-unlocks-sc')?.value || '').trim();
+          const eventRewards = [];
+          if (unlocksRaw && /^\d+$/.test(unlocksRaw)) {
+            const uNum = Number(unlocksRaw);
+            const uDb = (typeof SCENARIO_DATABASE !== 'undefined' && SCENARIO_DATABASE[String(uNum)]) ? SCENARIO_DATABASE[String(uNum)] : null;
+            const uTitle = (uDb && uDb.title) || (typeof XHAVEN_GH2 !== 'undefined' && XHAVEN_GH2.scenarioNames && XHAVEN_GH2.scenarioNames[String(uNum)]) || `Scenario ${uNum}`;
+            eventRewards.push({ type: 'New Scenario', label: uTitle, scenarioNumber: uNum });
+            if (!CAMPAIGN_SCENARIOS.some(x => x && x.entryType !== 'character' && Number(x.number) === uNum)) {
+              const unlockedStub = {
+                id: `scenario-${uNum}`,
+                number: uNum,
+                status: 'unlocked',
+                title: uTitle,
+                category: 'Scenario',
+                mapCoord: (uDb && uDb.mapCoord) || undefined,
+                unlockedBy: title,
+                locations: (uDb && Array.isArray(uDb.locations)) ? uDb.locations.slice() : [],
+                figures: (uDb && Array.isArray(uDb.figures)) ? JSON.parse(JSON.stringify(uDb.figures)) : [],
+                summary: (uDb && Array.isArray(uDb.summary)) ? uDb.summary.slice() : [],
+                conclusion: (uDb && uDb.conclusion) ? Object.assign({}, JSON.parse(JSON.stringify(uDb.conclusion)), { pending: true }) : null,
+                ...(uDb && Array.isArray(uDb.rewards) && uDb.rewards.length ? { rewardsPending: true } : {}),
+                rewards: (uDb && Array.isArray(uDb.rewards)) ? JSON.parse(JSON.stringify(uDb.rewards)) : []
+              };
+              CAMPAIGN_SCENARIOS.push(unlockedStub);
+              state.addedEntries.push(unlockedStub);
+            }
           }
           entry = {
             id: `custom-char-${Date.now()}`,
@@ -3130,15 +3169,19 @@ function renderWorldMap() {
             locations: [],
             figures: [],
             conclusion: null,
-            rewards: []
+            rewards: eventRewards
           };
         }
         CAMPAIGN_SCENARIOS.push(entry);
         state.addedEntries.push(entry);
+        state.dirtyCampaign = true;
+        if (typeof buildCampaignPayload === 'function') {
+          state.savedCampaignSnapshot = buildCampaignPayload(false);
+        }
         saveUiState();
         render();
         addEntryModal.classList.add('hidden');
-        showToast(`Added: ${entry.title}`);
+        showToast(addMode === 'scenario' ? `Unlocked Scenario #${entry.number}: ${entry.title}` : `Logged Event: ${entry.title}`);
       });
     }
 

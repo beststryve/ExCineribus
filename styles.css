@@ -856,3 +856,31 @@
   border-top-color: #fcd34d;
   box-shadow: 0 0 0 1px rgba(252, 211, 77, 0.22), 0 22px 48px -18px rgba(159, 40, 52, 0.55);
 }
+
+/* Milestone 3: Guided Complete Scenario Modal */
+.cs-modal-shell {
+  box-shadow: 0 24px 64px -16px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(252, 211, 77, 0.14);
+}
+.cs-section {
+  padding-top: 0.75rem;
+  border-top: 1px solid rgba(63, 32, 39, 0.72);
+}
+.cs-step-btn {
+  width: 1.65rem;
+  height: 1.65rem;
+  border-radius: 0.45rem;
+  border: 1px solid rgba(63, 32, 39, 0.95);
+  background: #12090b;
+  color: #fde68a;
+  font-weight: 700;
+  font-size: 0.85rem;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+.cs-step-btn:hover {
+  background: rgba(127, 29, 29, 0.45);
+  border-color: rgba(252, 211, 77, 0.65);
+}

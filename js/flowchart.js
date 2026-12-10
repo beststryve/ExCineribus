@@ -557,7 +557,7 @@ function isScenarioBlocked(sc) {
 
           <div class="flex flex-wrap items-center gap-1.5">
             ${sc.mapCoord ? `<button type="button" data-fc-jump-map="${escapeHtml(sc.number)}" class="px-2.5 py-1 rounded-lg bg-[#211216] border border-[#4a262f] hover:border-amber-500/60 text-xs font-medium text-amber-200 inline-flex items-center gap-1 transition-colors"><i data-lucide="map-pin" class="w-3.5 h-3.5"></i>World Map</button>` : ''}
-            ${selNode.status !== 'complete' ? `<button type="button" data-fc-jump-combat="${escapeHtml(sc.number)}" class="px-2.5 py-1 rounded-lg bg-red-950/55 border border-red-700/55 hover:bg-red-900/55 text-xs font-medium text-red-200 inline-flex items-center gap-1 transition-colors"><i data-lucide="swords" class="w-3.5 h-3.5"></i>Open in Combat</button>` : ''}
+            ${(selNode.status !== 'complete' && Boolean(document.getElementById('tab-combat') && document.getElementById('view-combat'))) ? `<button type="button" data-fc-jump-combat="${escapeHtml(sc.number)}" class="px-2.5 py-1 rounded-lg bg-red-950/55 border border-red-700/55 hover:bg-red-900/55 text-xs font-medium text-red-200 inline-flex items-center gap-1 transition-colors"><i data-lucide="swords" class="w-3.5 h-3.5"></i>Open in Combat</button>` : ''}
           </div>
 
           ${parents.length ? `

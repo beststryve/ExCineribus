@@ -236,6 +236,37 @@ async function runTests() {
           throw new Error(`Expected Story So Far to remain strictly curated (0 dynamic chapters), found ${dynChapterCount}`);
         }
         console.log('  [PASS] Milestone 3 Guided Complete Scenario modal & rules engine verified (Story So Far left curated)');
+
+        // 5. Tightened Add Entry modal (Character / Table Event + Unlock Scenario)
+        await page.locator('#add-entry-btn').click();
+        await page.waitForTimeout(200);
+        if (!(await page.locator('#add-entry-modal').isVisible())) {
+          throw new Error('Add Entry modal did not open');
+        }
+        // Verify redundant Complete/Conclusion/Rewards fields are gone
+        if ((await page.locator('#add-sc-status, #add-sc-conclusion, #add-sc-rewards').count()) > 0) {
+          throw new Error('Redundant scenario completion fields still present in Add Entry modal');
+        }
+        // Test Character / Table Event (default tab) with optional Unlocks Scenario #
+        await page.locator('#add-ch-title').fill('CI Table Event Test');
+        await page.locator('#add-ch-source').fill('City Event #99');
+        await page.locator('#add-ch-unlocks-sc').fill('98');
+        await page.locator('#add-ch-summary').fill('Logged via E2E test');
+        await page.locator('#add-entry-save').click();
+        await page.waitForTimeout(250);
+        // Test Unlock Scenario tab with SCENARIO_DATABASE auto-fill (#12)
+        await page.locator('#add-entry-btn').click();
+        await page.waitForTimeout(150);
+        await page.locator('#add-type-scenario').click();
+        await page.locator('#add-sc-number').fill('12');
+        await page.waitForTimeout(150);
+        const prefilledTitle = await page.locator('#add-sc-title').inputValue();
+        if (!prefilledTitle || !prefilledTitle.toLowerCase().includes('inox')) {
+          throw new Error(`Expected SCENARIO_DATABASE auto-fill for #12, got "${prefilledTitle}"`);
+        }
+        await page.locator('#add-entry-save').click();
+        await page.waitForTimeout(250);
+        console.log('  [PASS] Tightened Add Entry modal (Character/Table Event + Unlock Scenario DB auto-fill) verified');
       }
 
       if (pageErrors.length > 0) {

@@ -695,7 +695,10 @@
             <button id="combat-undo-btn" type="button" class="px-2.5 py-2 rounded-lg border border-[#3f2027] bg-[#211216] text-xs text-stone-200 hover:text-white inline-flex items-center gap-1" title="Undo last Combat action">
               <span>↺ Undo</span>
             </button>
+            <button id="combat-redo-btn" type="button" class="px-2.5 py-2 rounded-lg border border-[#3f2027] bg-[#211216] text-xs text-stone-200 hover:text-white inline-flex items-center gap-1 opacity-45" disabled title="Nothing to redo">↷ Redo</button>
+            <button id="combat-log-btn" type="button" class="px-2.5 py-2 rounded-lg border border-[#3f2027] bg-[#211216] text-xs text-amber-200/90 hover:text-amber-100 hover:border-amber-500/50" title="Combat Action Log & Rollback">Log</button>
             <button id="combat-reset-btn" type="button" class="px-2.5 py-2 rounded-lg border border-[#3f2027] bg-[#211216] text-xs text-stone-400 hover:text-red-300">Reset</button>
+            <button id="combat-ux-help-btn" type="button" data-combat-action="toggle-ux-help" class="px-2 py-2 rounded-lg border border-[#3f2027] bg-[#211216] text-xs font-bold text-amber-300/90 hover:text-amber-200 hover:border-amber-500/50" title="Swipe HP & Keyboard Shortcuts (?)">?</button>
           </div>
           <div id="combat-amd-bar" class="flex flex-wrap items-center gap-2"></div>
         </div>
@@ -1178,6 +1181,8 @@
   <script src="./js/app-core-master.js"></script>
   <script src="./js/xhaven-data.js"></script>
   <script src="./js/combat-master.js"></script>
+  <script src="./js/combat-ux.js"></script>
+  <script src="./js/combat-decks-log.js"></script>
   <script src="./js/story.js"></script>
   <script src="./js/flowchart.js"></script>
   <script src="./js/complete-scenario.js"></script>

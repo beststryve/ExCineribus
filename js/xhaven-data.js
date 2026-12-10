@@ -86,6 +86,10 @@ const XHAVEN_GH2 = {"classes":{"Bruiser":{"health":[10,12,14,16,18,20,22,24,26],
       }
       if (typeof rawLine !== 'string') return '';
       let s = rawLine.trim();
+      if (s.startsWith('__BOSS_SPECIAL_HDR__:')) {
+        const hdrLbl = s.slice('__BOSS_SPECIAL_HDR__:'.length).trim();
+        return `<div class="combat-boss-special-hdr my-0.5">${escapeHtml(hdrLbl)}</div>`;
+      }
       if (!s || s === '[r]' || s === '[/r]' || s === '[c]' || s === '[/c]' || s === '[s]' || s === '[/s]' || s === '[subLineEnd]' || s === '[newLine]') return '';
       s = s.replace(/\[(?:newLine|subLineEnd|r|\/r|c|\/c|s|\/s)\]/g, '').trim();
       if (!s || s.startsWith('Å')) return '';
@@ -113,15 +117,30 @@ const XHAVEN_GH2 = {"classes":{"Bruiser":{"health":[10,12,14,16,18,20,22,24,26],
       }
       if (!s) return '';
       if (!skipStatApply) {
-        const repStat = (tok, label, baseVal) => {
+        const isDual = Boolean(baseStats && baseStats._dual);
+        const nSt = isDual ? (baseStats.normal || {}) : (baseStats || {});
+        const eSt = isDual ? (baseStats.elite || nSt) : nSt;
+        const hasN = isDual ? Boolean(baseStats.hasNormal) : true;
+        const hasE = isDual ? Boolean(baseStats.hasElite) : false;
+        const formatVal = (nVal, eVal) => {
+          if (hasN && hasE) {
+            return nVal === eVal ? String(nVal) : `@@DUAL:${nVal}|${eVal}@@`;
+          }
+          if (!hasN && hasE) return `@@ELITE:${eVal}@@`;
+          return String(nVal);
+        };
+        const repStat = (tok, prop) => {
           const rx = new RegExp(`%${tok}%\\s*([+-])\\s*(\\d+)`, 'gi');
           s = s.replace(rx, (_, op, num) => {
-            const v = (baseVal || 0) + (op === '+' ? Number(num) : -Number(num));
-            return `%${tok}% ${Math.max(0, v)}`;
+            const delta = op === '+' ? Number(num) : -Number(num);
+            const nv = Math.max(0, Number(nSt[prop] || 0) + delta);
+            const ev = Math.max(0, Number(eSt[prop] || 0) + delta);
+            return `%${tok}% ${formatVal(nv, ev)}`;
           });
         };
-        repStat('move', 'Move', baseStats ? baseStats.move : 0);
-        repStat('attack', 'Attack', baseStats ? baseStats.attack : 0);
+        repStat('move', 'move');
+        repStat('attack', 'attack');
+        repStat('range', 'range');
       }
 
       // Replace %token% with exact X-Haven PNG icons
@@ -131,7 +150,11 @@ const XHAVEN_GH2 = {"classes":{"Bruiser":{"health":[10,12,14,16,18,20,22,24,26],
       const parts = s.split(/(%[a-zA-Z0-9_-]+%)/g);
       const htmlParts = parts.map(p => {
         const m = p.match(/^%([a-zA-Z0-9_-]+)%$/);
-        if (!m) return escapeHtml(p);
+        if (!m) {
+          return escapeHtml(p)
+            .replace(/@@DUAL:(\d+)\|(\d+)@@/g, '$1<span class="text-stone-400 mx-0.5 text-[0.82em]">/</span><span class="text-amber-300 font-extrabold">$2</span>')
+            .replace(/@@ELITE:(\d+)@@/g, '<span class="text-amber-300 font-extrabold">$1</span>');
+        }
         const tok = m[1].toLowerCase();
         const fileMap = {
           attack: 'attack.png', move: 'move.png', range: 'range.png', shield: 'shield.png',

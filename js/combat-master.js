@@ -14,12 +14,16 @@ const COMBAT_STORAGE_KEY = 'gh2e_combat_state_v2';
     let xhavenDb = XHAVEN_GH2;
     let xhavenLoadStatus = 'ready';
     let combatUndoStack = [];
+    let combatRedoStack = [];
     let combatState = {
       round: 1,
       scenarioNumber: 43,
       playerCount: 4,
       level: 2,
+      difficulty: 0,
+      soloMode: false,
       openedRooms: [],
+      openedSections: [],
       elements: { fire: 0, ice: 0, air: 0, earth: 0, light: 0, dark: 0 },
       actors: [],
       monsterDeck: { draw: null, discard: [], lastDrawn: [], needsShuffle: false },
@@ -41,9 +45,14 @@ const COMBAT_STORAGE_KEY = 'gh2e_combat_state_v2';
       try { localStorage.setItem(COMBAT_STORAGE_KEY, JSON.stringify(combatState)); } catch (e) {}
     }
 
-    function pushCombatUndo() {
-      combatUndoStack.push(JSON.stringify(combatState));
-      if (combatUndoStack.length > 15) combatUndoStack.shift();
+    function pushCombatUndo(label) {
+      combatUndoStack.push({
+        state: JSON.stringify(combatState),
+        label: label || `R${combatState.round} · Combat update`,
+        ts: Date.now()
+      });
+      if (combatUndoStack.length > 25) combatUndoStack.shift();
+      combatRedoStack = [];
     }
 
     function shuffleArr(arr) {
@@ -179,7 +188,10 @@ const COMBAT_STORAGE_KEY = 'gh2e_combat_state_v2';
         shield: parseAttrNumber(entry.attributes, 'shield'),
         retaliate: parseAttrNumber(entry.attributes, 'retaliate'),
         attributes: Array.isArray(entry.attributes) ? entry.attributes.slice() : [],
-        immunities: (entry.immunities || []).map(x => cleanTokenText(x))
+        immunities: (entry.immunities || []).map(x => cleanTokenText(x)),
+        special1: Array.isArray(entry.special1) ? entry.special1.slice() : [],
+        special2: Array.isArray(entry.special2) ? entry.special2.slice() : [],
+        healthFormula: typeof entry.health === 'string' ? entry.health : ''
       };
       return { isBoss: true, flying: Boolean(mDef && mDef.flying), normal: bStats, elite: bStats };
     }
@@ -781,6 +793,7 @@ const COMBAT_STORAGE_KEY = 'gh2e_combat_state_v2';
         }
       }
       deck.lastDrawn = drawn;
+      if (window.CombatUX) window.CombatUX.markAmdFlipped(deckKey);
       saveCombatState();
       renderCombat();
     }
@@ -853,6 +866,7 @@ const COMBAT_STORAGE_KEY = 'gh2e_combat_state_v2';
       if (!listEl) return;
 
       if (roundBadge) roundBadge.textContent = `Round ${combatState.round}`;
+      if (window.CombatUX) window.CombatUX.syncUndoBadge(typeof combatUndoStack !== 'undefined' ? combatUndoStack.length : 0, typeof combatRedoStack !== 'undefined' ? combatRedoStack.length : 0);
       const uiScalePct = Math.max(75, Math.min(135, Number(combatState.uiScale || 100)));
       const scaleSlider = document.getElementById('combat-scale-slider');
       const scaleLabel = document.getElementById('combat-scale-label');
@@ -933,14 +947,27 @@ const COMBAT_STORAGE_KEY = 'gh2e_combat_state_v2';
       const lvlLegendEl = document.getElementById('combat-level-legend');
       if (lvlLegendEl) {
         const pSum = getPartyLevelSummary();
-        const sc = getGh2eScenarioScaling(combatState.level ?? pSum.recLevel);
-        const isRec = Number(combatState.level ?? pSum.recLevel) === pSum.recLevel;
+        const diffVal = Number(combatState.difficulty || 0);
+        const soloOn = Boolean(combatState.soloMode);
+        const adjRecLevel = Math.max(0, Math.min(7, pSum.recLevel + diffVal + (soloOn ? 1 : 0)));
+        const sc = getGh2eScenarioScaling(combatState.level ?? adjRecLevel);
+        const isRec = Number(combatState.level ?? adjRecLevel) === adjRecLevel;
+        const diffOpts = [
+          { v: -1, lbl: 'Easy' },
+          { v: 0, lbl: 'Normal' },
+          { v: 1, lbl: 'Hard' },
+          { v: 2, lbl: 'V.Hard' }
+        ];
         lvlLegendEl.innerHTML = `
-          <div class="flex flex-wrap items-center gap-2">
+          <div class="flex flex-wrap items-center gap-1.5">
             <span class="px-2 py-0.5 rounded bg-black/45 border border-[#3f2027] text-stone-300">
-              Party Avg <strong class="text-amber-200">${pSum.avg.toFixed(1)}</strong> → Normal Lv <strong class="text-amber-300">${pSum.recLevel}</strong>
+              Party Avg <strong class="text-amber-200">${pSum.avg.toFixed(1)}</strong> → Rec Lv <strong class="text-amber-300">${adjRecLevel}</strong>
             </span>
-            ${!isRec ? `<button type="button" data-combat-action="apply-rec-level" class="px-2 py-0.5 rounded border border-amber-500/50 bg-amber-950/40 hover:bg-amber-900/50 text-[10px] font-semibold text-amber-200">Set Lv ${pSum.recLevel}</button>` : ''}
+            <div class="inline-flex items-center rounded-md border border-[#3f2027] bg-black/45 p-0.5 gap-0.5" data-difficulty-bar="1">
+              ${diffOpts.map(o => `<button type="button" data-combat-action="set-difficulty" data-diff="${o.v}" class="px-1.5 py-0.5 rounded text-[10px] font-semibold transition-colors ${diffVal === o.v ? 'bg-amber-600 text-stone-950' : 'text-stone-300 hover:text-white'}">${o.lbl}</button>`).join('')}
+            </div>
+            <button type="button" data-combat-action="toggle-solo" title="GH2e Solo/Open-Info Difficulty Bump (+1 Scenario Level)" class="px-1.5 py-0.5 rounded border text-[10px] font-semibold transition-colors ${soloOn ? 'border-amber-400 bg-amber-950/70 text-amber-200' : 'border-[#3f2027] bg-black/45 text-stone-400 hover:text-stone-200'}">Solo +1</button>
+            ${!isRec ? `<button type="button" data-combat-action="apply-rec-level" class="px-2 py-0.5 rounded border border-amber-500/50 bg-amber-950/40 hover:bg-amber-900/50 text-[10px] font-semibold text-amber-200">Sync Lv ${adjRecLevel}</button>` : ''}
           </div>
           <div class="flex flex-wrap items-center gap-3">
             <span class="inline-flex items-center gap-1" title="Trap Damage (2 + Scenario Level)"><img src="${getPsdImageUrl('traps-fh.png')}" alt="Trap" class="w-4 h-4 object-contain" />Trap: <strong class="text-red-300">${sc.trapDamage}</strong></span>
@@ -1066,14 +1093,30 @@ const COMBAT_STORAGE_KEY = 'gh2e_combat_state_v2';
 
       if (roomsBar) {
         const roomsList = XHAVEN_GH2.rooms && XHAVEN_GH2.rooms[String(combatState.scenarioNumber)];
-        if (Array.isArray(roomsList) && roomsList.length > 0) {
+        const scMetaForSec = XHAVEN_GH2.scenarioMeta && XHAVEN_GH2.scenarioMeta[String(combatState.scenarioNumber)];
+        const sectionEntries = (scMetaForSec && scMetaForSec.sections && typeof scMetaForSec.sections === 'object')
+          ? Object.entries(scMetaForSec.sections)
+          : [];
+        const hasRooms = Array.isArray(roomsList) && roomsList.length > 0;
+        const hasSections = sectionEntries.length > 0;
+        if (hasRooms || hasSections) {
           roomsBar.classList.remove('hidden');
           roomsBar.classList.add('flex');
-          roomsBar.innerHTML = `<span class="text-[11px] text-stone-400 mr-1">Rooms / Doors:</span>` + roomsList.map((rObj, rIdx) => {
-            const rName = Object.keys(rObj)[0];
-            const isOpened = (combatState.openedRooms || []).includes(rName);
-            return `<button type="button" data-combat-action="open-room" data-room-idx="${rIdx}" class="px-2 py-1 rounded border text-[11px] font-medium transition-colors ${isOpened ? 'border-emerald-700/50 bg-emerald-950/30 text-emerald-300' : 'border-[#3f2027] bg-[#211216] text-amber-200 hover:border-amber-500/50'}">${isOpened ? '✓ ' : 'Open '}${escapeHtml(rName)}</button>`;
-          }).join('');
+          const roomHtml = hasRooms
+            ? `<span class="text-[11px] text-stone-400 mr-1">Rooms / Doors:</span>` + roomsList.map((rObj, rIdx) => {
+                const rName = Object.keys(rObj)[0];
+                const isOpened = (combatState.openedRooms || []).includes(rName);
+                return `<button type="button" data-combat-action="open-room" data-room-idx="${rIdx}" class="px-2 py-1 rounded border text-[11px] font-medium transition-colors ${isOpened ? 'border-emerald-700/50 bg-emerald-950/30 text-emerald-300' : 'border-[#3f2027] bg-[#211216] text-amber-200 hover:border-amber-500/50'}">${isOpened ? '✓ ' : 'Open '}${escapeHtml(rName)}</button>`;
+              }).join('')
+            : '';
+          const secHtml = hasSections
+            ? `<span class="text-[11px] text-sky-300/90 ml-2 mr-1 font-semibold">Sections:</span>` + sectionEntries.map(([secKey, secObj]) => {
+                const isSecOpen = (combatState.openedSections || []).includes(secKey);
+                const mCount = (secObj && Array.isArray(secObj.monsters)) ? secObj.monsters.length : 0;
+                return `<button type="button" data-combat-action="open-section" data-section-key="${escapeHtml(secKey)}" title="Open section ${escapeHtml(secKey)}${mCount ? ' (' + mCount + ' monster type(s))' : ''}" class="px-2 py-1 rounded border text-[11px] font-medium transition-colors ${isSecOpen ? 'border-sky-500/50 bg-sky-950/45 text-sky-200' : 'border-sky-700/55 bg-[#121822] text-sky-200 hover:border-sky-400'}">${isSecOpen ? '✓ ' : '§ '}${escapeHtml(secKey)}</button>`;
+              }).join('')
+            : '';
+          roomsBar.innerHTML = roomHtml + secHtml;
         } else {
           roomsBar.classList.add('hidden');
           roomsBar.classList.remove('flex');
@@ -1107,8 +1150,9 @@ const COMBAT_STORAGE_KEY = 'gh2e_combat_state_v2';
           const drawn = d.lastDrawn || [];
           const lastText = drawn.length ? drawn.join(' | ') : 'Ready';
           const needsShuf = Boolean(d.needsShuffle || (d.discard || []).some(c => String(c).includes('Shuffle')));
+          const amdFlipCls = (window.CombatUX && window.CombatUX.consumeAmdFlipped(deckKey)) ? 'combat-amd-flip-in ' : '';
           const drawnImgs = drawn.length
-            ? drawn.map(c => `<button type="button" data-combat-action="zoom-amd" data-card="${escapeHtml(c)}" title="Tap to zoom: ${escapeHtml(c)}" class="hover:scale-105 transition-transform"><img src="${getAttackCardUrl(c)}" alt="${escapeHtml(c)}" class="h-[48px] w-auto rounded-md shadow-md border border-amber-500/45 object-contain" /></button>`).join('')
+            ? drawn.map(c => `<button type="button" data-combat-action="zoom-amd" data-card="${escapeHtml(c)}" title="Tap to zoom: ${escapeHtml(c)}" class="${amdFlipCls}hover:scale-105 transition-transform"><img src="${getAttackCardUrl(c)}" alt="${escapeHtml(c)}" class="h-[48px] w-auto rounded-md shadow-md border border-amber-500/45 object-contain" /></button>`).join('')
             : `<img src="${getAttackCardUrl('')}" alt="Deck" class="h-[48px] w-auto rounded-md opacity-60 border border-stone-600/60 object-contain" />`;
           return `
             <div class="flex flex-wrap items-center gap-1.5 bg-black/65 border border-[#3f2027] rounded-lg px-2 py-1 text-[11px] shadow">
@@ -1118,11 +1162,17 @@ const COMBAT_STORAGE_KEY = 'gh2e_combat_state_v2';
               </button>
               <div class="flex items-center gap-1">${drawnImgs}</div>
               <div class="flex flex-col gap-1.5">
-                <div class="flex items-center gap-1.5">
-                  <span class="${accentCls} font-bold text-[11px]">${label}</span>
-                  <span class="text-[11px] font-semibold text-amber-200">${escapeHtml(lastText)}</span>
-                  ${needsShuf ? `<img src="${getAbilityIconUrl('shuffle.png')}" alt="Shuffle" title="Shuffles at end of round" class="w-3.5 h-3.5 object-contain" />` : ''}
-                </div>
+                ${(() => {
+                  const amdC = window.CombatDecksLog ? window.CombatDecksLog.getAmdCounts(d) : { bless: 0, curse: 0 };
+                  return `<div class="flex flex-wrap items-center gap-1.5">
+                    <span class="${accentCls} font-bold text-[11px]">${label}</span>
+                    <span class="text-[11px] font-semibold text-amber-200">${escapeHtml(lastText)}</span>
+                    ${amdC.bless > 0 ? `<span data-amd-bless-badge="${deckKey}" class="px-1.5 py-0.2 rounded bg-amber-950/80 border border-amber-400/60 text-[10px] font-bold text-amber-200" title="${amdC.bless} Bless card(s) in deck">✦ ${amdC.bless}</span>` : ''}
+                    ${amdC.curse > 0 ? `<span data-amd-curse-badge="${deckKey}" class="px-1.5 py-0.2 rounded bg-purple-950/80 border border-purple-400/60 text-[10px] font-bold text-purple-200" title="${amdC.curse} Curse card(s) in deck">☠ ${amdC.curse}</span>` : ''}
+                    ${needsShuf ? `<img src="${getAbilityIconUrl('shuffle.png')}" alt="Shuffle" title="Shuffles at end of round" class="w-3.5 h-3.5 object-contain" />` : ''}
+                    <button type="button" data-combat-action="inspect-amd" data-deck="${deckKey}" title="Inspect / peek ${label}" class="px-1.5 py-0.5 rounded border border-[#3f2027] bg-black/60 hover:border-amber-400/60 text-[10px] text-stone-300 hover:text-amber-200">🔍</button>
+                  </div>`;
+                })()}
                 <div class="flex flex-wrap items-center gap-1.5">
                   <button type="button" data-combat-action="amd-draw" data-deck="${deckKey}" class="min-h-[34px] px-3 py-1.5 rounded-md bg-red-800 hover:bg-red-700 active:scale-95 text-white text-xs font-bold transition-transform">Draw</button>
                   <button type="button" data-combat-action="amd-adv" data-deck="${deckKey}" class="min-h-[34px] min-w-[44px] px-3 py-1.5 rounded-md bg-amber-900/75 hover:bg-amber-800/85 active:scale-95 border border-amber-500/65 text-amber-100 text-xs font-extrabold transition-transform" title="Draw 2 (Advantage/Disadvantage)">×2</button>
@@ -1153,6 +1203,9 @@ const COMBAT_STORAGE_KEY = 'gh2e_combat_state_v2';
         const aInact = isMonsterInactive(a);
         const bInact = isMonsterInactive(b);
         if (aInact !== bInact) return aInact ? 1 : -1;
+        const aDeadChar = (a.kind === 'character') && (a.standees && a.standees[0] ? a.standees[0].hp <= 0 : false);
+        const bDeadChar = (b.kind === 'character') && (b.standees && b.standees[0] ? b.standees[0].hp <= 0 : false);
+        if (aDeadChar !== bDeadChar) return aDeadChar ? 1 : -1;
         if (aInact && bInact) return String(a.name || '').localeCompare(String(b.name || ''));
         if (!anyMonsterDrawn) {
           const aChar = a.kind === 'character' || a.kind === 'ally';
@@ -1240,12 +1293,12 @@ const COMBAT_STORAGE_KEY = 'gh2e_combat_state_v2';
 
                 <!-- Middle: Compact Inline HP, Shield, Active Conditions -->
                 <div class="flex flex-wrap items-center gap-1.5">
-                  <div class="flex items-center gap-1.5 bg-black/65 border border-red-700/75 rounded-md px-2 py-1" title="Max HP: ${st.maxHp}">
-                    <img src="${getAbilityIconUrl('heal.png')}" alt="HP" class="w-4 h-4 object-contain brightness-125" />
+                  <div data-hp-swipe="standee" data-actor="${escapeHtml(actor.id)}" data-idx="0" data-hp-current="${st.hp}" data-hp-max="${st.maxHp}" class="flex items-center gap-1.5 bg-black/65 border border-red-700/75 rounded-md px-2 py-1" title="Swipe/drag HP left or right · Max HP: ${st.maxHp}">
+                    <img src="${getAbilityIconUrl('heal.png')}" alt="HP" class="w-4 h-4 object-contain brightness-125 pointer-events-none" />
                     <button type="button" data-combat-action="hp-delta" data-actor="${escapeHtml(actor.id)}" data-idx="0" data-delta="-1" class="w-7 h-7 rounded bg-red-950/95 hover:bg-red-800 text-red-100 font-bold text-sm">−</button>
                     <div class="min-w-[2.2rem] text-center">
-                      <div class="text-lg font-extrabold text-white leading-none drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">${st.hp}</div>
-                      <div class="w-full h-1.5 bg-stone-800 rounded-full overflow-hidden mt-1"><div class="h-full bg-red-500 transition-all" style="width:${hpPct}%"></div></div>
+                      <div class="combat-hp-num text-lg font-extrabold text-white leading-none drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)] ${window.CombatUX ? window.CombatUX.consumeHpFlashClass('st:' + actor.id + ':0') : ''}">${st.hp}</div>
+                      <div class="w-full h-1.5 bg-stone-800 rounded-full overflow-hidden mt-1"><div class="combat-hp-bar h-full bg-red-500 transition-all" style="width:${hpPct}%"></div></div>
                     </div>
                     <button type="button" data-combat-action="hp-delta" data-actor="${escapeHtml(actor.id)}" data-idx="0" data-delta="1" class="w-7 h-7 rounded bg-emerald-950/95 hover:bg-emerald-800 text-emerald-100 font-bold text-sm">+</button>
                   </div>
@@ -1262,6 +1315,8 @@ const COMBAT_STORAGE_KEY = 'gh2e_combat_state_v2';
                       ${activeConds.map(c => `<button type="button" data-combat-action="toggle-cond" data-actor="${escapeHtml(actor.id)}" data-idx="0" data-cond="${c}" title="Remove ${c}" class="p-0.5 rounded bg-stone-900/90 hover:scale-110 transition-transform"><img src="${getAbilityIconUrl(c.toLowerCase() + '.png')}" alt="${c}" class="w-6 h-6 object-contain contrast-125 drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]" /></button>`).join('')}
                     </div>
                   ` : ''}
+                  ${isCurrent && activeConds.includes('Wound') ? `<button type="button" data-combat-action="hp-delta" data-actor="${escapeHtml(actor.id)}" data-idx="0" data-delta="-1" data-wound-nudge="1" class="px-2 py-0.5 rounded-md border border-red-400/80 bg-red-950/85 hover:bg-red-700 text-[10px] font-bold text-red-100 shadow animate-pulse">Wound −1</button>` : ''}
+                  ${isCurrent && activeConds.includes('Regenerate') ? `<button type="button" data-combat-action="hp-delta" data-actor="${escapeHtml(actor.id)}" data-idx="0" data-delta="1" data-regen-nudge="1" class="px-2 py-0.5 rounded-md border border-emerald-400/80 bg-emerald-950/85 hover:bg-emerald-700 text-[10px] font-bold text-emerald-100 shadow animate-pulse">Regen +1</button>` : ''}
                 </div>
 
                 <!-- Right: + Summon, Status, End Turn, Remove -->
@@ -1314,12 +1369,12 @@ const COMBAT_STORAGE_KEY = 'gh2e_combat_state_v2';
                           </div>
 
                           <div class="flex flex-wrap items-center gap-1.5">
-                            <div class="flex items-center gap-1.5 bg-black/65 border border-red-700/75 rounded-md px-2 py-0.5" title="Max HP: ${sm.maxHp}">
-                              <img src="${getAbilityIconUrl('heal.png')}" alt="HP" class="w-4 h-4 object-contain brightness-125" />
+                            <div data-hp-swipe="summon" data-actor="${escapeHtml(actor.id)}" data-sidx="${smIdx}" data-hp-current="${sm.hp}" data-hp-max="${sm.maxHp}" class="flex items-center gap-1.5 bg-black/65 border border-red-700/75 rounded-md px-2 py-0.5" title="Swipe/drag HP left or right · Max HP: ${sm.maxHp}">
+                              <img src="${getAbilityIconUrl('heal.png')}" alt="HP" class="w-4 h-4 object-contain brightness-125 pointer-events-none" />
                               <button type="button" data-combat-action="summon-hp-delta" data-actor="${escapeHtml(actor.id)}" data-sidx="${smIdx}" data-delta="-1" class="w-7 h-7 rounded bg-red-950/95 hover:bg-red-800 text-red-100 font-bold text-sm">−</button>
                               <div class="min-w-[2rem] text-center">
-                                <div class="text-lg font-extrabold text-white leading-none drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">${sm.hp}</div>
-                                <div class="w-full h-1.5 bg-stone-800 rounded-full overflow-hidden mt-0.5"><div class="h-full bg-sky-400 transition-all" style="width:${smHpPct}%"></div></div>
+                                <div class="combat-hp-num text-lg font-extrabold text-white leading-none drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)] ${window.CombatUX ? window.CombatUX.consumeHpFlashClass('sm:' + actor.id + ':' + smIdx) : ''}">${sm.hp}</div>
+                                <div class="w-full h-1.5 bg-stone-800 rounded-full overflow-hidden mt-0.5"><div class="combat-hp-bar h-full bg-sky-400 transition-all" style="width:${smHpPct}%"></div></div>
                               </div>
                               <button type="button" data-combat-action="summon-hp-delta" data-actor="${escapeHtml(actor.id)}" data-sidx="${smIdx}" data-delta="1" class="w-7 h-7 rounded bg-emerald-950/95 hover:bg-emerald-800 text-emerald-100 font-bold text-sm">+</button>
                             </div>
@@ -1479,8 +1534,9 @@ const COMBAT_STORAGE_KEY = 'gh2e_combat_state_v2';
               ${isFlying ? `<img src="${getPsdImageUrl('flying-stat.png')}" alt="Flying" class="absolute left-[14%] top-[47%] h-[24px] w-auto object-contain" />` : ''}
               <div class="absolute left-[24%] top-[18%] right-[6px] bottom-[24px] overflow-y-auto space-y-0.5 px-1">
                 ${bAttrs.map(a => renderVisualLineHtml(a, nSt, false, true)).join('')}
-                ${bImm.length ? `<div class="gh-card-body text-[12px] text-amber-200 font-semibold drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">Immune: ${escapeHtml(bImm.join(', '))}</div>` : ''}
+                ${bImm.length ? (window.CombatUX ? window.CombatUX.renderBossImmunitiesHtml(bImm, getAbilityIconUrl, escapeHtml) : `<div class="gh-card-body text-[12px] text-amber-200 font-semibold drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">Immune: ${escapeHtml(bImm.join(', '))}</div>`) : ''}
               </div>
+              <button type="button" data-combat-action="boss-specials" data-actor="${escapeHtml(actor.id)}" title="View Boss Special 1 & Special 2 rules" class="absolute left-[24%] bottom-[3px] px-1.5 py-0.5 rounded bg-red-950/90 hover:bg-amber-500 hover:text-stone-950 border border-amber-400/70 text-[10px] font-bold text-amber-200 shadow transition-colors">Specials</button>
               <button type="button" data-combat-action="open-standee-grid" data-actor="${escapeHtml(actor.id)}" data-elite="1" title="Add Boss standee" class="absolute right-[4px] bottom-[3px] w-5 h-5 rounded bg-red-950/90 hover:bg-red-500 border border-red-400/80 flex items-center justify-center shadow transition-colors">
                 <img src="${getPsdImageUrl('add.png')}" alt="+ Boss" class="w-3 h-3 object-contain" />
               </button>
@@ -1492,9 +1548,17 @@ const COMBAT_STORAGE_KEY = 'gh2e_combat_state_v2';
         if (actor.drawnCardData) {
           const d = actor.drawnCardData;
           const initPad = String(d.init || 50).padStart(2, '0');
-          const rendered = renderAbilityCardContent(d.lines || [], d.baseStats);
+          const resolvedLines = (isBoss && window.CombatUX) ? window.CombatUX.resolveBossCardLines(actor, d.lines || [], lvlNum) : (d.lines || []);
+          const activeStandees = (actor.standees || []).filter(s => s.hp > 0);
+          const hasNormSt = activeStandees.some(s => !s.elite);
+          const hasEliteSt = activeStandees.some(s => s.elite);
+          const dualBase = (!isBoss && nSt)
+            ? { _dual: true, normal: nSt, elite: eSt || nSt, hasNormal: hasNormSt || !hasEliteSt, hasElite: hasEliteSt }
+            : (nSt || d.baseStats);
+          const rendered = renderAbilityCardContent(resolvedLines, dualBase);
+          const flipCls = (window.CombatUX && window.CombatUX.consumeActorFlipped(actor.id)) ? 'combat-card-flip-in ' : '';
           xhAbilityCard = `
-            <div data-combat-action="zoom-ability" data-actor="${escapeHtml(actor.id)}" title="Tap card to zoom" class="relative w-[292px] min-h-[186px] max-w-full rounded-lg overflow-hidden shadow-md border border-black/80 shrink-0 select-none flex flex-col justify-center cursor-zoom-in hover:brightness-105 transition-all" style="background-image:url('${getPsdImageUrl('monsterAbility-front.png')}'); background-size:100% 100%; background-repeat:no-repeat;">
+            <div data-combat-action="zoom-ability" data-actor="${escapeHtml(actor.id)}" title="Tap card to zoom" class="${flipCls}relative w-[292px] min-h-[186px] max-w-full rounded-lg overflow-hidden shadow-md border border-black/80 shrink-0 select-none flex flex-col justify-center cursor-zoom-in hover:brightness-105 transition-all" style="background-image:url('${getPsdImageUrl('monsterAbility-front.png')}'); background-size:100% 100%; background-repeat:no-repeat;">
               <div class="gh-display absolute inset-x-0 top-[2px] text-center text-[17px] text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)] px-8 truncate leading-tight">${escapeHtml(d.title)}</div>
               <div class="gh-display absolute left-[13px] top-[30px] text-[22px] text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)] leading-none">${initPad}</div>
               ${rendered.posHtml}
@@ -1505,6 +1569,7 @@ const COMBAT_STORAGE_KEY = 'gh2e_combat_state_v2';
               </div>
               ${d.nr ? `<div class="gh-card-body absolute left-[12px] bottom-[2px] text-[15px] text-white/95 drop-shadow-[0_1px_1px_rgba(0,0,0,0.95)] leading-none">${escapeHtml(d.nr)}</div>` : ''}
               ${d.shuffle ? `<img src="${getAbilityIconUrl('shuffle.png')}" alt="Shuffle" class="absolute right-[12px] bottom-[5px] h-[20px] w-auto object-contain drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]" />` : ''}
+              <button type="button" data-combat-action="inspect-ability-deck" data-actor="${escapeHtml(actor.id)}" title="Inspect / peek ability deck (${(actor.abilityDeck || []).length} left)" class="absolute left-[5px] top-[4px] px-1.5 py-0.5 rounded bg-black/75 hover:bg-amber-500 hover:text-stone-950 border border-stone-500/60 text-[10px] font-bold text-stone-200 shadow transition-colors">☰ ${(actor.abilityDeck || []).length}</button>
               <button type="button" data-combat-action="draw-single-monster" data-actor="${escapeHtml(actor.id)}" title="Draw next ability card" class="absolute right-[5px] top-[4px] px-1.5 py-0.5 rounded bg-black/70 hover:bg-amber-500 hover:text-stone-950 border border-amber-400/50 text-[10px] font-bold text-amber-200 shadow transition-colors">↻</button>
             </div>
           `;
@@ -1568,12 +1633,12 @@ const COMBAT_STORAGE_KEY = 'gh2e_combat_state_v2';
 
                       <!-- Middle: Inline HP & Shield Controls + Active Conditions -->
                       <div class="flex flex-wrap items-center gap-1.5">
-                        <div class="flex items-center gap-1.5 bg-black/65 border border-red-700/75 rounded-md px-2 py-1" title="Max HP: ${st.maxHp}">
-                          <img src="${getAbilityIconUrl('heal.png')}" alt="HP" class="w-4 h-4 object-contain brightness-125" />
+                        <div data-hp-swipe="standee" data-actor="${escapeHtml(actor.id)}" data-idx="${sIdx}" data-hp-current="${st.hp}" data-hp-max="${st.maxHp}" class="flex items-center gap-1.5 bg-black/65 border border-red-700/75 rounded-md px-2 py-1" title="Swipe/drag HP left or right · Max HP: ${st.maxHp}">
+                          <img src="${getAbilityIconUrl('heal.png')}" alt="HP" class="w-4 h-4 object-contain brightness-125 pointer-events-none" />
                           <button type="button" data-combat-action="hp-delta" data-actor="${escapeHtml(actor.id)}" data-idx="${sIdx}" data-delta="-1" class="w-7 h-7 rounded bg-red-950/95 hover:bg-red-800 text-red-100 font-bold text-sm">−</button>
                           <div class="min-w-[2.2rem] text-center">
-                            <div class="text-lg font-extrabold text-white leading-none drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">${st.hp}</div>
-                            <div class="w-full h-1.5 bg-stone-800 rounded-full overflow-hidden mt-1"><div class="h-full ${isBoss ? 'bg-red-500' : (st.elite ? 'bg-amber-400' : 'bg-red-500')} transition-all" style="width:${hpPct}%"></div></div>
+                            <div class="combat-hp-num text-lg font-extrabold text-white leading-none drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)] ${window.CombatUX ? window.CombatUX.consumeHpFlashClass('st:' + actor.id + ':' + sIdx) : ''}">${st.hp}</div>
+                            <div class="w-full h-1.5 bg-stone-800 rounded-full overflow-hidden mt-1"><div class="combat-hp-bar h-full ${isBoss ? 'bg-red-500' : (st.elite ? 'bg-amber-400' : 'bg-red-500')} transition-all" style="width:${hpPct}%"></div></div>
                           </div>
                           <button type="button" data-combat-action="hp-delta" data-actor="${escapeHtml(actor.id)}" data-idx="${sIdx}" data-delta="1" class="w-7 h-7 rounded bg-emerald-950/95 hover:bg-emerald-800 text-emerald-100 font-bold text-sm">+</button>
                         </div>
@@ -1598,6 +1663,8 @@ const COMBAT_STORAGE_KEY = 'gh2e_combat_state_v2';
                             ${activeConds.map(c => `<button type="button" data-combat-action="toggle-cond" data-actor="${escapeHtml(actor.id)}" data-idx="${sIdx}" data-cond="${c}" title="Remove ${c}" class="p-0.5 rounded bg-stone-900/90 hover:scale-110 transition-transform"><img src="${getAbilityIconUrl(c.toLowerCase() + '.png')}" alt="${c}" class="w-6 h-6 object-contain contrast-125 drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]" /></button>`).join('')}
                           </div>
                         ` : ''}
+                        ${isCurrent && activeConds.includes('Wound') ? `<button type="button" data-combat-action="hp-delta" data-actor="${escapeHtml(actor.id)}" data-idx="${sIdx}" data-delta="-1" data-wound-nudge="1" class="px-2 py-0.5 rounded-md border border-red-400/80 bg-red-950/85 hover:bg-red-700 text-[10px] font-bold text-red-100 shadow animate-pulse">Wound −1</button>` : ''}
+                        ${isCurrent && activeConds.includes('Regenerate') ? `<button type="button" data-combat-action="hp-delta" data-actor="${escapeHtml(actor.id)}" data-idx="${sIdx}" data-delta="1" data-regen-nudge="1" class="px-2 py-0.5 rounded-md border border-emerald-400/80 bg-emerald-950/85 hover:bg-emerald-700 text-[10px] font-bold text-emerald-100 shadow animate-pulse">Regen +1</button>` : ''}
                       </div>
 
                       <!-- Right: Status Toggle + Kill -->

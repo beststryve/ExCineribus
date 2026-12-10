@@ -198,6 +198,160 @@ async function runTests() {
         await page.locator('#combat-undo-btn').click();
         await page.waitForTimeout(200);
         console.log('  [PASS] Combat controls (HP, Shield, Next Turn, Next Round, Undo) succeeded');
+
+        // Milestone 5: Verify Swipe/Drag HP adjustment + Undo count badge
+        const firstHpPill = page.locator('#combat-actors-list [data-hp-swipe="standee"]').first();
+        await firstHpPill.scrollIntoViewIfNeeded();
+        await page.waitForTimeout(100);
+        const hpBeforeSwipe = Number(await firstHpPill.locator('.combat-hp-num').textContent());
+        const box = await firstHpPill.boundingBox();
+        if (!box) throw new Error(`${entry.file}: Missing bounding box for [data-hp-swipe]`);
+        const cx = box.x + box.width * 0.5;
+        const cy = box.y + box.height * 0.5;
+        await page.mouse.move(cx, cy);
+        await page.mouse.down();
+        await page.mouse.move(cx - 54, cy, { steps: 6 });
+        await page.waitForTimeout(80);
+        const swipeBadgeVisible = await page.locator('.combat-hp-swipe-badge').isVisible();
+        if (!swipeBadgeVisible) throw new Error(`${entry.file}: Swipe HP delta badge did not appear during drag`);
+        await page.mouse.up();
+        await page.waitForTimeout(200);
+        const hpAfterSwipe = Number(await page.locator('#combat-actors-list [data-hp-swipe="standee"]').first().locator('.combat-hp-num').textContent());
+        if (hpAfterSwipe >= hpBeforeSwipe) {
+          throw new Error(`${entry.file}: Swipe left did not reduce HP (before=${hpBeforeSwipe}, after=${hpAfterSwipe})`);
+        }
+        const undoLabel = (await page.locator('#combat-undo-btn').textContent()) || '';
+        if (!/Undo\s*\(\d+\)/.test(undoLabel)) {
+          throw new Error(`${entry.file}: Expected Undo badge count, got "${undoLabel}"`);
+        }
+        await page.locator('#combat-undo-btn').click();
+        await page.waitForTimeout(150);
+        const hpAfterUndo = Number(await page.locator('#combat-actors-list [data-hp-swipe="standee"]').first().locator('.combat-hp-num').textContent());
+        if (hpAfterUndo !== hpBeforeSwipe) {
+          throw new Error(`${entry.file}: Undo did not restore swiped HP (expected=${hpBeforeSwipe}, got=${hpAfterUndo})`);
+        }
+        console.log(`  [PASS] Milestone 5 Swipe/Drag HP (${hpBeforeSwipe} -> ${hpAfterSwipe} -> Undo ${hpAfterUndo}) & Undo badge verified`);
+
+        // Milestone 5: Verify Shortcuts & Gestures popover (?)
+        await page.locator('#combat-ux-help-btn').click();
+        await page.waitForTimeout(150);
+        if (!(await page.locator('#combat-ux-help-pop').isVisible())) {
+          throw new Error(`${entry.file}: Combat ergonomics popover did not open`);
+        }
+        await page.locator('#combat-ux-help-close').click();
+        await page.waitForTimeout(100);
+        console.log('  [PASS] Milestone 5 Combat ergonomics & shortcuts popover verified');
+
+        // Milestone 5: Boss Special Rules Polish (Scenario #8 Bandit Commander)
+        await page.selectOption('#combat-scenario-select', '8');
+        await page.waitForTimeout(350);
+        for (const closeSel of ['#combat-standee-autofill', '#combat-standee-close', '#combat-numpad-close', '#combat-round-init-skip', '#combat-round-init-close']) {
+          const el = page.locator(closeSel);
+          if ((await el.count()) && (await el.first().isVisible())) {
+            await el.first().click();
+            await page.waitForTimeout(200);
+          }
+        }
+        // Spawn Bandit Commander Boss from reserve bar
+        const bossSpawnBtn = page.locator('#combat-actors-list button[data-combat-action="open-standee-grid"]:has-text("+ Boss")').first();
+        if ((await bossSpawnBtn.count()) > 0) {
+          await bossSpawnBtn.click();
+          await page.waitForTimeout(200);
+          const pickOne = page.locator('#combat-standee-grid button').first();
+          if ((await pickOne.count()) > 0) {
+            await pickOne.click();
+            await page.waitForTimeout(250);
+          }
+          const closeGrid = page.locator('#combat-standee-close');
+          if ((await closeGrid.count()) && (await closeGrid.isVisible())) {
+            await closeGrid.click();
+            await page.waitForTimeout(150);
+          }
+        }
+        const bossImmImgs = await page.locator('#combat-actors-list [data-boss-immunities="1"] img').count();
+        if (bossImmImgs < 1) {
+          throw new Error(`${entry.file}: Expected Boss immunity icons on Bandit Commander stat card`);
+        }
+        // Open Boss Specials quick-peek modal
+        await page.locator('#combat-actors-list button[data-combat-action="boss-specials"]').first().click();
+        await page.waitForTimeout(200);
+        const specialsText = (await page.locator('[data-boss-specials-sheet="1"]').textContent()) || '';
+        if (!specialsText.includes('Special 1') || !specialsText.includes('Special 2')) {
+          throw new Error(`${entry.file}: Boss Specials modal missing Special 1/2 content`);
+        }
+        await page.locator('#combat-zoom-close').click();
+        await page.waitForTimeout(150);
+        // Draw until Boss draws a Special 1 or Special 2 card (max 8 draws) and verify inline expansion + flip class
+        let expandedBossSpecial = false;
+        for (let attempt = 0; attempt < 8; attempt++) {
+          await page.locator('#combat-draw-btn').click();
+          await page.waitForTimeout(150);
+          if ((await page.locator('#combat-actors-list .combat-boss-special-hdr').count()) > 0) {
+            expandedBossSpecial = true;
+            break;
+          }
+        }
+        if (!expandedBossSpecial) {
+          throw new Error(`${entry.file}: Boss Special 1/2 inline expansion header did not render after drawing Boss cards`);
+        }
+        await assertAllVisibleImagesLoaded(page, `${entry.file} Milestone 5 Boss Combat`);
+        console.log(`  [PASS] Milestone 5 Boss Specials polish (${bossImmImgs} immunity icons, Specials sheet, inline Special 1/2 expansion) verified`);
+
+        // Milestone 5 Tier 1+2: Difficulty + Solo, AMD Bless/Curse Badges + Inspector, Ability Deck Inspector, Redo & Action Log
+        await page.locator('[data-difficulty-bar="1"] button[data-diff="1"]').click();
+        await page.waitForTimeout(150);
+        await page.locator('button[data-combat-action="toggle-solo"]').click();
+        await page.waitForTimeout(150);
+        // Add Bless & Curse to verify live AMD badges + open AMD Inspector
+        await page.locator('#combat-amd-bar button[data-combat-action="amd-bless"]').first().click();
+        await page.locator('#combat-amd-bar button[data-combat-action="amd-curse"]').first().click();
+        await page.waitForTimeout(150);
+        if ((await page.locator('[data-amd-bless-badge="monsterDeck"]').count()) === 0 || (await page.locator('[data-amd-curse-badge="monsterDeck"]').count()) === 0) {
+          throw new Error(`${entry.file}: Missing live Bless/Curse badges on Monster AMD bar`);
+        }
+        await page.locator('#combat-amd-bar button[data-combat-action="inspect-amd"]').first().click();
+        await page.waitForTimeout(150);
+        await page.locator('[data-amd-inspector] button[data-insp-act="peek"][data-n="3"]').click();
+        await page.waitForTimeout(150);
+        await page.locator('#combat-zoom-close').click();
+        await page.waitForTimeout(100);
+        // Inspect Monster Ability Deck
+        await page.locator('#combat-actors-list button[data-combat-action="inspect-ability-deck"]').first().click();
+        await page.waitForTimeout(150);
+        if (!(await page.locator('[data-ability-inspector]').isVisible())) {
+          throw new Error(`${entry.file}: Monster Ability Deck Inspector did not open`);
+        }
+        await page.locator('#combat-zoom-close').click();
+        await page.waitForTimeout(100);
+        // Test Undo -> Redo -> Action Log modal
+        await page.locator('#combat-undo-btn').click();
+        await page.waitForTimeout(120);
+        if (await page.locator('#combat-redo-btn').isDisabled()) {
+          throw new Error(`${entry.file}: Redo button remained disabled after Undo`);
+        }
+        await page.locator('#combat-redo-btn').click();
+        await page.waitForTimeout(120);
+        await page.locator('#combat-log-btn').click();
+        await page.waitForTimeout(150);
+        if (!(await page.locator('[data-action-log-modal="1"]').isVisible())) {
+          throw new Error(`${entry.file}: Combat Action Log modal did not open`);
+        }
+        await page.locator('#combat-zoom-close').click();
+        await page.waitForTimeout(100);
+        // Verify Scenario Sections render on Scenario #0 (Training Course)
+        await page.selectOption('#combat-scenario-select', '0');
+        await page.waitForTimeout(300);
+        for (const closeSel of ['#combat-standee-autofill', '#combat-standee-close', '#combat-numpad-close', '#combat-round-init-skip', '#combat-round-init-close']) {
+          const el = page.locator(closeSel);
+          if ((await el.count()) && (await el.first().isVisible())) {
+            await el.first().click();
+            await page.waitForTimeout(150);
+          }
+        }
+        if ((await page.locator('#combat-rooms-bar button[data-combat-action="open-section"]').count()) < 1) {
+          throw new Error(`${entry.file}: Expected clickable Section buttons on Scenario #0`);
+        }
+        console.log('  [PASS] Milestone 5 Tier 1+2 (Difficulty/Solo, Sections, AMD/Ability Inspectors, Redo & Action Log) verified');
       }
 
       // 4. Milestone 3: Guided Complete Scenario Workflow & Rules Engine (Master only)

@@ -1286,12 +1286,51 @@ function renderWorldMap() {
         renderCombat();
         showToast(`Scenario Level set to Lv ${combatState.level} — monster stats & rewards updated`);
       });
-      document.getElementById('combat-undo-btn').addEventListener('click', () => {
-        if (!combatUndoStack.length) { showToast('Nothing to undo'); return; }
-        combatState = JSON.parse(combatUndoStack.pop());
+      function applyUndoSteps(steps = 1) {
+        let count = 0;
+        for (let k = 0; k < steps; k++) {
+          if (!combatUndoStack.length) break;
+          const entry = combatUndoStack.pop();
+          const rawState = typeof entry === 'string' ? entry : entry.state;
+          const lbl = typeof entry === 'string' ? 'Undo' : (entry.label || 'Action');
+          combatRedoStack.push({ state: JSON.stringify(combatState), label: lbl, ts: Date.now() });
+          if (combatRedoStack.length > 25) combatRedoStack.shift();
+          combatState = JSON.parse(rawState);
+          count++;
+        }
+        if (count > 0) {
+          saveCombatState();
+          renderCombat();
+        }
+      }
+      function applyRedoStep() {
+        if (!combatRedoStack.length) { showToast('Nothing to redo'); return; }
+        const entry = combatRedoStack.pop();
+        combatUndoStack.push({ state: JSON.stringify(combatState), label: entry.label || 'Redo', ts: Date.now() });
+        combatState = JSON.parse(entry.state);
         saveCombatState();
         renderCombat();
+      }
+      document.getElementById('combat-undo-btn').addEventListener('click', () => {
+        if (!combatUndoStack.length) { showToast('Nothing to undo'); return; }
+        applyUndoSteps(1);
       });
+      const redoBtnEl = document.getElementById('combat-redo-btn');
+      if (redoBtnEl) redoBtnEl.addEventListener('click', applyRedoStep);
+      const logBtnEl = document.getElementById('combat-log-btn');
+      if (logBtnEl) {
+        logBtnEl.addEventListener('click', () => {
+          if (window.CombatDecksLog) {
+            window.CombatDecksLog.openActionLogModal({
+              undoStack: combatUndoStack,
+              redoStack: combatRedoStack,
+              onRollback: (steps) => { applyUndoSteps(steps); showToast(`Rolled back ${steps} action(s)`); },
+              onRedo: applyRedoStep,
+              escapeHtml
+            });
+          }
+        });
+      }
       function drawMonsterAbilityCard(a) {
         if (!a || a.kind !== 'monster') return;
         if (!Array.isArray(a.abilityDeck) || a.abilityDeck.length === 0) {
@@ -1319,6 +1358,7 @@ function renderWorldMap() {
           a.drawnCardData = { nr: card[1] || '', title, shuffle: shuffleFlag, init, lines: card.slice(4), baseStats: a.normalStats || { move: 2, attack: 2 } };
           a.drawnCard = `${init} · ${title}`;
           if (shuffleFlag) a.needsAbilityShuffle = true;
+          if (window.CombatUX) window.CombatUX.markActorFlipped(a.id);
         } else {
           const init = Math.floor(Math.random() * 90) + 5;
           a.initiative = init;
@@ -1327,8 +1367,9 @@ function renderWorldMap() {
       }
 
       function drawMonsterAbilityCards() {
+        if (window.CombatUX && window.CombatUX.isLockedOut('round-transition', 320)) return;
         combatState.manualOrder = false;
-        pushCombatUndo();
+        pushCombatUndo(`R${combatState.round} · Drew Monster Cards`);
         combatState.actors.forEach(a => {
           if (a.kind === 'monster' && !isMonsterInactive(a)) drawMonsterAbilityCard(a);
         });
@@ -1403,6 +1444,7 @@ function renderWorldMap() {
         }
         saveCombatState();
         renderCombat();
+        if (window.CombatUX) window.CombatUX.scrollToActiveActor();
       }
 
       const nextTurnBtnEl = document.getElementById('combat-next-turn-btn');
@@ -1881,8 +1923,14 @@ function renderWorldMap() {
       }
 
       document.getElementById('combat-next-round-btn').addEventListener('click', () => {
-        pushCombatUndo();
+        if (window.CombatUX && window.CombatUX.isLockedOut('round-transition', 320)) return;
+        const endingRound = combatState.round;
+        const endTimers = window.CombatUX ? window.CombatUX.getTimerNotesForRound(combatState.scenarioNumber, endingRound, false, combatState.playerCount, resolveTimerNoteForPlayers) : [];
+        pushCombatUndo(`R${endingRound} → Next Round (${endingRound + 1})`);
         combatState.round += 1;
+        const startTimers = window.CombatUX ? window.CombatUX.getTimerNotesForRound(combatState.scenarioNumber, combatState.round, true, combatState.playerCount, resolveTimerNoteForPlayers) : [];
+        const allTimerNotes = endTimers.concat(startTimers);
+        if (allTimerNotes.length) showToast(`Round ${combatState.round} Timer: ${allTimerNotes.join(' · ')}`);
         Object.keys(combatState.elements).forEach(k => {
           if (combatState.elements[k] > 0) combatState.elements[k] -= 1;
         });
@@ -1899,6 +1947,8 @@ function renderWorldMap() {
           a.drawnCard = '';
           a.drawnCardData = null;
         });
+        const reshuffledMonsters = window.CombatUX ? window.CombatUX.reshuffleMarkedMonsterDecks(combatState.actors, shuffleArr) : [];
+        if (reshuffledMonsters.length) showToast(`Reshuffled ability deck: ${reshuffledMonsters.join(', ')}`);
         ['monsterDeck', 'allyDeck'].forEach(dk => {
           const d = combatState[dk];
           const shouldShuffle = Boolean(d && (
@@ -1937,6 +1987,7 @@ function renderWorldMap() {
         pushCombatUndo();
         combatState.round = 1;
         combatState.openedRooms = [];
+        combatState.openedSections = [];
         combatState.actors = [];
         combatState.manualLevelOverride = false;
         combatState.level = getPartyLevelSummary().recLevel;
@@ -2105,12 +2156,89 @@ function renderWorldMap() {
           showToast(act === 'amd-bless' ? `Added Bless (${existingCount + 1}/10 in deck)` : `Added Curse (${existingCount + 1}/10 in deck)`);
           return;
         }
-        if (act === 'apply-rec-level') {
-          pushCombatUndo();
+        if (act === 'open-section') {
+          const secKey = btn.dataset.sectionKey;
+          const scMeta = XHAVEN_GH2.scenarioMeta && XHAVEN_GH2.scenarioMeta[String(combatState.scenarioNumber)];
+          const secObj = scMeta && scMeta.sections && scMeta.sections[secKey];
+          if (secKey) {
+            pushCombatUndo(`Open Section ${secKey}`);
+            combatState.openedSections = combatState.openedSections || [];
+            if (!combatState.openedSections.includes(secKey)) combatState.openedSections.push(secKey);
+            const added = [];
+            const monList = (secObj && Array.isArray(secObj.monsters)) ? secObj.monsters : [];
+            monList.forEach(mKey => {
+              if (ensureMonsterActor(mKey)) added.push(String(mKey).replace(/\s*\(2e\)$/i, ''));
+            });
+            saveCombatState(); renderCombat();
+            showToast(added.length ? `Opened ${secKey} — ready in Reserve: ${added.join(', ')}` : `Marked section ${secKey} opened`);
+          }
+          return;
+        }
+        if (act === 'set-difficulty') {
+          const dVal = Number(btn.dataset.diff || 0);
+          pushCombatUndo(`Set Difficulty (${dVal >= 0 ? '+' + dVal : dVal})`);
+          combatState.difficulty = dVal;
           combatState.manualLevelOverride = false;
-          rescaleCombatMonstersToLevel(getPartyLevelSummary().recLevel);
+          const pSum = getPartyLevelSummary();
+          const newLvl = Math.max(0, Math.min(7, pSum.recLevel + dVal + (combatState.soloMode ? 1 : 0)));
+          rescaleCombatMonstersToLevel(newLvl);
           saveCombatState(); renderCombat();
-          showToast(`Scenario Level synced to Party Normal Lv ${combatState.level}`);
+          showToast(`Difficulty updated → Scenario Level ${newLvl}`);
+          return;
+        }
+        if (act === 'toggle-solo') {
+          pushCombatUndo('Toggle Solo +1');
+          combatState.soloMode = !combatState.soloMode;
+          combatState.manualLevelOverride = false;
+          const pSum = getPartyLevelSummary();
+          const newLvl = Math.max(0, Math.min(7, pSum.recLevel + Number(combatState.difficulty || 0) + (combatState.soloMode ? 1 : 0)));
+          rescaleCombatMonstersToLevel(newLvl);
+          saveCombatState(); renderCombat();
+          showToast(`Solo +1 ${combatState.soloMode ? 'ON' : 'OFF'} → Scenario Level ${newLvl}`);
+          return;
+        }
+        if (act === 'apply-rec-level') {
+          pushCombatUndo('Sync Recommended Level');
+          combatState.manualLevelOverride = false;
+          const pSum = getPartyLevelSummary();
+          const adjLvl = Math.max(0, Math.min(7, pSum.recLevel + Number(combatState.difficulty || 0) + (combatState.soloMode ? 1 : 0)));
+          rescaleCombatMonstersToLevel(adjLvl);
+          saveCombatState(); renderCombat();
+          showToast(`Scenario Level synced to Lv ${combatState.level}`);
+          return;
+        }
+        if (act === 'inspect-amd') {
+          const dk = btn.dataset.deck || 'monsterDeck';
+          if (window.CombatDecksLog) {
+            window.CombatDecksLog.openAmdInspector({
+              deckKey: dk,
+              label: dk === 'allyDeck' ? 'Ally AMD' : 'Monster AMD',
+              combatState,
+              pushUndo: pushCombatUndo,
+              saveState: saveCombatState,
+              render: renderCombat,
+              shuffleArr,
+              isOneShotAmdCard,
+              getAttackCardUrl,
+              escapeHtml,
+              showToast
+            });
+          }
+          return;
+        }
+        if (act === 'inspect-ability-deck') {
+          const abActor = combatState.actors.find(x => x.id === btn.dataset.actor);
+          if (abActor && window.CombatDecksLog) {
+            window.CombatDecksLog.openAbilityDeckInspector({
+              actor: abActor,
+              pushUndo: pushCombatUndo,
+              saveState: saveCombatState,
+              render: renderCombat,
+              shuffleArr,
+              escapeHtml,
+              showToast
+            });
+          }
           return;
         }
         if (act === 'toggle-ally-amd') {
@@ -2128,6 +2256,17 @@ function renderWorldMap() {
           d.needsShuffle = false;
           saveCombatState(); renderCombat(); return;
         }
+        if (act === 'toggle-ux-help') {
+          if (window.CombatUX) window.CombatUX.toggleShortcutsPopover();
+          return;
+        }
+        if (act === 'boss-specials') {
+          const bossActor = combatState.actors.find(x => x.id === btn.dataset.actor);
+          if (bossActor && window.CombatUX) {
+            window.CombatUX.openBossSpecialsModal(bossActor, Number(combatState.level ?? 2), Number(combatState.playerCount || 4), renderAbilityCardContent, escapeHtml, getAbilityIconUrl);
+          }
+          return;
+        }
         if (act === 'zoom-amd') {
           const cardLbl = btn.dataset.card || '';
           const zModal = document.getElementById('combat-zoom-modal');
@@ -2142,7 +2281,7 @@ function renderWorldMap() {
         }
         if (act === 'zoom-stat' || act === 'zoom-ability') {
           // Ignore clicks on inner action buttons (+ Normal / + Elite / draw)
-          if (e.target.closest('button[data-combat-action="open-standee-grid"], button[data-combat-action="draw-single-monster"]')) return;
+          if (e.target.closest('button[data-combat-action="open-standee-grid"], button[data-combat-action="draw-single-monster"], button[data-combat-action="boss-specials"], button[data-combat-action="inspect-ability-deck"]')) return;
           const a = combatState.actors.find(x => x.id === btn.dataset.actor);
           const zModal = document.getElementById('combat-zoom-modal');
           const zTitle = document.getElementById('combat-zoom-title');
@@ -2208,7 +2347,9 @@ function renderWorldMap() {
             saveCombatState(); renderCombat(); return;
           }
           if (act === 'summon-hp-delta') {
+            const prevSmHp = sm.hp;
             sm.hp = Math.max(0, Math.min(sm.maxHp, sm.hp + Number(btn.dataset.delta || 0)));
+            if (window.CombatUX && sm.hp !== prevSmHp) window.CombatUX.markHpFlash('sm:' + actor.id + ':' + sIdx2, sm.hp - prevSmHp);
             if (sm.hp === 0) {
               actor.summons.splice(sIdx2, 1);
               showToast(`${sm.name} defeated`);
@@ -2273,7 +2414,9 @@ function renderWorldMap() {
         if (act === 'hp-delta') {
           pushCombatUndo();
           const delta = Number(btn.dataset.delta);
+          const prevHp = st.hp;
           st.hp = Math.max(0, Math.min(st.maxHp, st.hp + delta));
+          if (window.CombatUX && st.hp !== prevHp) window.CombatUX.markHpFlash('st:' + actor.id + ':' + idx, st.hp - prevHp);
           saveCombatState(); renderCombat(); return;
         }
         if (act === 'shield-delta') {
@@ -2308,6 +2451,55 @@ function renderWorldMap() {
           saveCombatState(); renderCombat();
         }
       });
+      if (window.CombatUX) {
+        window.CombatUX.init({
+          applyHpDelta: ({ type, actorId, idx, delta }) => {
+            const actor = combatState.actors.find(x => x.id === actorId);
+            if (!actor || !delta) return;
+            if (type === 'summon') {
+              const sm = actor.summons && actor.summons[idx];
+              if (!sm) return;
+              const nextHp = Math.max(0, Math.min(sm.maxHp, sm.hp + delta));
+              if (nextHp === sm.hp) return;
+              pushCombatUndo();
+              sm.hp = nextHp;
+              window.CombatUX.markHpFlash('sm:' + actor.id + ':' + idx, delta);
+              if (sm.hp === 0) {
+                actor.summons.splice(idx, 1);
+                showToast(`${sm.name} defeated`);
+              }
+              saveCombatState(); renderCombat();
+            } else {
+              const st = actor.standees && actor.standees[idx];
+              if (!st) return;
+              const nextHp = Math.max(0, Math.min(st.maxHp, st.hp + delta));
+              if (nextHp === st.hp) return;
+              pushCombatUndo();
+              st.hp = nextHp;
+              window.CombatUX.markHpFlash('st:' + actor.id + ':' + idx, delta);
+              saveCombatState(); renderCombat();
+            }
+          },
+          setElementHotkey: (elemId, waning) => {
+            pushCombatUndo(`Element ${elemId}`);
+            const cur = combatState.elements[elemId] || 0;
+            combatState.elements[elemId] = waning ? (cur === 1 ? 0 : 1) : (cur === 2 ? 0 : 2);
+            saveCombatState(); renderCombat();
+          },
+          prevTurn: () => {
+            const ordered = combatState.actors.slice().sort((a, b) => (Number(a.initiative) || 99) - (Number(b.initiative) || 99));
+            const curIdx = ordered.findIndex(a => a.turnState === 'current');
+            if (curIdx <= 0) return;
+            pushCombatUndo('Previous Turn');
+            ordered[curIdx].turnState = 'notDone';
+            ordered[curIdx].done = false;
+            ordered[curIdx - 1].turnState = 'current';
+            ordered[curIdx - 1].done = false;
+            saveCombatState(); renderCombat();
+            if (window.CombatUX) window.CombatUX.scrollToActiveActor();
+          }
+        });
+      }
 
       // === Tap-to-Zoom Card Modal Close (Close button, backdrop tap, Escape) ===
       const zoomModalEl = document.getElementById('combat-zoom-modal');

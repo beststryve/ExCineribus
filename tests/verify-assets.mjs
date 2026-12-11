@@ -234,6 +234,50 @@ if (!fs.existsSync(storyPath)) {
   }
 }
 
+
+console.log('7. Checking campaign.json schema, offline PWA zero-CDN rule, and sw.js precache completeness...');
+const validStatuses = new Set(['complete', 'unlocked', 'blocked', 'database']);
+const scList = Array.isArray(campaign?.scenarios) ? campaign.scenarios : [];
+if (scList.length === 0) fail('campaign.json: scenarios array is empty');
+let scChecked = 0;
+for (const row of scList) {
+  if (!row.id || !row.title) fail(`campaign.json: entry missing id or title -> ${JSON.stringify(row).slice(0, 80)}`);
+  if (row.entryType === 'character') continue;
+  scChecked++;
+  if (!validStatuses.has(row.status)) {
+    fail(`campaign.json: scenario ${row.number || row.id} has invalid/missing status (${row.status})`);
+  }
+  if (row.status === 'unlocked' && row.conclusion && row.conclusion.pending !== true) {
+    fail(`campaign.json: unlocked scenario ${row.number || row.id} leaks conclusion text`);
+  }
+}
+ok(`campaign.json schema valid (${scChecked} scenario entries + ${scList.length - scChecked} character milestones)`);
+
+if (fs.existsSync(path.join(ROOT, 'assets-bundle.js'))) {
+  fail('Dead 5.4MB assets-bundle.js still present in repository root');
+} else {
+  ok('Dead assets-bundle.js removed');
+}
+
+const swEntries = new Set(shellMatch ? [...shellMatch[1].matchAll(/['"]([^'"]+)['"]/g)].map(m => m[1]) : []);
+for (const htmlFile of ['index.html', 'player.html']) {
+  const html = fs.readFileSync(path.join(ROOT, htmlFile), 'utf8');
+  if (/cdn\.tailwindcss\.com/i.test(html)) fail(`${htmlFile}: still references external cdn.tailwindcss.com (breaks offline PWA)`);
+  if (/fonts\.googleapis\.com/i.test(html)) fail(`${htmlFile}: still references external fonts.googleapis.com (breaks offline PWA)`);
+  for (const href of [...html.matchAll(/<link[^>]+rel=["']stylesheet["'][^>]+href=["'](\.\/[^"']+)["']/gi)].map(m => m[1])) {
+    if (!swEntries.has(href)) fail(`sw.js drift: ${href} loaded by ${htmlFile} is missing from SHELL_ASSETS`);
+  }
+  for (const src of [...html.matchAll(/<script[^>]+src=["'](\.\/[^"']+)["'][^>]*><\/script>/gi)].map(m => m[1])) {
+    if (!swEntries.has(src)) fail(`sw.js drift: ${src} loaded by ${htmlFile} is missing from SHELL_ASSETS`);
+  }
+}
+const stylesSrc = fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8');
+for (const fontUrl of [...stylesSrc.matchAll(/url\(['"](\.\/assets\/fonts\/[^'"]+)['"]\)/g)].map(m => m[1])) {
+  assertFileExists(fontUrl, 'Self-hosted font');
+  if (!swEntries.has(fontUrl)) fail(`sw.js drift: self-hosted font ${fontUrl} is missing from SHELL_ASSETS`);
+}
+ok('Offline PWA zero-CDN check & sw.js precache completeness passed');
+
 if (failures > 0) {
   console.error(`\nAsset verification FAILED with ${failures} error(s).`);
   process.exit(1);

@@ -4,11 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Ex Cineribus — Player View</title>
-  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="./js/icons.js"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>window.EX_CINERIBUS_ROLE = 'player';</script>
+  <link rel="stylesheet" href="./tailwind.css" />
   <link rel="stylesheet" href="./styles.css" />
   <link rel="manifest" href="./player-manifest.webmanifest" />
   <meta name="theme-color" content="#111013" />
@@ -503,48 +501,7 @@
       
 
       <!-- X-Haven Add Summon Modal -->
-      <div id="combat-summon-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="w-full max-w-md bg-stone-950 border border-[#3f2027] rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
-          <div class="px-4 py-3 border-b border-[#3f2027] flex items-center justify-between">
-            <div>
-              <h3 id="combat-summon-title" class="text-sm font-semibold text-amber-200">Add Summon</h3>
-              <p class="text-[11px] text-stone-400">Pick token color, # (if numbered), then select summon</p>
-            </div>
-            <button type="button" id="combat-summon-close" class="p-1 text-stone-400 hover:text-stone-200"><i data-lucide="x" class="w-4 h-4"></i></button>
-          </div>
-          <div class="p-4 space-y-3 overflow-y-auto text-xs">
-            <div>
-              <div class="text-[10px] uppercase tracking-wider text-stone-400 mb-1.5">Token Color (for numbered / item / custom summons)</div>
-              <div id="combat-summon-colors" class="grid grid-cols-8 gap-1.5"></div>
-            </div>
-            <div>
-              <div class="text-[10px] uppercase tracking-wider text-stone-400 mb-1.5">Token Number (1–8)</div>
-              <div id="combat-summon-nrs" class="grid grid-cols-8 gap-1.5"></div>
-            </div>
-            <div class="flex items-center justify-between pt-1 border-t border-[#3f2027]/70">
-              <span class="text-[10px] uppercase tracking-wider text-amber-300 font-semibold">Class &amp; Item Summons</span>
-              <label class="inline-flex items-center gap-1.5 text-[11px] text-stone-300 cursor-pointer">
-                <input type="checkbox" id="combat-summon-show-all" class="rounded border-stone-600 bg-stone-900 text-amber-500" />
-                <span>Show higher levels</span>
-              </label>
-            </div>
-            <div id="combat-summon-list" class="space-y-1.5 max-h-60 overflow-y-auto pr-1"></div>
-            <div class="pt-2 border-t border-[#3f2027]/70 space-y-2">
-              <div class="text-[10px] uppercase tracking-wider text-stone-400 font-semibold">Custom Summon</div>
-              <div class="grid grid-cols-4 gap-1.5">
-                <input id="combat-custom-summon-name" type="text" placeholder="Name" class="col-span-4 px-2.5 py-1.5 rounded-lg bg-[#211216] border border-[#3f2027] text-stone-100 text-xs" />
-                <input id="combat-custom-summon-hp" type="number" min="1" max="50" value="2" placeholder="HP" class="px-2 py-1.5 rounded-lg bg-[#211216] border border-[#3f2027] text-stone-100 text-xs" title="HP" />
-                <input id="combat-custom-summon-move" type="number" min="0" max="10" value="2" placeholder="Move" class="px-2 py-1.5 rounded-lg bg-[#211216] border border-[#3f2027] text-stone-100 text-xs" title="Move" />
-                <input id="combat-custom-summon-atk" type="number" min="0" max="10" value="2" placeholder="Atk" class="px-2 py-1.5 rounded-lg bg-[#211216] border border-[#3f2027] text-stone-100 text-xs" title="Attack" />
-                <input id="combat-custom-summon-rng" type="number" min="0" max="10" value="0" placeholder="Rng" class="px-2 py-1.5 rounded-lg bg-[#211216] border border-[#3f2027] text-stone-100 text-xs" title="Range" />
-              </div>
-              <button type="button" id="combat-custom-summon-add" class="w-full py-1.5 rounded-lg bg-amber-600/25 border border-amber-500/50 hover:bg-amber-600/40 text-amber-200 font-semibold text-xs">+ Add Custom Summon</button>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Add Monster / Ally Modal -->
+    
       
 
     </main>
@@ -555,16 +512,12 @@
     <div id="toast-banner" class="hidden fixed bottom-4 right-4 z-50 px-3.5 py-2 rounded-lg border border-amber-500/40 bg-[#211216]/95 text-amber-100 text-xs font-medium shadow-xl backdrop-blur"></div>
   </div>
 
-    <script src="./js/campaign-data-player.js"></script>
-  <script src="./js/app-core-player.js"></script>
-  <script src="./js/xhaven-data.js"></script>
-  <script src="./js/combat-player.js"></script>
-  <script src="./js/combat-ux.js"></script>
-  <script src="./js/combat-decks-log.js"></script>
+    <script src="./js/campaign-data.js"></script>
+  <script src="./js/app-core.js"></script>
   <script src="./js/story.js"></script>
   <script src="./js/flowchart.js"></script>
   <script src="./js/home-nav.js"></script>
-  <script src="./js/views-and-events-player.js"></script>
+  <script src="./js/views-and-events.js"></script>
   <script src="./js/sw-register.js"></script>
 </body>
 </html>

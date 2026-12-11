@@ -287,17 +287,6 @@ const XHAVEN_GH2 = {"classes":{"Bruiser":{"health":[10,12,14,16,18,20,22,24,26],
       }
       return `./assets/monsters/${encodeURIComponent(fn)}`;
     }
-    function resolvePortraitUrl(rawUrl) {
-      if (!rawUrl) return '';
-      const str = String(rawUrl).trim();
-      if (!str || str.startsWith('artifacts/')) return '';
-      if (str.startsWith('data:') || str.startsWith('http://') || str.startsWith('https://')) return str;
-      const baseName = str.replace(/^\.?\/?assets\/(?:portraits\/)?/i, '').replace(/^\/+/, '');
-      if (typeof PORTRAIT_IMAGE_MAP !== 'undefined' && PORTRAIT_IMAGE_MAP[baseName]) {
-        return PORTRAIT_IMAGE_MAP[baseName];
-      }
-      return `./assets/${encodeURIComponent(baseName)}`;
-    }
 
     function getPartyPortraitUrl(actor) {
       if (!actor) return '';

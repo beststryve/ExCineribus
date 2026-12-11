@@ -1,4 +1,5 @@
-const STORAGE_KEY = 'gh2e_master_ui_v1';
+const IS_GM = (typeof window !== 'undefined' && window.EX_CINERIBUS_ROLE === 'gm') || Boolean(typeof document !== 'undefined' && document.getElementById('gm-tools-btn'));
+    const STORAGE_KEY = IS_GM ? 'gh2e_master_ui_v1' : 'gh2e_player_ui_v1';
     const LEGACY_STORAGE_KEY = 'gh2e_timeline_ui_v1';
     let state = {
       activeTab: 'home',
@@ -41,7 +42,7 @@ const STORAGE_KEY = 'gh2e_master_ui_v1';
 
     try {
       let saved = localStorage.getItem(STORAGE_KEY);
-      if (!saved) {
+      if (!saved && IS_GM) {
         saved = localStorage.getItem(LEGACY_STORAGE_KEY);
         if (saved) localStorage.setItem(STORAGE_KEY, saved);
       }
@@ -96,6 +97,7 @@ const STORAGE_KEY = 'gh2e_master_ui_v1';
     }
 
     function hasUnsavedLocalEdits() {
+      if (!IS_GM) return false;
       return Boolean(
         state.dirtyCampaign ||
         (state.completedNumbers && state.completedNumbers.size > 0) ||
@@ -297,7 +299,7 @@ const STORAGE_KEY = 'gh2e_master_ui_v1';
                 </div>
 
                 <div class="flex items-center gap-1.5">
-                  <button
+${IS_GM ? `                  <button
                     type="button"
                     data-action="edit-scenario"
                     data-id="${sc.id}"
@@ -305,7 +307,7 @@ const STORAGE_KEY = 'gh2e_master_ui_v1';
                     title="Edit entry text"
                   >
                     <i data-lucide="pencil" class="w-4 h-4"></i>
-                  </button>
+                  </button>` : ''}
                   <button
                     type="button"
                     data-action="pin"
@@ -604,7 +606,7 @@ const STORAGE_KEY = 'gh2e_master_ui_v1';
           }
           applyCampaignPayload(remote, true, false);
           render();
-          showToast(`Campaign synced to v${remoteVer}`);
+          showToast(IS_GM ? `Campaign synced to v${remoteVer}` : `Campaign updated to v${remoteVer}`);
         } else if (manual) {
           showToast(hasUnsavedLocalEdits() ? `Local GM edits pending publish (base v${CAMPAIGN_VERSION})` : `Up to date (v${CAMPAIGN_VERSION})`);
         }
@@ -775,6 +777,8 @@ const STORAGE_KEY = 'gh2e_master_ui_v1';
         gh2eCardFetchStatus = 'error';
       }
       if (state.activeTab === 'builder') renderBuilder();
+      if (state.activeTab === 'flowchart' && typeof renderFlowchart === 'function') renderFlowchart();
+      if (!IS_GM && state.activeTab === 'combat') state.activeTab = 'home';
     }
 
     function resolveClassFolder(clsObj) {
@@ -917,4 +921,16 @@ const STORAGE_KEY = 'gh2e_master_ui_v1';
           </button>
         `;
       }).join('');
+    }
+
+    function resolvePortraitUrl(rawUrl) {
+      if (!rawUrl) return '';
+      const str = String(rawUrl).trim();
+      if (!str || str.startsWith('artifacts/')) return '';
+      if (str.startsWith('data:') || str.startsWith('http://') || str.startsWith('https://')) return str;
+      const baseName = str.replace(/^\.?\/?assets\/(?:portraits\/)?/i, '').replace(/^\/+/, '');
+      if (typeof PORTRAIT_IMAGE_MAP !== 'undefined' && PORTRAIT_IMAGE_MAP[baseName]) {
+        return PORTRAIT_IMAGE_MAP[baseName];
+      }
+      return `./assets/${encodeURIComponent(baseName)}`;
     }

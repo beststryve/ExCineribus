@@ -1,26 +1,23 @@
-const CACHE_NAME = 'ex-cineribus-shell-v41';
+const CACHE_NAME = 'ex-cineribus-shell-v42';
 const SHELL_ASSETS = [
   './',
   './index.html',
   './player.html',
+  './tailwind.css',
   './styles.css',
   './js/icons.js',
   './js/gm-pin.js',
   './js/xhaven-data.js',
-  './js/campaign-data-master.js',
-  './js/app-core-master.js',
-  './js/combat-master.js',
-  './js/views-and-events-master.js',
-  './js/campaign-data-player.js',
-  './js/app-core-player.js',
-  './js/combat-player.js',
+  './js/campaign-data.js',
+  './js/app-core.js',
+  './js/combat.js',
   './js/combat-ux.js',
   './js/combat-decks-log.js',
-  './js/views-and-events-player.js',
   './js/story.js',
   './js/flowchart.js',
   './js/complete-scenario.js',
   './js/home-nav.js',
+  './js/views-and-events.js',
   './js/sw-register.js',
   './manifest.webmanifest',
   './player-manifest.webmanifest',
@@ -41,6 +38,8 @@ const SHELL_ASSETS = [
   './assets/bg/dark_bg.png',
   './assets/psd/gloomhaven-bar.png',
   './assets/psd/character-bar.png',
+  './assets/fonts/cinzel-latin.woff2',
+  './assets/fonts/inter-latin.woff2',
   './assets/fonts/PirataOne-Gloomhaven.ttf',
   './assets/fonts/GermaniaOne-Regular.ttf',
   './assets/fonts/majallab.ttf',
@@ -124,7 +123,7 @@ self.addEventListener('fetch', (event) => {
     caches.match(event.request).then((cached) => {
       if (cached) return cached;
       return fetch(event.request).then((res) => {
-        if (res && res.ok && res.status === 200) {
+        if (res.ok && res.status === 200) {
           const copy = res.clone();
           caches.open(CACHE_NAME).then((c) => c.put(event.request, copy));
         }

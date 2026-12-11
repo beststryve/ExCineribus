@@ -93,7 +93,12 @@ async function runTests() {
 
       const pageErrors = [];
       const failedLocalReqs = [];
+      const forbiddenCdnReqs = [];
       page.on('pageerror', (err) => pageErrors.push(err.message));
+      page.on('request', (req) => {
+        const u = req.url();
+        if (/cdn\.tailwindcss\.com|fonts\.googleapis\.com|fonts\.gstatic\.com/i.test(u)) forbiddenCdnReqs.push(u);
+      });
       page.on('response', (res) => {
         if (res.url().startsWith(baseUrl) && res.status() >= 400) {
           failedLocalReqs.push(`${res.status()} ${res.url()}`);
@@ -193,6 +198,40 @@ async function runTests() {
       }
       await assertAllVisibleImagesLoaded(page, `${entry.file} Party Tab`);
       console.log(`  [PASS] Party tab portraits & bios loaded (${partyCount} active + ${prevCount} previous members, 0 broken images)`);
+
+      // 2b. Full-App Tab Sweep: Flowchart, People, Locations, Achievements, Factions, Story So Far, Character Builder
+      await openTab(page, 'flowchart');
+      const fcSvgNodes = await page.locator('#view-flowchart svg g').count();
+      if (fcSvgNodes < 5) {
+        throw new Error(`${entry.file}: Flowchart SVG did not render nodes (found ${fcSvgNodes})`);
+      }
+      await openTab(page, 'figures');
+      const figCards = await page.locator('#figures-container > div').count();
+      if (figCards < 5) {
+        throw new Error(`${entry.file}: People tab rendered too few cards (${figCards})`);
+      }
+      await openTab(page, 'recorded-locations');
+      const locCards = await page.locator('#locations-container > *').count();
+      if (locCards < 5) {
+        throw new Error(`${entry.file}: Locations tab rendered too few cards (${locCards})`);
+      }
+      await openTab(page, 'achievements');
+      if (!(await page.locator('#view-achievements').isVisible())) {
+        throw new Error(`${entry.file}: Achievements & Events tab not visible`);
+      }
+      await openTab(page, 'factions');
+      const facCards = await page.locator('#factions-container > div').count();
+      if (facCards < 3) {
+        throw new Error(`${entry.file}: Guilds and Factions tab expected >= 3 cards, found ${facCards}`);
+      }
+      await openTab(page, 'story');
+      await page.waitForTimeout(300);
+      await assertAllVisibleImagesLoaded(page, `${entry.file} Story So Far Tab`);
+      await openTab(page, 'builder');
+      if (!(await page.locator('#view-builder').isVisible())) {
+        throw new Error(`${entry.file}: Character Builder tab not visible`);
+      }
+      console.log(`  [PASS] Full-app tab sweep passed (Flowchart ${fcSvgNodes} nodes, People ${figCards}, Locations ${locCards}, Achievements, Factions ${facCards}, Story artwork, Builder)`);
 
       // 3. Combat Tab (Master dashboard, or Player if enabled)
       const combatTab = page.locator('button[data-tab="combat"]');
@@ -499,6 +538,9 @@ async function runTests() {
       }
       if (failedLocalReqs.length > 0) {
         throw new Error(`${entry.file} failed local HTTP requests: ${failedLocalReqs.join(' | ')}`);
+      }
+      if (forbiddenCdnReqs.length > 0) {
+        throw new Error(`${entry.file} made forbidden external CDN request(s): ${forbiddenCdnReqs.join(' | ')}`);
       }
       console.log(`  [PASS] Zero console/page errors & zero 404s on ${entry.file}`);
 

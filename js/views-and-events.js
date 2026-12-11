@@ -194,14 +194,14 @@ function renderWorldMap() {
                   </div>
                 </div>
                 <div class="flex flex-wrap items-center gap-1.5 shrink-0">
-                  ${isCurrent ? `
+                  ${isCurrent ? (IS_GM ? `
                     <label class="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-amber-500/45 bg-[#211216] text-[11px] font-semibold text-amber-200" title="Character Level (links directly to Combat HP & Scenario Level)">
                       <span>Lv</span>
                       <select data-action="party-level" data-id="${escapeHtml(m.id)}" class="bg-transparent text-amber-200 font-bold focus:outline-none cursor-pointer">
                         ${[1,2,3,4,5,6,7,8,9].map(lv => `<option value="${lv}" class="bg-stone-950 text-stone-100" ${Number(m.level || 3) === lv ? 'selected' : ''}>${lv}</option>`).join('')}
                       </select>
                     </label>
-                  ` : ''}
+                  ` : `<span class="badge-amber text-[11px] font-semibold px-2 py-0.5 rounded border shrink-0">Lv ${Number(m.level || 3)}</span>`) : ''}
                   <span class="${statusCls} text-[11px] font-semibold px-2 py-0.5 rounded border">
                     ${escapeHtml(m.status)}
                   </span>
@@ -237,7 +237,7 @@ function renderWorldMap() {
                     ` : (!img ? '<p class="text-xs text-stone-400">No bio or portrait added yet.</p>' : '')}
                   </div>
                 </div>
-                <div class="pt-3 border-t border-[#3f2027]/70 space-y-2.5">
+                ${IS_GM ? `<div class="pt-3 border-t border-[#3f2027]/70 space-y-2.5">
                   <div class="flex flex-wrap items-center justify-between gap-2">
                     <label class="text-xs font-semibold uppercase tracking-wider text-stone-400" for="bio-${escapeHtml(m.id)}">Bio / Notes</label>
                     <label class="px-2.5 py-1 rounded-md border border-stone-700 bg-[#211216] text-stone-300 hover:text-white text-[11px] font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors">
@@ -254,7 +254,7 @@ function renderWorldMap() {
                     placeholder="Add character bio or session notes..."
                     class="w-full px-3 py-2 text-xs rounded-lg bg-[#211216] border border-[#3f2027] text-stone-100 placeholder-stone-500 focus:outline-none focus:border-amber-500/60"
                   >${escapeHtml(bioText)}</textarea>
-                </div>
+                </div>` : ''}
               </div>
             ` : ''}
           </div>
@@ -316,9 +316,9 @@ function renderWorldMap() {
               <p class="text-xs text-amber-300/90">${escapeHtml(fig.affiliation)}</p>
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
-              <button type="button" data-action="edit-figure" data-name="${escapeHtml(fig.key)}" class="p-1.5 rounded-lg border border-[#3f2027] bg-[#211216] text-stone-400 hover:text-amber-200 hover:border-amber-500/40 transition-colors" title="Edit bio">
+              ${IS_GM ? `<button type="button" data-action="edit-figure" data-name="${escapeHtml(fig.key)}" class="p-1.5 rounded-lg border border-[#3f2027] bg-[#211216] text-stone-400 hover:text-amber-200 hover:border-amber-500/40 transition-colors" title="Edit bio">
                 <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
-              </button>
+              </button>` : ''}
               <i data-lucide="user" class="w-4 h-4 text-stone-500"></i>
             </div>
           </div>
@@ -416,7 +416,7 @@ function renderWorldMap() {
         const hasIntro = Boolean(sc && Array.isArray(sc.summary) && sc.summary.length > 0);
         const hasConclusion = Boolean(u.isLogged && sc && sc.conclusion && Array.isArray(sc.conclusion.events) && sc.conclusion.events.length > 0);
         const isExpanded = hasIntro && state.unlockExpandedIds.has(u.number);
-        const hasActions = Boolean((!u.isLogged && !isBlocked) || (sc && sc.status === 'unlocked') || hasIntro);
+        const hasActions = IS_GM ? Boolean((IS_GM && !u.isLogged && !isBlocked) || (sc && sc.status === 'unlocked') || hasIntro) : Boolean(hasIntro);
 
         return `
           <div class="card-surface border rounded-xl overflow-hidden transition-colors flex flex-col justify-between ${isBlocked ? 'opacity-75 border-red-900/50' : ''} ${isExpanded ? 'sm:col-span-2 lg:col-span-3' : ''}">
@@ -436,7 +436,7 @@ function renderWorldMap() {
               ${hasActions ? `
                 <div class="pt-2.5 border-t border-[#3f2027]/70 flex flex-wrap items-center justify-between gap-2">
                   <div class="flex flex-wrap items-center gap-1.5">
-                    ${sc && sc.status === 'unlocked' && !isBlocked ? `
+                    ${IS_GM && sc && sc.status === 'unlocked' && !isBlocked ? `
                       <button
                         type="button"
                         data-action="toggle-complete"
@@ -450,7 +450,7 @@ function renderWorldMap() {
                         <span>${u.isLogged ? 'Undo' : 'Complete'}</span>
                       </button>
                     ` : ''}
-                    ${!u.isLogged && !isBlocked ? `
+                    ${IS_GM && !u.isLogged && !isBlocked ? `
                       <button
                         type="button"
                         data-action="open-in-combat"
@@ -710,7 +710,8 @@ function renderWorldMap() {
       document.getElementById('view-map').classList.toggle('hidden', state.activeTab !== 'map');
       document.getElementById('view-flowchart').classList.toggle('hidden', state.activeTab !== 'flowchart');
       document.getElementById('view-builder').classList.toggle('hidden', state.activeTab !== 'builder');
-      document.getElementById('view-combat').classList.toggle('hidden', state.activeTab !== 'combat');
+      if (!IS_GM && state.activeTab === 'combat') state.activeTab = 'home';
+      const _vc = document.getElementById('view-combat'); if (_vc) _vc.classList.toggle('hidden', state.activeTab !== 'combat');
       document.getElementById('view-locations').classList.toggle('hidden', state.activeTab !== 'locations');
       document.getElementById('view-recorded-locations').classList.toggle('hidden', state.activeTab !== 'recorded-locations');
       document.getElementById('view-achievements').classList.toggle('hidden', state.activeTab !== 'achievements');
@@ -800,7 +801,7 @@ function renderWorldMap() {
       if (state.activeTab === 'builder') renderBuilder();
       if (state.activeTab === 'flowchart') renderFlowchart();
       if (state.activeTab === 'story' && typeof renderStory === 'function') renderStory();
-      if (state.activeTab === 'combat') renderCombat();
+      if (state.activeTab === 'combat' && typeof renderCombat === 'function') renderCombat();
       if (window.lucide && typeof window.lucide.createIcons === 'function') {
         window.lucide.createIcons();
       }
@@ -3019,6 +3020,7 @@ function renderWorldMap() {
       }, { passive: false });
     }
 
+    if (IS_GM) {
     const exportBtn = document.getElementById('export-json-btn');
     const importBtn = document.getElementById('import-json-btn');
     const importInput = document.getElementById('import-json-input');
@@ -3563,6 +3565,8 @@ function renderWorldMap() {
       });
     }
 
+    }
+
     render();
 
     const gmToolsBtn = document.getElementById('gm-tools-btn');
@@ -3658,6 +3662,6 @@ function renderWorldMap() {
       });
     }
 
-    syncPartyLevelsToCombat();
-    populateCombatScenarioPicker();
+    if (typeof syncPartyLevelsToCombat === 'function') syncPartyLevelsToCombat();
+    if (typeof populateCombatScenarioPicker === 'function') populateCombatScenarioPicker();
     initWithSplash();

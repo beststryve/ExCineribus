@@ -72,148 +72,123 @@
   </div>
   <script src="./js/gm-pin.js"></script>
 
-  <div class="max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
-    <!-- Header -->
-    <header class="gh-header-frame mb-6 p-4 sm:p-5 rounded-2xl">
-      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <div class="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-amber-400/90 mb-1">
-            <i data-lucide="compass" class="w-4 h-4"></i>
-            <span>Campaign Reference</span>
-          </div>
-          <h1 class="gh-display text-3xl sm:text-4xl font-normal tracking-wide text-amber-100">
-            Ex Cineribus
-          </h1>
-          <p class="text-sm text-stone-400 mt-1">
-            Welcome to the GM dashboard
-          </p>
-        </div>
-
-        <!-- Live Stats -->
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-left">
-          <div class="gh-stat-tile px-3 py-2 rounded-xl">
-            <div class="text-[11px] uppercase tracking-wider text-stone-400">Complete</div>
-            <div id="stat-scenarios" class="text-lg font-bold text-stone-100">0</div>
-          </div>
-          <div class="gh-stat-tile px-3 py-2 rounded-xl">
-            <div class="text-[11px] uppercase tracking-wider text-stone-400">Unlocked</div>
-            <div id="stat-unlocked" class="text-lg font-bold text-amber-300">0</div>
-          </div>
-          <div class="gh-stat-tile px-3 py-2 rounded-xl">
-            <div class="text-[11px] uppercase tracking-wider text-stone-400">People</div>
-            <div id="stat-figures" class="text-lg font-bold text-stone-100">0</div>
-          </div>
-          <div class="gh-stat-tile px-3 py-2 rounded-xl">
-            <div class="text-[11px] uppercase tracking-wider text-stone-400">Locations</div>
-            <div id="stat-locations" class="text-lg font-bold text-stone-100">0</div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Navigation & Controls -->
-      <div class="mt-5 flex flex-col gap-2.5">
-        <nav class="flex flex-wrap items-center gap-1 bg-[#221317]/90 p-1 rounded-lg border border-[#3f2027] w-fit max-w-full" aria-label="Views">
+  <div class="max-w-5xl mx-auto px-4 sm:px-6 py-3 sm:py-4">
+    <!-- Compact Sticky Top Bar + Collapsible Hamburger Menu (Milestone 6) -->
+    <div id="nav-drawer-backdrop" class="hidden fixed inset-0 z-30 bg-black/60 backdrop-blur-[2px]" aria-hidden="true"></div>
+    <div class="sticky top-2 z-40 mb-4 relative">
+      <header id="compact-topbar" class="gh-compact-topbar px-3 sm:px-4 py-2 rounded-xl flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 sm:gap-3 min-w-0">
           <button
-            id="tab-timeline"
+            id="nav-menu-toggle"
             type="button"
-            class="tab-btn whitespace-nowrap px-2.5 py-1.5 rounded-md text-xs sm:text-sm font-medium transition-colors bg-red-900/45 text-amber-200 border border-amber-500/50"
-            data-tab="timeline"
+            aria-expanded="false"
+            aria-controls="nav-drawer"
+            aria-label="Toggle campaign menu"
+            class="gh-hamburger-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold shrink-0"
           >
+            <span class="gh-hamburger-bars" aria-hidden="true">
+              <span></span><span></span><span></span>
+            </span>
+            <span class="hidden sm:inline">Menu</span>
+          </button>
+
+          <button
+            id="nav-home-btn"
+            type="button"
+            title="Return to Campaign Cover"
+            class="flex items-center gap-2 min-w-0 text-left group focus:outline-none"
+          >
+            <i data-lucide="compass" class="w-4 h-4 text-amber-400 shrink-0 group-hover:rotate-12 transition-transform"></i>
+            <span class="gh-display text-lg sm:text-xl font-normal tracking-wide text-amber-100 group-hover:text-amber-200 truncate">Ex Cineribus</span>
+          </button>
+
+          <span id="active-tab-pill" class="hidden px-2 py-0.5 rounded-md text-[11px] font-semibold bg-red-900/45 text-amber-200 border border-amber-500/40 truncate">
             Timeline
-          </button>
-          <button
-            id="tab-story"
-            type="button"
-            class="tab-btn whitespace-nowrap px-2.5 py-1.5 rounded-md text-xs sm:text-sm font-medium transition-colors text-stone-400 hover:text-stone-200 border border-transparent"
-            data-tab="story"
-          >
-            Story So Far
-          </button>
-          <button
-            id="tab-locations"
-            type="button"
-            class="tab-btn whitespace-nowrap px-2.5 py-1.5 rounded-md text-xs sm:text-sm font-medium transition-colors text-stone-400 hover:text-stone-200 border border-transparent"
-            data-tab="locations"
-          >
-            Scenario Guide
-          </button>
-          <button
-            id="tab-map"
-            type="button"
-            class="tab-btn whitespace-nowrap px-2.5 py-1.5 rounded-md text-xs sm:text-sm font-medium transition-colors text-stone-400 hover:text-stone-200 border border-transparent"
-            data-tab="map"
-          >
-            World Map
-          </button>
-          <button
-            id="tab-flowchart"
-            type="button"
-            class="tab-btn whitespace-nowrap px-2.5 py-1.5 rounded-md text-xs sm:text-sm font-medium transition-colors text-stone-400 hover:text-stone-200 border border-transparent"
-            data-tab="flowchart"
-          >
-            Flowchart
-          </button>
+          </span>
+        </div>
 
+        <div class="flex items-center gap-1.5 shrink-0">
           <button
-            id="tab-figures"
+            id="topbar-search-toggle"
             type="button"
-            class="tab-btn whitespace-nowrap px-2.5 py-1.5 rounded-md text-xs sm:text-sm font-medium transition-colors text-stone-400 hover:text-stone-200 border border-transparent"
-            data-tab="figures"
+            title="Search &amp; filter campaign"
+            aria-label="Search and filter campaign"
+            class="relative p-1.5 rounded-lg border border-[#3f2027] bg-[#211216] text-stone-300 hover:text-amber-200 hover:border-amber-500/50 transition-colors"
           >
-            People
-          </button>
-          <button
-            id="tab-party"
-            type="button"
-            class="tab-btn whitespace-nowrap px-2.5 py-1.5 rounded-md text-xs sm:text-sm font-medium transition-colors text-stone-400 hover:text-stone-200 border border-transparent"
-            data-tab="party"
-          >
-            Party
+            <i data-lucide="search" class="w-3.5 h-3.5"></i>
+            <span id="topbar-filter-dot" class="hidden absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-amber-400 ring-2 ring-[#161419]"></span>
           </button>
           <button
-            id="tab-recorded-locations"
+            id="sync-campaign-btn"
             type="button"
-            class="tab-btn whitespace-nowrap px-2.5 py-1.5 rounded-md text-xs sm:text-sm font-medium transition-colors text-stone-400 hover:text-stone-200 border border-transparent"
-            data-tab="recorded-locations"
+            class="p-1.5 rounded-lg border border-[#3f2027] bg-[#211216] text-stone-400 hover:text-stone-100 hover:border-stone-700 transition-colors"
+            title="Check for campaign.json updates"
+            aria-label="Check for campaign updates"
           >
-            Locations
+            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
           </button>
-          <button
-            id="tab-achievements"
-            type="button"
-            class="tab-btn whitespace-nowrap px-2.5 py-1.5 rounded-md text-xs sm:text-sm font-medium transition-colors text-stone-400 hover:text-stone-200 border border-transparent"
-            data-tab="achievements"
-          >
-            Achievements &amp; Events
+        </div>
+      </header>
+
+      <!-- Collapsible Hamburger Dropdown Drawer -->
+      <div id="nav-drawer" class="hidden gh-nav-drawer absolute left-0 right-0 top-full mt-2 rounded-2xl p-4 sm:p-5 z-40 max-h-[82vh] overflow-y-auto space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-3 border-b border-[#3a3431]/80">
+          <div class="flex items-center justify-between gap-3">
+            <div>
+              <div class="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-amber-400/90">
+                <i data-lucide="compass" class="w-3.5 h-3.5"></i>
+                <span>Campaign Reference</span>
+              </div>
+              <p class="text-xs text-stone-400 mt-0.5">Welcome to the GM dashboard</p>
+            </div>
+            <button id="nav-drawer-close" type="button" aria-label="Close menu" class="sm:hidden p-1.5 rounded-lg border border-[#3f2027] bg-[#211216] text-stone-400 hover:text-stone-100">
+              <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+          </div>
+
+          <!-- Live Stats -->
+          <div class="grid grid-cols-4 gap-2 text-left">
+            <div class="gh-stat-tile px-2.5 py-1.5 rounded-xl">
+              <div class="text-[10px] uppercase tracking-wider text-stone-400">Complete</div>
+              <div id="stat-scenarios" class="text-base font-bold text-stone-100">0</div>
+            </div>
+            <div class="gh-stat-tile px-2.5 py-1.5 rounded-xl">
+              <div class="text-[10px] uppercase tracking-wider text-stone-400">Unlocked</div>
+              <div id="stat-unlocked" class="text-base font-bold text-amber-300">0</div>
+            </div>
+            <div class="gh-stat-tile px-2.5 py-1.5 rounded-xl">
+              <div class="text-[10px] uppercase tracking-wider text-stone-400">People</div>
+              <div id="stat-figures" class="text-base font-bold text-stone-100">0</div>
+            </div>
+            <div class="gh-stat-tile px-2.5 py-1.5 rounded-xl">
+              <div class="text-[10px] uppercase tracking-wider text-stone-400">Locations</div>
+              <div id="stat-locations" class="text-base font-bold text-stone-100">0</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Navigation Tabs -->
+        <nav class="flex flex-wrap items-center gap-1.5 bg-[#221317]/90 p-1.5 rounded-xl border border-[#3f2027]" aria-label="Views">
+          <button id="tab-home" type="button" class="tab-btn whitespace-nowrap px-2.5 py-1.5 rounded-md text-xs sm:text-sm font-medium transition-colors bg-red-900/45 text-amber-200 border border-amber-500/50 inline-flex items-center gap-1.5" data-tab="home">
+            <i data-lucide="home" class="w-3.5 h-3.5"></i><span>Home</span>
           </button>
-          <button
-            id="tab-factions"
-            type="button"
-            class="tab-btn whitespace-nowrap px-2.5 py-1.5 rounded-md text-xs sm:text-sm font-medium transition-colors text-stone-400 hover:text-stone-200 border border-transparent"
-            data-tab="factions"
-          >
-            Guilds and Factions
-          </button>
-                  <button
-            id="tab-builder"
-            type="button"
-            class="tab-btn whitespace-nowrap px-2.5 py-1.5 rounded-md text-xs sm:text-sm font-medium transition-colors text-stone-400 hover:text-stone-200 border border-transparent"
-            data-tab="builder"
-          >
-            Character Builder
-          </button>
-                  <button
-            id="tab-combat"
-            type="button"
-            class="tab-btn whitespace-nowrap px-2.5 py-1.5 rounded-md text-xs sm:text-sm font-medium transition-colors text-stone-400 hover:text-stone-200 border border-transparent"
-            data-tab="combat"
-          >
-            Combat
-          </button>
+          <button id="tab-timeline" type="button" class="tab-btn whitespace-nowrap px-2.5 py-1.5 rounded-md text-xs sm:text-sm font-medium transition-colors text-stone-400 hover:text-stone-200 border border-transparent" data-tab="timeline">Timeline</button>
+          <button id="tab-story" type="button" class="tab-btn whitespace-nowrap px-2.5 py-1.5 rounded-md text-xs sm:text-sm font-medium transition-colors text-stone-400 hover:text-stone-200 border border-transparent" data-tab="story">Story So Far</button>
+          <button id="tab-locations" type="button" class="tab-btn whitespace-nowrap px-2.5 py-1.5 rounded-md text-xs sm:text-sm font-medium transition-colors text-stone-400 hover:text-stone-200 border border-transparent" data-tab="locations">Scenario Guide</button>
+          <button id="tab-map" type="button" class="tab-btn whitespace-nowrap px-2.5 py-1.5 rounded-md text-xs sm:text-sm font-medium transition-colors text-stone-400 hover:text-stone-200 border border-transparent" data-tab="map">World Map</button>
+          <button id="tab-flowchart" type="button" class="tab-btn whitespace-nowrap px-2.5 py-1.5 rounded-md text-xs sm:text-sm font-medium transition-colors text-stone-400 hover:text-stone-200 border border-transparent" data-tab="flowchart">Flowchart</button>
+          <button id="tab-figures" type="button" class="tab-btn whitespace-nowrap px-2.5 py-1.5 rounded-md text-xs sm:text-sm font-medium transition-colors text-stone-400 hover:text-stone-200 border border-transparent" data-tab="figures">People</button>
+          <button id="tab-party" type="button" class="tab-btn whitespace-nowrap px-2.5 py-1.5 rounded-md text-xs sm:text-sm font-medium transition-colors text-stone-400 hover:text-stone-200 border border-transparent" data-tab="party">Party</button>
+          <button id="tab-recorded-locations" type="button" class="tab-btn whitespace-nowrap px-2.5 py-1.5 rounded-md text-xs sm:text-sm font-medium transition-colors text-stone-400 hover:text-stone-200 border border-transparent" data-tab="recorded-locations">Locations</button>
+          <button id="tab-achievements" type="button" class="tab-btn whitespace-nowrap px-2.5 py-1.5 rounded-md text-xs sm:text-sm font-medium transition-colors text-stone-400 hover:text-stone-200 border border-transparent" data-tab="achievements">Achievements &amp; Events</button>
+          <button id="tab-factions" type="button" class="tab-btn whitespace-nowrap px-2.5 py-1.5 rounded-md text-xs sm:text-sm font-medium transition-colors text-stone-400 hover:text-stone-200 border border-transparent" data-tab="factions">Guilds and Factions</button>
+          <button id="tab-builder" type="button" class="tab-btn whitespace-nowrap px-2.5 py-1.5 rounded-md text-xs sm:text-sm font-medium transition-colors text-stone-400 hover:text-stone-200 border border-transparent" data-tab="builder">Character Builder</button>
+          <button id="tab-combat" type="button" class="tab-btn whitespace-nowrap px-2.5 py-1.5 rounded-md text-xs sm:text-sm font-medium transition-colors text-stone-400 hover:text-stone-200 border border-transparent" data-tab="combat">Combat</button>
         </nav>
 
-        <div class="flex flex-wrap items-center gap-2">
-          <div class="relative flex-1 sm:flex-initial">
+        <!-- Filter & GM Controls -->
+        <div class="flex flex-wrap items-center gap-2 pt-1">
+          <div class="relative flex-1 min-w-[200px] sm:flex-initial">
             <i data-lucide="search" class="w-4 h-4 text-stone-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
             <input
               id="search-input"
@@ -221,39 +196,26 @@
               placeholder="Filter scenarios, figures, rewards..."
               class="w-full sm:w-72 pl-9 pr-8 py-1.5 text-sm rounded-lg bg-[#211216] border border-[#3f2027] text-stone-100 placeholder-stone-500 focus:outline-none focus:border-amber-500/60"
             />
-            <button
-              id="clear-search"
-              type="button"
-              class="hidden absolute right-2 top-1/2 -translate-y-1/2 text-stone-500 hover:text-stone-300"
-              aria-label="Clear search"
-            >
+            <button id="clear-search" type="button" class="hidden absolute right-2 top-1/2 -translate-y-1/2 text-stone-500 hover:text-stone-300" aria-label="Clear search">
               <i data-lucide="x" class="w-4 h-4"></i>
             </button>
           </div>
 
-          <button
-            id="toggle-pinned-only"
-            type="button"
-            class="px-3 py-1.5 text-sm rounded-lg border border-[#3f2027] bg-[#211216] text-stone-300 hover:border-stone-700 transition-colors flex items-center gap-1.5"
-          >
+          <button id="toggle-pinned-only" type="button" class="px-3 py-1.5 text-sm rounded-lg border border-[#3f2027] bg-[#211216] text-stone-300 hover:border-stone-700 transition-colors flex items-center gap-1.5">
             <i data-lucide="pin" class="w-3.5 h-3.5"></i>
             <span>Pinned</span>
           </button>
 
-          <button
-            id="toggle-expand-all"
-            type="button"
-            class="px-3 py-1.5 text-sm rounded-lg border border-[#3f2027] bg-[#211216] text-stone-300 hover:border-stone-700 transition-colors"
-          >
+          <button id="toggle-expand-all" type="button" class="px-3 py-1.5 text-sm rounded-lg border border-[#3f2027] bg-[#211216] text-stone-300 hover:border-stone-700 transition-colors">
             Collapse All
           </button>
 
-          <div class="flex items-center gap-1.5 ml-auto sm:ml-0 relative">
+          <div class="flex flex-wrap items-center gap-1.5 ml-auto sm:ml-0 relative">
             <button
               id="complete-scenario-open-btn"
               type="button"
               class="px-2.5 py-1.5 text-xs font-medium rounded-lg border border-emerald-600/50 bg-emerald-950/50 text-emerald-200 hover:bg-emerald-900/55 transition-colors inline-flex items-center gap-1.5"
-              title="Complete a scenario with guided conclusions, rewards, reputation, unlocks & blocked paths"
+              title="Complete a scenario with guided conclusions, rewards, reputation, unlocks &amp; blocked paths"
             >
               <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i>
               <span>Complete Scenario</span>
@@ -276,7 +238,7 @@
                 <span>GM Tools</span>
                 <i data-lucide="chevron-down" class="w-3.5 h-3.5"></i>
               </button>
-              <div id="gm-tools-menu" class="hidden absolute right-0 mt-1.5 w-48 rounded-xl border border-[#3f2027] bg-[#1a0d10] shadow-2xl p-1.5 z-40 space-y-1">
+              <div id="gm-tools-menu" class="hidden absolute right-0 mt-1.5 w-48 rounded-xl border border-[#3f2027] bg-[#1a0d10] shadow-2xl p-1.5 z-50 space-y-1">
                 <button id="publish-gh-btn" type="button" class="w-full text-left px-2.5 py-1.5 rounded-lg text-xs font-medium text-emerald-200 hover:bg-emerald-950/50 flex items-center gap-2">
                   <i data-lucide="upload-cloud" class="w-3.5 h-3.5"></i><span>Publish to GitHub</span>
                 </button>
@@ -295,24 +257,18 @@
               </div>
             </div>
             <input id="import-json-input" type="file" accept=".json,application/json" class="hidden" />
-            <button
-              id="sync-campaign-btn"
-              type="button"
-              class="p-1.5 rounded-lg border border-[#3f2027] bg-[#211216] text-stone-400 hover:text-stone-100 hover:border-stone-700 transition-colors"
-              title="Check for campaign.json updates"
-              aria-label="Check for campaign updates"
-            >
-              <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
-            </button>
           </div>
         </div>
       </div>
-    </header>
+    </div>
 
     <!-- Main Content -->
     <main id="main-content">
+      <!-- Book-Cover Homepage View (Milestone 6) -->
+      <section id="view-home" aria-label="Campaign Homepage"></section>
+
       <!-- Timeline View -->
-      <section id="view-timeline" aria-label="Campaign Timeline">
+      <section id="view-timeline" class="hidden" aria-label="Campaign Timeline">
         <div id="timeline-container" class="relative space-y-6"></div>
         <div id="timeline-empty" class="hidden text-center py-12 border border-dashed border-[#3f2027] rounded-xl">
           <p class="text-stone-400 text-sm">No logged scenarios match your current filter.</p>
@@ -1186,6 +1142,7 @@
   <script src="./js/story.js"></script>
   <script src="./js/flowchart.js"></script>
   <script src="./js/complete-scenario.js"></script>
+  <script src="./js/home-nav.js"></script>
   <script src="./js/views-and-events-master.js"></script>
   <script src="./js/sw-register.js"></script>
 </body>

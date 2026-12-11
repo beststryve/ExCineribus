@@ -702,6 +702,7 @@ function renderWorldMap() {
           : 'tab-btn whitespace-nowrap px-2.5 py-1.5 rounded-md text-xs sm:text-sm font-medium transition-colors text-stone-400 hover:text-stone-200 border border-transparent';
       });
 
+      const _vh = document.getElementById('view-home'); if (_vh) _vh.classList.toggle('hidden', state.activeTab !== 'home');
       document.getElementById('view-timeline').classList.toggle('hidden', state.activeTab !== 'timeline');
       const _vs = document.getElementById('view-story'); if (_vs) _vs.classList.toggle('hidden', state.activeTab !== 'story');
       document.getElementById('view-figures').classList.toggle('hidden', state.activeTab !== 'figures');
@@ -723,6 +724,7 @@ function renderWorldMap() {
       const allExpanded = getCompletedScenarios().filter(sc => sc.entryType !== 'character').every(sc => state.expandedIds.has(sc.id));
       document.getElementById('toggle-expand-all').textContent = allExpanded ? 'Collapse All' : 'Expand All';
       document.getElementById('clear-search').classList.toggle('hidden', !state.search);
+      if (typeof window.updateHomeNavUI === 'function') window.updateHomeNavUI();
     }
 
     function renderFactions() {
@@ -794,6 +796,7 @@ function renderWorldMap() {
       renderWorldMap();
       renderLocationsAndUnlocks();
       renderFactions();
+      if (state.activeTab === 'home' && typeof window.renderHomeView === 'function') window.renderHomeView();
       if (state.activeTab === 'builder') renderBuilder();
       if (state.activeTab === 'flowchart') renderFlowchart();
       if (state.activeTab === 'story' && typeof renderStory === 'function') renderStory();

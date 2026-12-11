@@ -202,6 +202,7 @@ for (const fn of requiredPsd) {
   if (assertFileExists(`assets/psd/${fn}`, 'PSD texture')) psdOk++;
 }
 assertFileExists('assets/bg/dark_bg.png', 'Combat dark_bg');
+assertFileExists('assets/phoenix_emblem.png', 'Homepage Phoenix emblem');
 ok(`All ${psdOk} core PSD card/UI textures and dark_bg.png exist`);
 
 console.log('6. Checking Story So Far chapter artwork...');

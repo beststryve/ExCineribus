@@ -1,6 +1,6 @@
 const STORAGE_KEY = 'gh2e_player_ui_v1';
     let state = {
-      activeTab: 'timeline',
+      activeTab: 'home',
       search: '',
       pinnedOnly: false,
       expandedIds: new Set(),

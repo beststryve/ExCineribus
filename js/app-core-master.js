@@ -1,7 +1,7 @@
 const STORAGE_KEY = 'gh2e_master_ui_v1';
     const LEGACY_STORAGE_KEY = 'gh2e_timeline_ui_v1';
     let state = {
-      activeTab: 'timeline',
+      activeTab: 'home',
       search: '',
       pinnedOnly: false,
       expandedIds: new Set(),

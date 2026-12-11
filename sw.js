@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ex-cineribus-shell-v40';
+const CACHE_NAME = 'ex-cineribus-shell-v41';
 const SHELL_ASSETS = [
   './',
   './index.html',
@@ -20,6 +20,7 @@ const SHELL_ASSETS = [
   './js/story.js',
   './js/flowchart.js',
   './js/complete-scenario.js',
+  './js/home-nav.js',
   './js/sw-register.js',
   './manifest.webmanifest',
   './player-manifest.webmanifest',
@@ -27,6 +28,7 @@ const SHELL_ASSETS = [
   './icons/icon-512.png',
   './icons/apple-touch-icon.png',
   './assets/world_map.jpg',
+  './assets/phoenix_emblem.png',
   './assets/zoidberg_portrait.jpg',
   './assets/wyrm_portrait.jpg',
   './assets/mama_little_portrait.jpg',

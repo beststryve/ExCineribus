@@ -67,9 +67,20 @@ async function assertAllVisibleImagesLoaded(page, contextLabel) {
   }
 }
 
+
+async function openTab(page, tabName) {
+  const drawer = page.locator('#nav-drawer');
+  if (!(await drawer.isVisible())) {
+    await page.locator('#nav-menu-toggle').click();
+    await page.waitForTimeout(180);
+  }
+  await page.locator(`#nav-drawer button[data-tab="${tabName}"]`).click();
+  await page.waitForTimeout(250);
+}
+
 async function runTests() {
   const { server, baseUrl } = await startServer();
-  const browser = await chromium.launch({ headless: true });
+  const browser = await chromium.launch({ headless: true, ...(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH } : {}) });
 
   try {
     for (const entry of [
@@ -107,14 +118,60 @@ async function runTests() {
         }
       }
 
+      // 0. Milestone 6: Book-Cover Homepage & Collapsible Hamburger Navigation
+      if (!(await page.locator('#view-home').isVisible())) {
+        throw new Error(`${entry.file}: expected #view-home to be visible on initial load`);
+      }
+      const coverVis = await page.locator('#view-home .gh-book-cover').isVisible();
+      const chevronCount = await page.locator('#view-home .gh-book-chevron-svg').count();
+      const phoenixCount = await page.locator('#view-home .gh-book-phoenix-img').count();
+      if (!coverVis || chevronCount < 1 || phoenixCount < 1) {
+        throw new Error(`${entry.file}: Book-Cover Homepage elements missing (cover=${coverVis}, chevron=${chevronCount}, phoenix=${phoenixCount})`);
+      }
+      await assertAllVisibleImagesLoaded(page, `${entry.file} Homepage Active Party`);
+
+      const topbarHeight = await page.locator('#compact-topbar').evaluate((el) => el.getBoundingClientRect().height);
+      if (topbarHeight > 85) {
+        throw new Error(`${entry.file}: compact topbar too tall (${Math.round(topbarHeight)}px > 85px)`);
+      }
+      if (await page.locator('#nav-drawer').isVisible()) {
+        throw new Error(`${entry.file}: hamburger drawer should start collapsed`);
+      }
+
+      // Open hamburger menu, navigate to Timeline, confirm auto-close & breadcrumb
+      await page.locator('#nav-menu-toggle').click();
+      await page.waitForTimeout(200);
+      if (!(await page.locator('#nav-drawer').isVisible())) {
+        throw new Error(`${entry.file}: hamburger drawer did not open`);
+      }
+      await page.locator('#nav-drawer button[data-tab="timeline"]').click();
+      await page.waitForTimeout(250);
+      if (await page.locator('#nav-drawer').isVisible()) {
+        throw new Error(`${entry.file}: hamburger drawer did not auto-close after tab click`);
+      }
+      if (!(await page.locator('#view-timeline').isVisible())) {
+        throw new Error(`${entry.file}: #view-timeline did not open from hamburger menu`);
+      }
+      const pillText = (await page.locator('#active-tab-pill').textContent() || '').trim();
+      if (pillText !== 'Timeline') {
+        throw new Error(`${entry.file}: expected active tab pill "Timeline", got "${pillText}"`);
+      }
+      // Return to Home via brand button
+      await page.locator('#nav-home-btn').click();
+      await page.waitForTimeout(200);
+      if (!(await page.locator('#view-home').isVisible())) {
+        throw new Error(`${entry.file}: #nav-home-btn did not return to Homepage`);
+      }
+      console.log(`  [PASS] Milestone 6 Homepage cover, compact topbar (${Math.round(topbarHeight)}px), & hamburger menu verified`);
+
       // 1. World Map Tab: verify map image loads
-      await page.locator('button[data-tab="map"]').click();
+      await openTab(page, 'map');
       await page.waitForTimeout(300);
       await assertAllVisibleImagesLoaded(page, `${entry.file} World Map Tab`);
       console.log('  [PASS] World Map image loaded');
 
       // 2. Party Tab: verify all active & previous party portraits and bios load
-      await page.locator('button[data-tab="party"]').click();
+      await openTab(page, 'party');
       await page.waitForTimeout(300);
       const toggleBtns = page.locator('#party-current-container button[data-action="toggle-party"]');
       const partyCount = await toggleBtns.count();
@@ -144,7 +201,7 @@ async function runTests() {
         throw new Error('Master index.html is missing the Combat tab');
       }
       if (hasCombat) {
-        await combatTab.click();
+        await openTab(page, 'combat');
         await page.waitForTimeout(300);
         await page.selectOption('#combat-scenario-select', '43');
         await page.waitForTimeout(400);
@@ -357,7 +414,7 @@ async function runTests() {
       // 4. Milestone 3: Guided Complete Scenario Workflow & Rules Engine (Master only)
       if (entry.isMaster) {
         const beforeCompleteCount = Number(await page.locator('#stat-scenarios').textContent());
-        await page.locator('button[data-tab="locations"]').click();
+        await openTab(page, 'locations');
         await page.waitForTimeout(250);
         const firstCompleteBtn = page.locator('#unlocks-container button[data-action="toggle-complete"]').first();
         if ((await firstCompleteBtn.count()) === 0) {
@@ -395,7 +452,7 @@ async function runTests() {
           throw new Error(`Expected COMPLETE stat to increment from ${beforeCompleteCount} to ${beforeCompleteCount + 1}, got ${afterCompleteCount}`);
         }
         // Verify Story So Far remains strictly curated (no uncurated dynamic chapters injected)
-        await page.locator('button[data-tab="story"]').click();
+        await openTab(page, 'story');
         await page.waitForTimeout(250);
         const dynChapterCount = await page.locator('#story-chapters-container article[id^="dyn-"]').count();
         if (dynChapterCount !== 0) {
@@ -404,6 +461,7 @@ async function runTests() {
         console.log('  [PASS] Milestone 3 Guided Complete Scenario modal & rules engine verified (Story So Far left curated)');
 
         // 5. Tightened Add Entry modal (Character / Table Event + Unlock Scenario)
+        if (!(await page.locator('#nav-drawer').isVisible())) { await page.locator('#nav-menu-toggle').click(); await page.waitForTimeout(180); }
         await page.locator('#add-entry-btn').click();
         await page.waitForTimeout(200);
         if (!(await page.locator('#add-entry-modal').isVisible())) {
@@ -421,6 +479,7 @@ async function runTests() {
         await page.locator('#add-entry-save').click();
         await page.waitForTimeout(250);
         // Test Unlock Scenario tab with SCENARIO_DATABASE auto-fill (#12)
+        if (!(await page.locator('#nav-drawer').isVisible())) { await page.locator('#nav-menu-toggle').click(); await page.waitForTimeout(180); }
         await page.locator('#add-entry-btn').click();
         await page.waitForTimeout(150);
         await page.locator('#add-type-scenario').click();

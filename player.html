@@ -137,6 +137,7 @@
           <button id="tab-figures" type="button" class="tab-btn whitespace-nowrap px-2.5 py-1.5 rounded-md text-xs sm:text-sm font-medium transition-colors text-stone-400 hover:text-stone-200 border border-transparent" data-tab="figures">People</button>
           <button id="tab-party" type="button" class="tab-btn whitespace-nowrap px-2.5 py-1.5 rounded-md text-xs sm:text-sm font-medium transition-colors text-stone-400 hover:text-stone-200 border border-transparent" data-tab="party">Party</button>
           <button id="tab-recorded-locations" type="button" class="tab-btn whitespace-nowrap px-2.5 py-1.5 rounded-md text-xs sm:text-sm font-medium transition-colors text-stone-400 hover:text-stone-200 border border-transparent" data-tab="recorded-locations">Locations</button>
+          <button id="tab-campaign-sheet" type="button" class="tab-btn whitespace-nowrap px-2.5 py-1.5 rounded-md text-xs sm:text-sm font-medium transition-colors text-stone-400 hover:text-stone-200 border border-transparent" data-tab="campaign-sheet">Campaign Sheet</button>
           <button id="tab-achievements" type="button" class="tab-btn whitespace-nowrap px-2.5 py-1.5 rounded-md text-xs sm:text-sm font-medium transition-colors text-stone-400 hover:text-stone-200 border border-transparent" data-tab="achievements">Achievements &amp; Events</button>
           <button id="tab-factions" type="button" class="tab-btn whitespace-nowrap px-2.5 py-1.5 rounded-md text-xs sm:text-sm font-medium transition-colors text-stone-400 hover:text-stone-200 border border-transparent" data-tab="factions">Guilds and Factions</button>
           <button id="tab-builder" type="button" class="tab-btn whitespace-nowrap px-2.5 py-1.5 rounded-md text-xs sm:text-sm font-medium transition-colors text-stone-400 hover:text-stone-200 border border-transparent" data-tab="builder">Character Builder</button>
@@ -224,6 +225,11 @@
           </h2>
           <div id="completed-scenarios-container" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 items-start"></div>
         </div>
+      </section>
+
+      <!-- Campaign Sheet View -->
+      <section id="view-campaign-sheet" class="hidden space-y-5" aria-label="Campaign Sheet">
+        <div id="campaign-sheet-container" class="space-y-5"></div>
       </section>
 
       <!-- Achievements & Events View -->
@@ -516,6 +522,7 @@
   <script src="./js/app-core.js"></script>
   <script src="./js/story.js"></script>
   <script src="./js/flowchart.js"></script>
+  <script src="./js/campaign-sheet.js"></script>
   <script src="./js/home-nav.js"></script>
   <script src="./js/views-and-events.js"></script>
   <script src="./js/sw-register.js"></script>

@@ -9,6 +9,7 @@
     { id: 'party', label: 'Party', icon: 'users', group: 'world', desc: 'Active mercenaries & retired legends' },
     { id: 'figures', label: 'People', icon: 'user', group: 'world', desc: 'Appendix H bios for met characters' },
     { id: 'recorded-locations', label: 'Locations', icon: 'map-pin', group: 'world', desc: 'Visited landmarks & Gloomhaven districts' },
+    { id: 'campaign-sheet', label: 'Campaign Sheet', icon: 'scroll-text', group: 'world', desc: 'Prosperity, Sanctuary, Imbuement & Reputation' },
     { id: 'achievements', label: 'Achievements & Events', icon: 'award', group: 'world', desc: 'Party/Global achievements & key events' },
     { id: 'factions', label: 'Guilds and Factions', icon: 'shield', group: 'world', desc: 'Reputation standing across the city' },
     { id: 'builder', label: 'Character Builder', icon: 'layers', group: 'tools', desc: 'Class ability decks, mats & build presets' },

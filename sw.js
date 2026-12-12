@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ex-cineribus-shell-v43';
+const CACHE_NAME = 'ex-cineribus-shell-v44';
 const SHELL_ASSETS = [
   './',
   './index.html',
@@ -18,6 +18,7 @@ const SHELL_ASSETS = [
   './js/story.js',
   './js/flowchart.js',
   './js/complete-scenario.js',
+  './js/campaign-sheet.js',
   './js/home-nav.js',
   './js/views-and-events.js',
   './js/sw-register.js',

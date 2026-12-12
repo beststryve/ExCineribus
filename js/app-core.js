@@ -56,6 +56,7 @@ const IS_GM = (typeof window !== 'undefined' && window.EX_CINERIBUS_ROLE === 'gm
           if (Array.isArray(parsed.savedCampaignSnapshot.organizations)) ORGANIZATIONS = parsed.savedCampaignSnapshot.organizations;
           if (parsed.savedCampaignSnapshot.partyMembers && typeof parsed.savedCampaignSnapshot.partyMembers === 'object') PARTY_MEMBERS = parsed.savedCampaignSnapshot.partyMembers;
           if (parsed.savedCampaignSnapshot.figureBios && typeof parsed.savedCampaignSnapshot.figureBios === 'object') FIGURE_BIOS = parsed.savedCampaignSnapshot.figureBios;
+          if (parsed.savedCampaignSnapshot.campaignSheet && typeof parsed.savedCampaignSnapshot.campaignSheet === 'object') CAMPAIGN_SHEET = parsed.savedCampaignSnapshot.campaignSheet;
         }
         if (typeof parsed.dirtyCampaign === 'boolean') state.dirtyCampaign = parsed.dirtyCampaign;
         if (Array.isArray(parsed.pinnedIds)) {
@@ -550,13 +551,15 @@ ${IS_GM ? `                  <button
       if (Array.isArray(data.organizations)) ORGANIZATIONS = data.organizations;
       if (data.partyMembers && typeof data.partyMembers === 'object') PARTY_MEMBERS = data.partyMembers;
       if (data.figureBios && typeof data.figureBios === 'object') FIGURE_BIOS = data.figureBios;
+      if (data.campaignSheet && typeof data.campaignSheet === 'object') CAMPAIGN_SHEET = data.campaignSheet;
       state.savedCampaignSnapshot = {
         version: CAMPAIGN_VERSION,
         updatedAt: CAMPAIGN_UPDATED_AT,
         scenarios: CAMPAIGN_SCENARIOS,
         organizations: ORGANIZATIONS,
         partyMembers: PARTY_MEMBERS,
-        figureBios: FIGURE_BIOS
+        figureBios: FIGURE_BIOS,
+        campaignSheet: CAMPAIGN_SHEET
       };
       state.dirtyCampaign = Boolean(markDirty);
       if (resetOverrides) {

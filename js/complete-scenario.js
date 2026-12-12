@@ -87,6 +87,10 @@
         }
       });
     });
+    const sheetAdj = (typeof CAMPAIGN_SHEET !== 'undefined' && CAMPAIGN_SHEET && CAMPAIGN_SHEET.reputationAdjustments) ? CAMPAIGN_SHEET.reputationAdjustments : {};
+    Object.entries(sheetAdj).forEach(([fac, adj]) => {
+      if (totals[fac] !== undefined) totals[fac] += Number(adj || 0);
+    });
     return totals;
   }
 

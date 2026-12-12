@@ -1772,5 +1772,109 @@
       }
     };
 
-    let CAMPAIGN_VERSION = 1;
+    let CAMPAIGN_SHEET = {
+  "partyName": "Ex Cineribus",
+  "inspiration": 0,
+  "reputationAdjustments": {
+    "The Sect": 2,
+    "The Merchant's Guild": 0,
+    "The Military": 4
+  },
+  "reputationPeaks": {
+    "The Sect": 5,
+    "The Merchant's Guild": 2,
+    "The Military": 9
+  },
+  "reputationLocksUnlocked": {
+    "The Sect": false,
+    "The Merchant's Guild": false,
+    "The Military": false
+  },
+  "reputationMilestonesTriggered": {
+    "The Sect": [],
+    "The Merchant's Guild": [],
+    "The Military": [
+      "9 (Section 83.3)"
+    ]
+  },
+  "additionalReputationSections": [
+    {
+      "faction": "Any",
+      "section": "C-57",
+      "requirement": "≥13 rep with one faction (Add C-57 to City Events)",
+      "checked": false
+    },
+    {
+      "faction": "The Sect",
+      "section": "29.1",
+      "requirement": "≥6 rep & Scenario 11",
+      "checked": false
+    },
+    {
+      "faction": "The Sect",
+      "section": "133.5",
+      "requirement": "12 rep & Scenarios 19 & 20",
+      "checked": false
+    },
+    {
+      "faction": "The Merchant's Guild",
+      "section": "49.1",
+      "requirement": "≥6 rep & Scenario 8",
+      "checked": false
+    },
+    {
+      "faction": "The Merchant's Guild",
+      "section": "41.3",
+      "requirement": "12 rep & Scenarios 21 & 22",
+      "checked": false
+    },
+    {
+      "faction": "The Military",
+      "section": "46.3",
+      "requirement": "≥6 rep & Scenario 10",
+      "checked": false
+    },
+    {
+      "faction": "The Military",
+      "section": "39.3",
+      "requirement": "12 rep & Scenarios 17 & 18",
+      "checked": false
+    }
+  ],
+  "prosperity": {
+    "level": 3,
+    "checksInCurrentTier": 8,
+    "checksNeededForNext": 9,
+    "nextLevel": 4,
+    "nextSection": "54.2",
+    "triggeredSections": [
+      "48.2 (Prosperity 3)"
+    ]
+  },
+  "greatOakSanctuary": {
+    "donations": 25,
+    "goldDonated": 250,
+    "prosperityMilestonesClaimed": 6,
+    "checksTowardNext": 1,
+    "checksPerMilestone": 4
+  },
+  "imbuement": {
+    "checks": 2,
+    "checksTowardNext": 2,
+    "checksPerMilestone": 4,
+    "nextMilestone": "+1 Prosperity (at 4 checks)",
+    "nextSection": "133.2 (at 8 checks)"
+  },
+  "firstRetirementTriggered": true,
+  "firstRetirementSection": "68.4",
+  "classesUnlocked": [
+    "Soultether",
+    "Plagueherald",
+    "Sawbones",
+    "Wildfury"
+  ],
+  "notes": "15 gold"
+};
+
+    let CAMPAIGN_VERSION = 5;
     let CAMPAIGN_UPDATED_AT = '';

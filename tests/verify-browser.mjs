@@ -231,6 +231,40 @@ async function runTests() {
       if (!(await page.locator('#view-builder').isVisible())) {
         throw new Error(`${entry.file}: Character Builder tab not visible`);
       }
+      await page.evaluate(() => { state.activeTab = 'campaign-sheet'; render(); });
+      await page.waitForTimeout(180);
+      const sheetText = await page.locator('#campaign-sheet-container').innerText();
+      const notesVal = entry.file === 'index.html'
+        ? await page.locator('#csheet-notes-input').inputValue()
+        : sheetText;
+      const classIconCount = await page.locator('#campaign-sheet-container img[data-csheet-class-icon="1"]').count();
+      if (!sheetText.includes('Prosperity') || !sheetText.includes('Lv 9') || !sheetText.includes('Inspiration') || !sheetText.includes('C-57') || !sheetText.includes('25 Donations') || !notesVal.includes('15 gold') || !sheetText.includes('+9') || classIconCount !== 12 || sheetText.includes('Sunkeeper') || sheetText.includes('Bladeswarm')) {
+        throw new Error(`Campaign Sheet tab failed 2025 PDF / spoiler-free symbol check (classIcons=${classIconCount})`);
+      }
+      await assertAllVisibleImagesLoaded(page, `${entry.file} Campaign Sheet Class Symbols`);
+      if (entry.file === 'index.html') {
+        // Test GM +/- stepper on Military (+9 -> +10 -> +9) and Great Oak (25 -> 26 -> 25) + live Factions sync
+        await page.locator('[data-csheet-action="rep-step"][data-faction="The Military"][data-delta="1"]').click();
+        await page.waitForTimeout(100);
+        if ((await page.locator('[data-csheet-rep-val="The Military"]').innerText()).trim() !== '+10') {
+          throw new Error('GM Military +1 stepper did not update Campaign Sheet');
+        }
+        await page.locator('[data-csheet-action="oak-step"][data-delta="1"]').click();
+        await page.waitForTimeout(100);
+        await page.evaluate(() => { state.activeTab = 'factions'; render(); });
+        await page.waitForTimeout(150);
+        const milCard = await page.locator('[data-faction-card="The Military"]').innerText();
+        const oakCard = await page.locator('[data-faction-card="Temple of the Great Oak"]').innerText();
+        if (!milCard.includes('+10 Reputation') || !oakCard.includes('26 Donations')) {
+          throw new Error(`Factions tab did not live-sync with Campaign Sheet: mil="${milCard.slice(0,80)}", oak="${oakCard.slice(0,80)}"`);
+        }
+        // Revert back to +9 and 25 donations cleanly
+        await page.evaluate(() => { state.activeTab = 'campaign-sheet'; render(); });
+        await page.waitForTimeout(100);
+        await page.locator('[data-csheet-action="rep-step"][data-faction="The Military"][data-delta="-1"]').click();
+        await page.locator('[data-csheet-action="oak-step"][data-delta="-1"]').click();
+        await page.waitForTimeout(100);
+      }
       console.log(`  [PASS] Full-app tab sweep passed (Flowchart ${fcSvgNodes} nodes, People ${figCards}, Locations ${locCards}, Achievements, Factions ${facCards}, Story artwork, Builder)`);
 
       // 3. Combat Tab (Master dashboard, or Player if enabled)

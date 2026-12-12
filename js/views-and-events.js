@@ -714,6 +714,7 @@ function renderWorldMap() {
       const _vc = document.getElementById('view-combat'); if (_vc) _vc.classList.toggle('hidden', state.activeTab !== 'combat');
       document.getElementById('view-locations').classList.toggle('hidden', state.activeTab !== 'locations');
       document.getElementById('view-recorded-locations').classList.toggle('hidden', state.activeTab !== 'recorded-locations');
+      const _vcs = document.getElementById('view-campaign-sheet'); if (_vcs) _vcs.classList.toggle('hidden', state.activeTab !== 'campaign-sheet');
       document.getElementById('view-achievements').classList.toggle('hidden', state.activeTab !== 'achievements');
       document.getElementById('view-factions').classList.toggle('hidden', state.activeTab !== 'factions');
 
@@ -746,6 +747,18 @@ function renderWorldMap() {
         });
       });
 
+      const sheetRepAdj = (typeof CAMPAIGN_SHEET !== 'undefined' && CAMPAIGN_SHEET && CAMPAIGN_SHEET.reputationAdjustments) ? CAMPAIGN_SHEET.reputationAdjustments : {};
+      const sheetRepPeaks = (typeof CAMPAIGN_SHEET !== 'undefined' && CAMPAIGN_SHEET && CAMPAIGN_SHEET.reputationPeaks) ? CAMPAIGN_SHEET.reputationPeaks : {};
+      const sheetRepMiles = (typeof CAMPAIGN_SHEET !== 'undefined' && CAMPAIGN_SHEET && CAMPAIGN_SHEET.reputationMilestonesTriggered) ? CAMPAIGN_SHEET.reputationMilestonesTriggered : {};
+      Object.entries(sheetRepAdj).forEach(([fac, adj]) => {
+        const delta = Number(adj || 0);
+        if (delta !== 0) {
+          repTotals.set(fac, (repTotals.get(fac) || 0) + delta);
+          if (!repSources.has(fac)) repSources.set(fac, []);
+          repSources.get(fac).push(`Campaign Sheet / Events (${delta >= 0 ? '+' : ''}${delta})`);
+        }
+      });
+
       const items = ORGANIZATIONS.filter(org =>
         matchesSearch(`${org.name} ${org.description}`, state.search)
       );
@@ -757,19 +770,39 @@ function renderWorldMap() {
       }
 
       empty.classList.add('hidden');
+      const oakData = (typeof CAMPAIGN_SHEET !== 'undefined' && CAMPAIGN_SHEET && CAMPAIGN_SHEET.greatOakSanctuary) ? CAMPAIGN_SHEET.greatOakSanctuary : null;
+
       container.innerHTML = items.map(org => {
+        const isGreatOak = org.name === 'Temple of the Great Oak';
+        const isTrackedRep = org.name === 'The Sect' || org.name === "The Merchant's Guild" || org.name === 'The Military';
         const rep = repTotals.get(org.name) || 0;
+        const peak = sheetRepPeaks[org.name];
         const sources = repSources.get(org.name) || [];
-        const repBadgeClass = rep > 0 ? 'badge-amber' : rep < 0 ? 'badge-crimson' : 'badge-slate';
-        const repText = rep > 0 ? `+${rep} Reputation` : `${rep} Reputation`;
+        const repBadgeClass = isGreatOak
+          ? 'badge-emerald'
+          : (rep > 0 ? 'badge-amber' : rep < 0 ? 'badge-crimson' : 'badge-slate');
+        const oakDonations = oakData ? Number(oakData.donations || 0) : 0;
+        const oakGold = oakData ? Number(oakData.goldDonated ?? oakDonations * 10) : 0;
+        const repText = isGreatOak && oakData
+          ? `${oakDonations} Donations (${oakGold}g)`
+          : (rep > 0 ? `+${rep} Reputation` : `${rep} Reputation`);
+        const meterHtml = (isTrackedRep && typeof window.renderReputationMeter === 'function')
+          ? window.renderReputationMeter(rep, peak)
+          : '';
+        const oakSyncHtml = (isGreatOak && oakData)
+          ? `<div class="flex flex-wrap items-center gap-1.5 pt-1">
+               <span class="text-[11px] px-2 py-0.5 rounded border border-emerald-500/45 bg-emerald-950/35 text-emerald-200 font-semibold">${escapeHtml(oakData.prosperityMilestonesClaimed ?? Math.floor(oakDonations / 4))} Prosperity Claimed</span>
+               <span class="text-[11px] px-2 py-0.5 rounded border border-[#3f2027] bg-[#160b0e] text-stone-300">${escapeHtml(oakData.checksTowardNext ?? (oakDonations % 4))} / ${escapeHtml(oakData.checksPerMilestone ?? 4)} toward next +1 Prosperity</span>
+             </div>`
+          : '';
 
         return `
-          <div class="card-surface border rounded-xl p-4 sm:p-5 space-y-3">
+          <div class="card-surface border rounded-xl p-4 sm:p-5 space-y-3" data-faction-card="${escapeHtml(org.name)}">
             <div class="flex items-start justify-between gap-3">
               <div class="flex items-center gap-2.5">
                 ${org.hasIcon
                   ? `<div class="w-9 h-9 rounded-lg bg-[#211216] border border-[#3f2027] text-amber-300 flex items-center justify-center shrink-0">${org.iconSvg}</div>`
-                  : `<div class="w-9 h-9 rounded-lg bg-[#211216] border border-[#3f2027] text-stone-500 flex items-center justify-center shrink-0"><i data-lucide="shield" class="w-4 h-4"></i></div>`
+                  : `<div class="w-9 h-9 rounded-lg bg-[#211216] border border-[#3f2027] text-stone-500 flex items-center justify-center shrink-0"><i data-lucide="${isGreatOak ? 'tree-deciduous' : 'shield'}" class="w-4 h-4 ${isGreatOak ? 'text-emerald-300' : ''}"></i></div>`
                 }
                 <h3 class="text-base font-bold text-stone-100">${escapeHtml(org.name)}</h3>
               </div>
@@ -777,12 +810,26 @@ function renderWorldMap() {
                 ${escapeHtml(repText)}
               </span>
             </div>
+            ${meterHtml}
+            ${oakSyncHtml}
             <p class="text-sm text-stone-300 leading-relaxed">${escapeHtml(org.description)}</p>
-            ${sources.length > 0 ? `
+            ${(() => {
+              const peak = sheetRepPeaks[org.name];
+              const miles = Array.isArray(sheetRepMiles[org.name]) ? sheetRepMiles[org.name] : [];
+              const extraPills = [];
+              if (peak !== undefined && Number(peak) > rep) {
+                extraPills.push(`<span class="text-[11px] px-2 py-0.5 rounded border border-amber-500/40 bg-amber-950/35 text-amber-200 font-medium">Peak +${escapeHtml(peak)}</span>`);
+              }
+              miles.forEach(m => {
+                extraPills.push(`<span class="text-[11px] px-2 py-0.5 rounded border border-emerald-500/45 bg-emerald-950/35 text-emerald-200 font-semibold">Milestone ✓ ${escapeHtml(m)}</span>`);
+              });
+              if (!sources.length && !extraPills.length) return '';
+              return `
               <div class="pt-2 border-t border-[#3f2027]/80 flex flex-wrap gap-1.5">
+                ${extraPills.join('')}
                 ${sources.map(s => `<span class="badge-slate text-[11px] px-2 py-0.5 rounded border">${escapeHtml(s)}</span>`).join('')}
-              </div>
-            ` : ''}
+              </div>`;
+            })()}
           </div>
         `;
       }).join('');
@@ -798,6 +845,7 @@ function renderWorldMap() {
       renderLocationsAndUnlocks();
       renderFactions();
       if (state.activeTab === 'home' && typeof window.renderHomeView === 'function') window.renderHomeView();
+      if (state.activeTab === 'campaign-sheet' && typeof window.renderCampaignSheet === 'function') window.renderCampaignSheet();
       if (state.activeTab === 'builder') renderBuilder();
       if (state.activeTab === 'flowchart') renderFlowchart();
       if (state.activeTab === 'story' && typeof renderStory === 'function') renderStory();
@@ -3075,7 +3123,8 @@ function renderWorldMap() {
         scenarios: exportedScenarios,
         organizations: ORGANIZATIONS,
         partyMembers: exportedParty,
-        figureBios: FIGURE_BIOS
+        figureBios: FIGURE_BIOS,
+        campaignSheet: typeof CAMPAIGN_SHEET !== 'undefined' ? CAMPAIGN_SHEET : null
       };
     }
 

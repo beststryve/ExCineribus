@@ -1,6 +1,6 @@
 {
-  "version": 5,
-  "updatedAt": "2026-12-12T05:45:00Z",
+  "version": 6,
+  "updatedAt": "2026-12-12T21:25:31.796Z",
   "scenarios": [
     {
       "id": "scenario-0",
@@ -1505,7 +1505,7 @@
     {
       "id": "scenario-43",
       "number": 43,
-      "status": "unlocked",
+      "status": "complete",
       "mapCoord": "L1",
       "title": "Chasing Secrets",
       "category": "Scenario",
@@ -1533,8 +1533,28 @@
         "Standing between the party and the overturned wagon of stolen books, Candlekeeper Olenna Trice refuses Spymaster Argeise's plea to cooperate, branding them \"Servants of the Enemy.\"",
         "As Argeise vows to take the books by force, Trice turns a scroll to ash in her hand—infusing her shield with glowing light and her sword with flame—and challenges them: \"Convince me.\""
       ],
-      "conclusion": null,
-      "rewards": []
+      "conclusion": {
+        "section": "80.3",
+        "events": [
+          "After sparing Candlekeeper Olenna Trice, human party members attend the Vigil's Sharing of Knowledge ritual around the fire at the Vigil stronghold.",
+          "The Vigil reveals that the Enemy is chained to its master and anchored to this realm by power bound in the Eye of the Elements; breaking that binding requires performing the Rite to Unbind at an unknown temple.",
+          "Olenna grants the incantation while declaring the Vigil are not allies. On the way out, the party pockets a map tucked into a pile of books labeled \"Place of power?\" (draw one random side scenario)."
+        ]
+      },
+      "rewards": [
+        {
+          "type": "Prosperity",
+          "label": "Gain 1 Prosperity"
+        },
+        {
+          "type": "Note",
+          "label": "Draw one random side scenario"
+        },
+        {
+          "type": "Global Achievement",
+          "label": "The Candle Kept"
+        }
+      ]
     }
   ],
   "organizations": [

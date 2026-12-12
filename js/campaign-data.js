@@ -1564,7 +1564,7 @@
       {
         id: 'scenario-43',
         number: 43,
-        status: 'unlocked',
+        status: 'complete',
         mapCoord: 'L1',
         title: 'Chasing Secrets',
         category: 'Scenario',
@@ -1591,6 +1591,57 @@
         summary: [
           'Standing between the party and the overturned wagon of stolen books, Candlekeeper Olenna Trice refuses Spymaster Argeise\'s plea to cooperate, branding them "Servants of the Enemy."',
           'As Argeise vows to take the books by force, Trice turns a scroll to ash in her hand—infusing her shield with glowing light and her sword with flame—and challenges them: "Convince me."'
+        ],
+        conclusion: {
+          section: '80.3',
+          events: [
+            'After sparing Candlekeeper Olenna Trice, human party members attend the Vigil\'s Sharing of Knowledge ritual around the fire at the Vigil stronghold.',
+            'The Vigil reveals that the Enemy is chained to its master and anchored to this realm by power bound in the Eye of the Elements; breaking that binding requires performing the Rite to Unbind at an unknown temple.',
+            'Olenna grants the incantation while declaring the Vigil are not allies. On the way out, the party pockets a map tucked into a pile of books labeled "Place of power?" (draw one random side scenario).'
+          ]
+        },
+        rewards: [
+          {
+            type: 'Prosperity',
+            label: 'Gain 1 Prosperity'
+          },
+          {
+            type: 'Note',
+            label: 'Draw one random side scenario'
+          },
+          {
+            type: 'Global Achievement',
+            label: 'The Candle Kept'
+          },
+          {
+            type: 'New Scenario',
+            label: 'Corrupted Cove',
+            scenarioNumber: 69,
+            condition: 'Random side scenario (80.3)'
+          }
+        ]
+      },
+      {
+        id: 'scenario-69',
+        number: 69,
+        status: 'unlocked',
+        mapCoord: 'I9',
+        title: 'Corrupted Cove',
+        category: 'Scenario',
+        unlockedBy: 'Scenario 43 (Random side scenario, 80.3) / Book: Section 132.1',
+        complexity: '2/3',
+        designer: 'Adam Sadler, Brady Sadler, Drew Penn',
+        sourcePage: 'Page 84',
+        locations: [
+          'Misty Sea',
+          'Hook Coast'
+        ],
+        goals: 'The scenario is complete when the Giant Ooze is dead. At the end of that round, read 36.2.',
+        figures: [],
+        summary: [
+          'Following a crudely drawn map and a letter to a cluster of run-down shanties along the Hook Coast, the party investigates the source of an impurity poisoning the water.',
+          'Learning the cove is surrounded by tall cliffs and inaccessible by land, they borrow a small boat from an old Valrath fisherwoman and set out into the Misty Sea.',
+          'Guided by a putrid stench and viscous green-and-black water oozing into the sea, they moor inside a dark cliffside cavern—only to find Lurkers blocking their way.'
         ],
         conclusion: null,
         rewards: []
@@ -1653,7 +1704,7 @@
           id: "party-wyrm",
           name: "Wyrm",
           charClass: "Plagueherald",
-          level: 3,
+          level: 4,
           icon: "plagueherald",
           status: "Active",
           profileImage: "./assets/wyrm_portrait.jpg",
@@ -1664,7 +1715,7 @@
           id: "party-mama-little",
           name: "Mama & Little",
           charClass: "Wildfury",
-          level: 3,
+          level: 4,
           icon: "wildfury",
           status: "Active",
           profileImage: "./assets/mama_little_portrait.jpg",
@@ -1675,7 +1726,7 @@
           id: "party-whisper",
           name: "Whisper",
           charClass: "Soultether",
-          level: 3,
+          level: 4,
           icon: "soulthether",
           status: "Active",
           profileImage: "./assets/whisper_portrait.jpg",

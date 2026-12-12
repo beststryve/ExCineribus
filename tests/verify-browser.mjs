@@ -637,6 +637,29 @@ async function runTests() {
         await page.waitForTimeout(150);
         console.log('  [PASS] Milestone 7 Scenario 43 branching paths (86.2, 59.3, 41.2, 77.1, 80.3, 106.1, 132.4), Trice Scrolls, Bookshelf ally & Complete Scenario branches verified');
 
+        // 6b. Scenario 69 (Corrupted Cove) Combat Section Flow (§ 76.2 round reset + § 36.2 conclusion)
+        await page.locator('#combat-scenario-select').selectOption('69');
+        await page.waitForTimeout(300);
+        if (await skipPicker.isVisible().catch(() => false)) {
+          await skipPicker.click();
+          await page.waitForTimeout(150);
+        }
+        await page.evaluate(() => { combatState.round = 4; });
+        if (!(await flowBar.isVisible())) throw new Error('Scenario 69 flow bar did not render in Combat');
+        await flowBar.locator('[data-combat-action="db-open-section"][data-section-code="76.2"]').click();
+        await page.waitForTimeout(250);
+        if (await skipPicker.isVisible().catch(() => false)) {
+          await skipPicker.click();
+          await page.waitForTimeout(150);
+        }
+        const roundAfter76 = await page.evaluate(() => combatState.round);
+        if (roundAfter76 !== 1) throw new Error(`Expected § 76.2 to reset round tracker to 1, got ${roundAfter76}`);
+        await flowBar.locator('[data-combat-action="db-open-section"][data-section-code="36.2"]').click();
+        await page.waitForTimeout(200);
+        const completeBtn36 = flowBar.locator('[data-combat-action="db-complete-branch"][data-section-code="36.2"]');
+        if (!(await completeBtn36.isVisible())) throw new Error('§ 36.2 conclusion Complete button not visible for Scenario 69');
+        console.log('  [PASS] Scenario 69 (Corrupted Cove) Combat Section Flow (§ 76.2 round reset + § 36.2 conclusion) verified');
+
         // 7. Milestone 8: Combat Tab Tablet Size Scale Slider (Party + Enemies, no difficulty change)
         await page.setViewportSize({ width: 768, height: 1024 });
         await page.waitForTimeout(200);

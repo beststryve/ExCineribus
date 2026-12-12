@@ -273,6 +273,76 @@
           ]
         }
       }
+    },
+    '69': {
+      number: 69,
+      title: 'Corrupted Cove',
+      mapCoord: 'I9',
+      location: 'Misty Sea',
+      complexity: '2/3',
+      designer: 'Adam Sadler, Brady Sadler, Drew Penn',
+      sourcePage: 'Page 84',
+      unlockedBy: '132.1',
+      goals: 'The scenario is complete when the Giant Ooze is dead. At the end of that round, read 36.2.',
+      scenarioEffects: [
+        'Each character gains Curse, Curse.'
+      ],
+      mapLayout: ['13-F', '13-C', '04-D'],
+      introduction: [
+        'You arrive at a cluster of run-down shanties along the Hook Coast. A map and a letter you found sent you here to track down the source of an impurity poisoning the water. You show the villagers the crudely drawn map, and they tell you the cove you\'re looking for is surrounded by tall cliffs and is inaccessible by land. This just gets better and better. You borrow a small boat from an old Valrath fisherwoman and set out to sea.',
+        'As you navigate to the spot marked on the map, you grow confident something is indeed quite wrong here. The typically refreshing smell of seawater is overcome by something putrid and rancid. As you row between rocky outcroppings, you spot a dark cavern buried into a cliff face. Viscous, sickly, green-and-black water oozes out into the sea.',
+        'You moor the boat inside the cavern, gagging on the smell, and jump out onto a sticky stone floor. You are resolved to find the source of this horrid sludge, but the Lurkers in front of you seem to have other ideas.'
+      ],
+      initialLinks: [
+        {
+          condition: 'When door ① is opened',
+          section: '76.2',
+          label: 'Door ① Opened → Read § 76.2'
+        }
+      ],
+      sections: {
+        '76.2': {
+          code: '76.2',
+          title: 'Corrupted Cove',
+          triggerLabel: 'When door ① is opened',
+          roomKey: '76.2(1)',
+          resetsRoundTracker: true,
+          narrative: [
+            'Battling through the Lurkers, you make your way into the main chamber of the cavern, which is dripping with a thick, repulsive slime. At the center of the room sits a massive lump of sentient ooze, pulsating with malignant bile.',
+            'Around you, other dark creatures emerge from the gunge. The mass in the center seems to be controlling them. If you can find some way to destroy it, you may be able to end this corruption.'
+          ],
+          specialRules: [
+            'The elite Ooze at the center of the room is the Giant Ooze. It has H×C hit points. In addition, place 2×C numbered tokens on the Giant Ooze. The Giant Ooze gains Shield 1 for each token and one is removed whenever an Ooze dies. Any character adjacent to the Giant Ooze may forgo their top action for their turn (discarding the card instead) to remove one token. The Giant Ooze skips all move abilities and is immune to forced movement.',
+            'Set the round tracker to 1. At the start of rounds 3, 6, 9, 12, etc. spawn one Ooze in a hex adjacent to ⓐ. At the start of rounds 4, 7, 10, 13, etc. spawn one Ooze in a hex adjacent to ⓑ. At the start of rounds 5, 8, 11, 14, etc. spawn one Ooze in a hex adjacent to ⓒ. These Oozes are all normal for two characters, elite each second spawn for three characters, and all elite for four characters.',
+            'If any character ends their turn in any of the hexes ⓐ, ⓑ, or ⓒ, that character may remove that water tile and place it on their mat. Oozes will no longer spawn at that location and whenever a character with a water tile on their mat would gain Poison, prevent the condition. These water tiles may not otherwise be destroyed or relocated.'
+          ],
+          links: [
+            {
+              condition: 'When the Giant Ooze is dead (at the end of that round)',
+              section: '36.2',
+              label: 'Giant Ooze Dead (End of Round) → Read § 36.2'
+            }
+          ]
+        },
+        '36.2': {
+          code: '36.2',
+          title: 'Corrupted Cove',
+          isConclusion: true,
+          branchLabel: '§ 36.2 — Corrupted Cove (Giant Ooze Defeated)',
+          narrative: [
+            'Unable to sustain itself any longer, the giant mass quivers, then loses its form, its gelatinous goo spreading all over the slimy floor. The other creatures around you dissolve into the muck, as well. You wipe the ooze from your weapons and your body, thankful this malignant evil has now been destroyed. It will take time for this creature\'s vile poison to dissipate from the ocean outside, but at least it won\'t get any worse.',
+            'You head back to the village to report your success to the fishermen.'
+          ],
+          summaryEvents: [
+            'Defeated, the Giant Ooze loses its form and dissolves across the cavern floor, causing the remaining dark creatures to dissolve into the muck as well.',
+            'With the source of the malignant poison destroyed, the party returns to the Hook Coast village to report their success to the fishermen.'
+          ],
+          rewards: [
+            { type: 'Prosperity', label: 'Gain 1 Prosperity' },
+            { type: 'XP', label: 'Each character gains 15 XP' }
+          ]
+        }
+      }
     }
   };
 

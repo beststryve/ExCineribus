@@ -113,6 +113,12 @@
 
     const toasts = [`Opened § ${sec.code}`];
 
+    // Reset round tracker when a section explicitly calls for it (e.g., Scenario 69 § 76.2)
+    if (sec.resetsRoundTracker) {
+      cs.round = 1;
+      toasts.push('Round tracker reset to 1');
+    }
+
     // Stop any token deck superseded by this section (e.g., Trice defeated in 59.3)
     if (sec.stopsTokenDeck && cs.dbTokenDecks[sec.stopsTokenDeck]) {
       cs.dbTokenDecks[sec.stopsTokenDeck].stopped = true;
@@ -361,6 +367,11 @@
             <span class="text-[11px] font-bold uppercase tracking-wider text-amber-300">Scenario ${esc(scDb.number)} Introduction · ${esc(scDb.title)}</span>
             <button type="button" data-combat-action="db-toggle-intro" class="text-[11px] text-stone-400 hover:text-stone-100">Hide ✕</button>
           </div>
+          ${Array.isArray(scDb.scenarioEffects) && scDb.scenarioEffects.length ? `
+            <div class="rounded-lg border border-purple-500/40 bg-purple-950/30 px-2.5 py-1.5 text-[11px] text-purple-100">
+              <strong class="uppercase tracking-wider text-purple-300 text-[10px] mr-1.5">Scenario Effects:</strong>${scDb.scenarioEffects.map((e) => esc(e)).join(' · ')}
+            </div>
+          ` : ''}
           ${scDb.introduction.map((p) => `<p>${esc(p)}</p>`).join('')}
         </div>`
       : '';

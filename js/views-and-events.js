@@ -1933,7 +1933,8 @@ function renderWorldMap() {
         pushCombatUndo(`R${endingRound} → Next Round (${endingRound + 1})`);
         combatState.round += 1;
         const startTimers = window.CombatUX ? window.CombatUX.getTimerNotesForRound(combatState.scenarioNumber, combatState.round, true, combatState.playerCount, resolveTimerNoteForPlayers) : [];
-        const allTimerNotes = endTimers.concat(startTimers);
+        const tokenDeckNotes = window.CombatSections ? window.CombatSections.onRoundStart(combatState) : [];
+        const allTimerNotes = endTimers.concat(startTimers, tokenDeckNotes);
         if (allTimerNotes.length) showToast(`Round ${combatState.round} Timer: ${allTimerNotes.join(' · ')}`);
         Object.keys(combatState.elements).forEach(k => {
           if (combatState.elements[k] > 0) combatState.elements[k] -= 1;
@@ -2125,6 +2126,16 @@ function renderWorldMap() {
           showToast(`Added Scenario Ally: ${displayName}`);
           return;
         }
+        if (act && act.startsWith('db-') && window.CombatSections) {
+          const handled = window.CombatSections.handleCombatAction(act, btn, combatState, {
+            pushUndo: pushCombatUndo,
+            evalSpecialHealth,
+            spawnRoomMonsters,
+            saveAndRender: () => { saveCombatState(); renderCombat(); },
+            showToast
+          });
+          if (handled) return;
+        }
         if (act === 'open-room') {
           const roomsList = XHAVEN_GH2.rooms && XHAVEN_GH2.rooms[String(combatState.scenarioNumber)];
           const rIdx = Number(btn.dataset.roomIdx);
@@ -2132,8 +2143,12 @@ function renderWorldMap() {
             pushCombatUndo();
             const rName = Object.keys(roomsList[rIdx])[0];
             const n = spawnRoomMonsters(roomsList[rIdx][rName], rName);
+            let dbMsg = '';
+            if (window.ScenarioDB && window.CombatSections && window.ScenarioDB.getSection(combatState.scenarioNumber, rName)) {
+              dbMsg = window.CombatSections.openDbSection(combatState, rName, { evalSpecialHealth, spawnRoomMonsters }) || '';
+            }
             saveCombatState(); renderCombat();
-            showToast(n > 0 ? `Opened ${rName} — pick ${n} standee(s)` : `Opened ${rName}`);
+            showToast(n > 0 ? `Opened ${rName} — pick ${n} standee(s)` : (dbMsg || `Opened ${rName}`));
           }
           return;
         }

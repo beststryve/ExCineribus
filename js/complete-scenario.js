@@ -90,7 +90,56 @@
     return totals;
   }
 
-  function buildInitialWizardState(targetNumber) {
+  function isScenarioNumComplete(num) {
+    if (typeof CAMPAIGN_SCENARIOS === 'undefined' || !Array.isArray(CAMPAIGN_SCENARIOS)) return false;
+    const match = CAMPAIGN_SCENARIOS.find((x) => x && x.entryType !== 'character' && Number(x.number) === Number(num));
+    if (!match) return false;
+    return typeof isScenarioComplete === 'function' ? isScenarioComplete(match) : (match.status === 'complete' || match.status === 'completed');
+  }
+
+  function applyDbBranchToState(st, branchCode) {
+    if (!st || !branchCode || !window.ScenarioDB) return;
+    const sec = window.ScenarioDB.getSection(st.scenarioNumber, branchCode);
+    if (!sec || !sec.isConclusion) return;
+    st.selectedBranchCode = sec.code;
+    st.conclusionSection = sec.code;
+    st.conclusionText = Array.isArray(sec.summaryEvents) && sec.summaryEvents.length
+      ? sec.summaryEvents.join('\n')
+      : (Array.isArray(sec.narrative) ? sec.narrative.join('\n') : '');
+
+    st.existingRewards = [];
+    st.achievements = [];
+    st.unlocks = [];
+    st.conditionalUnlockNotes = [];
+
+    (sec.rewards || []).forEach((r, idx) => {
+      if (r.type === 'Global Achievement' || r.type === 'Party Achievement') {
+        st.achievements.push({ type: r.type, label: r.label, checked: true, fromExisting: true });
+      } else {
+        st.existingRewards.push({ idx, reward: Object.assign({}, r), checked: true });
+      }
+    });
+
+    (sec.conditionalUnlocks || []).forEach((cu) => {
+      const met = isScenarioNumComplete(cu.requiresComplete);
+      st.unlocks.push({
+        scenarioNumber: Number(cu.scenarioNumber),
+        title: cu.title || `Scenario ${cu.scenarioNumber}`,
+        mapCoord: '',
+        forceLinked: false,
+        checked: met,
+        fromExisting: true
+      });
+      st.conditionalUnlockNotes.push({
+        conditionText: cu.conditionText,
+        met,
+        requiresComplete: cu.requiresComplete,
+        requiresTitle: cu.requiresTitle
+      });
+    });
+  }
+
+  function buildInitialWizardState(targetNumber, branchCode = null) {
     const unlocked = getUnlockedScenariosList();
     let sc = null;
     if (targetNumber !== null && targetNumber !== undefined && !Number.isNaN(Number(targetNumber))) {
@@ -145,10 +194,12 @@
     const useAlternate = false;
     const conc = sc && sc.conclusion ? sc.conclusion : null;
 
-    return {
+    const st = {
       step: 'form', // 'form' | 'receipt'
       scenarioNumber: sc ? Number(sc.number) : null,
       useAlternate,
+      selectedBranchCode: '',
+      conditionalUnlockNotes: [],
       conclusionSection: conc && conc.section ? String(conc.section) : '',
       conclusionText: conc && Array.isArray(conc.events) ? conc.events.join('\n') : '',
       existingRewards,
@@ -161,6 +212,8 @@
       customBlockNum: '',
       receipt: null
     };
+    if (branchCode) applyDbBranchToState(st, branchCode);
+    return st;
   }
 
   function ensureModalElement() {
@@ -525,6 +578,30 @@
           ${sc ? `
             <!-- 2. Conclusion -->
             <div class="cs-section space-y-2.5">
+              ${(() => {
+                const branches = (window.ScenarioDB && sc) ? window.ScenarioDB.getConclusions(sc.number) : [];
+                if (!branches.length) return '';
+                return `
+                  <div class="p-2.5 rounded-lg bg-sky-950/30 border border-sky-500/40 space-y-2">
+                    <div class="text-[10px] font-bold uppercase tracking-wider text-sky-300">Select Scenario Book Conclusion Branch</div>
+                    <div class="flex flex-wrap gap-1.5">
+                      ${branches.map((b) => {
+                        const active = wizardState.selectedBranchCode === b.code;
+                        return `<button type="button" data-cs-action="select-branch" data-branch-code="${safeEscape(b.code)}" class="px-2.5 py-1.5 rounded-lg border text-[11px] font-semibold transition-colors ${active ? 'bg-sky-600 border-sky-300 text-white' : 'bg-[#211216] border-[#3f2027] text-stone-200 hover:border-sky-400/60'}">${safeEscape(b.branchLabel || ('§ ' + b.code))}</button>`;
+                      }).join('')}
+                    </div>
+                    ${Array.isArray(wizardState.conditionalUnlockNotes) && wizardState.conditionalUnlockNotes.length ? `
+                      <div class="space-y-1 pt-0.5">
+                        ${wizardState.conditionalUnlockNotes.map((cn) => `
+                          <p class="text-[11px] ${cn.met ? 'text-emerald-300' : 'text-amber-200/90'}">
+                            ${cn.met ? '✓ ' : 'ⓘ '}${safeEscape(cn.conditionText)} — <strong>${cn.met ? `Scenario #${cn.requiresComplete} is complete (unlock pre-checked)` : `Scenario #${cn.requiresComplete} (${safeEscape(cn.requiresTitle)}) is not yet complete (unlock left unchecked)`}</strong>
+                          </p>
+                        `).join('')}
+                      </div>
+                    ` : ''}
+                  </div>
+                `;
+              })()}
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <label class="text-[11px] font-semibold uppercase tracking-wider text-amber-400/90">2. Conclusion &amp; Section</label>
                 ${sc.alternateConclusion ? `
@@ -782,6 +859,12 @@
             showToast(`Completed Scenario ${receipt.number}: ${receipt.title}`);
           }
         }
+      } else if (action === 'select-branch') {
+        const bCode = btn.dataset.branchCode;
+        if (bCode) {
+          applyDbBranchToState(wizardState, bCode);
+          renderModal();
+        }
       } else if (action === 'go-flowchart') {
         closeModal();
         state.activeTab = 'flowchart';
@@ -881,9 +964,9 @@
     });
   }
 
-  function openCompleteScenarioModal(scenarioNumber = null) {
+  function openCompleteScenarioModal(scenarioNumber = null, branchCode = null) {
     bindModalEvents();
-    wizardState = buildInitialWizardState(scenarioNumber);
+    wizardState = buildInitialWizardState(scenarioNumber, branchCode);
     renderModal();
     const modal = ensureModalElement();
     modal.classList.remove('hidden');

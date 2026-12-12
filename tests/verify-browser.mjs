@@ -531,6 +531,74 @@ async function runTests() {
         await page.locator('#add-entry-save').click();
         await page.waitForTimeout(250);
         console.log('  [PASS] Tightened Add Entry modal (Character/Table Event + Unlock Scenario DB auto-fill) verified');
+        // 6. Milestone 7: Scenario 43 (Chasing Secrets) Branching Paths & Combat Section Flow
+        await page.evaluate(() => {
+          state.activeTab = 'combat';
+          render();
+        });
+        await page.waitForTimeout(250);
+        // Load Scenario 43 in Combat
+        await page.locator('#combat-scenario-select').selectOption('43');
+        await page.waitForTimeout(300);
+        // Dismiss standee picker if open
+        const skipPicker = page.locator('#combat-standee-modal button[id*="close"], #combat-standee-modal button[id*="cancel"], #combat-standee-modal button[id*="skip"], #combat-standee-modal button').first();
+        if (await skipPicker.isVisible().catch(() => false)) {
+          await skipPicker.click();
+          await page.waitForTimeout(150);
+        }
+        // Verify Scenario Flow bar & Door 1 -> 86.2 trigger
+        const flowBar = page.locator('#combat-scenario-flow');
+        if (!(await flowBar.isVisible())) throw new Error('Scenario 43 flow bar did not render in Combat');
+        await flowBar.locator('[data-combat-action="db-open-section"][data-section-code="86.2"]').click();
+        await page.waitForTimeout(250);
+        if (await skipPicker.isVisible().catch(() => false)) {
+          await skipPicker.click();
+          await page.waitForTimeout(150);
+        }
+        // Verify Candlekeeper Trice's Scrolls deck (1-6) rendered with 2 flipped scrolls
+        const scrollDeck = page.locator('[data-token-deck="trice-scrolls"]');
+        if (!(await scrollDeck.isVisible())) throw new Error('Candlekeeper Trice Scrolls token deck did not render on § 86.2');
+        // Advance to § 59.3 (Trice defeated -> stops scroll deck & offers Surrender vs Kill)
+        await flowBar.locator('[data-combat-action="db-open-section"][data-section-code="59.3"]').click();
+        await page.waitForTimeout(200);
+        if (await scrollDeck.isVisible().catch(() => false)) throw new Error('Trice Scrolls deck should hide after § 59.3 (Trice defeated)');
+        // Test Branch B: Kill Trice -> § 77.1 (auto-spawns Bookshelf (a) Escort) -> § 132.4
+        await flowBar.locator('[data-combat-action="db-open-section"][data-section-code="77.1"]').click();
+        await page.waitForTimeout(250);
+        if (await skipPicker.isVisible().catch(() => false)) {
+          await skipPicker.click();
+          await page.waitForTimeout(150);
+        }
+        const bookshelfSpawned = await page.evaluate(() => (combatState.actors || []).some(a => a.kind === 'ally' && /Bookshelf/i.test(a.name)));
+        if (!bookshelfSpawned) throw new Error('§ 77.1 did not auto-spawn Bookshelf (a) ally');
+        await flowBar.locator('[data-combat-action="db-open-section"][data-section-code="132.4"]').click();
+        await page.waitForTimeout(200);
+        const completeBtn132 = flowBar.locator('[data-combat-action="db-complete-branch"][data-section-code="132.4"]');
+        if (!(await completeBtn132.isVisible())) throw new Error('§ 132.4 conclusion Complete button not visible');
+        // Step back to § 59.3 and test Branch A: Accept Surrender -> § 41.2 -> § 80.3 & § 106.1
+        await flowBar.locator('[data-combat-action="db-step-back"]').click();
+        await page.waitForTimeout(120);
+        await flowBar.locator('[data-combat-action="db-step-back"]').click();
+        await page.waitForTimeout(120);
+        await flowBar.locator('[data-combat-action="db-open-section"][data-section-code="41.2"]').click();
+        await page.waitForTimeout(150);
+        await flowBar.locator('[data-combat-action="db-open-section"][data-section-code="80.3"]').click();
+        await page.waitForTimeout(150);
+        await flowBar.locator('[data-combat-action="db-complete-branch"][data-section-code="80.3"]').click();
+        await page.waitForTimeout(250);
+        const csModal = page.locator('#complete-scenario-modal');
+        if (!(await csModal.isVisible())) throw new Error('Complete Scenario modal did not open from § 80.3');
+        const secInputVal = await page.locator('#cs-conc-section').inputValue();
+        if (secInputVal !== '80.3') throw new Error(`Expected § 80.3 pre-filled in Complete Scenario modal, got "${secInputVal}"`);
+        // Switch branch to § 106.1 inside modal and verify pre-fill
+        await csModal.locator('[data-cs-action="select-branch"][data-branch-code="106.1"]').click();
+        await page.waitForTimeout(150);
+        if ((await page.locator('#cs-conc-section').inputValue()) !== '106.1') {
+          throw new Error('Switching to § 106.1 branch in Complete Scenario modal failed');
+        }
+        await csModal.locator('[data-cs-action="close"]').first().click();
+        await page.waitForTimeout(150);
+        console.log('  [PASS] Milestone 7 Scenario 43 branching paths (86.2, 59.3, 41.2, 77.1, 80.3, 106.1, 132.4), Trice Scrolls, Bookshelf ally & Complete Scenario branches verified');
       }
 
       if (pageErrors.length > 0) {

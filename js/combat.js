@@ -662,6 +662,7 @@ const COMBAT_STORAGE_KEY = 'gh2e_combat_state_v2';
       combatState.scenarioNumber = scKey;
       combatState.round = 1;
       combatState.roundPhase = 'chooseInitiative';
+      if (window.CombatSections) window.CombatSections.resetState(combatState);
       combatState.openedRooms = [];
       combatState.actors = [];
       combatState.elements = { fire: 0, ice: 0, air: 0, earth: 0, light: 0, dark: 0 };
@@ -986,6 +987,10 @@ const COMBAT_STORAGE_KEY = 'gh2e_combat_state_v2';
         const C = Number(combatState.playerCount || getDefaultPartyCount());
         const L = Number(combatState.level ?? 2);
         const parts = [];
+        if (window.CombatSections) {
+          const dbBanner = window.CombatSections.renderCombatSectionBanner(combatState);
+          if (dbBanner) parts.push(dbBanner);
+        }
         let activeTimerNeedsElite = false;
         let hasActiveSpawnChoice = false;
 
@@ -1102,14 +1107,20 @@ const COMBAT_STORAGE_KEY = 'gh2e_combat_state_v2';
         if (hasRooms || hasSections) {
           roomsBar.classList.remove('hidden');
           roomsBar.classList.add('flex');
-          const roomHtml = hasRooms
-            ? `<span class="text-[11px] text-stone-400 mr-1">Rooms / Doors:</span>` + roomsList.map((rObj, rIdx) => {
-                const rName = Object.keys(rObj)[0];
+          const visibleRooms = hasRooms
+            ? roomsList.map((rObj, rIdx) => ({ rObj, rIdx, rName: Object.keys(rObj)[0] })).filter(({ rName }) => {
+                if (!window.ScenarioDB || !window.ScenarioDB.isBranchingRoomHidden(combatState.scenarioNumber, rName)) return true;
+                return (combatState.openedRooms || []).includes(rName);
+              })
+            : [];
+          const roomHtml = visibleRooms.length
+            ? `<span class="text-[11px] text-stone-400 mr-1">Rooms / Doors:</span>` + visibleRooms.map(({ rName, rIdx }) => {
                 const isOpened = (combatState.openedRooms || []).includes(rName);
                 return `<button type="button" data-combat-action="open-room" data-room-idx="${rIdx}" class="px-2 py-1 rounded border text-[11px] font-medium transition-colors ${isOpened ? 'border-emerald-700/50 bg-emerald-950/30 text-emerald-300' : 'border-[#3f2027] bg-[#211216] text-amber-200 hover:border-amber-500/50'}">${isOpened ? '✓ ' : 'Open '}${escapeHtml(rName)}</button>`;
               }).join('')
             : '';
-          const secHtml = hasSections
+          const hasDbScenario = Boolean(window.ScenarioDB && window.ScenarioDB.getScenario(combatState.scenarioNumber));
+          const secHtml = (hasSections && !hasDbScenario)
             ? `<span class="text-[11px] text-sky-300/90 ml-2 mr-1 font-semibold">Sections:</span>` + sectionEntries.map(([secKey, secObj]) => {
                 const isSecOpen = (combatState.openedSections || []).includes(secKey);
                 const mCount = (secObj && Array.isArray(secObj.monsters)) ? secObj.monsters.length : 0;

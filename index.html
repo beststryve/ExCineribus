@@ -624,9 +624,9 @@
                 <button id="combat-add-monster-btn" type="button" class="px-2.5 py-1.5 rounded-lg border border-red-700/50 bg-red-950/40 hover:bg-red-900/40 text-xs font-medium text-red-200">+ Monster</button>
                 <button id="combat-add-ally-btn" type="button" class="px-2.5 py-1.5 rounded-lg border border-emerald-700/40 bg-emerald-950/30 hover:bg-emerald-900/30 text-xs font-medium text-emerald-200">+ Ally</button>
                 <button id="combat-add-note-btn" type="button" class="px-2.5 py-1.5 rounded-lg border border-sky-700/45 bg-sky-950/30 hover:bg-sky-900/40 text-xs font-medium text-sky-200" title="Add custom note row to turn order">+ Note</button>
-                <div class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg border border-[#3f2027] bg-[#211216] text-[11px] text-stone-300" title="Adjust Combat UI Scale">
+                <div class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg border border-[#3f2027] bg-[#211216] text-[11px] text-stone-300" title="Resize party &amp; enemy cards (75%–135%)">
                   <span class="text-[10px] uppercase tracking-wider text-stone-400">Scale</span>
-                  <input id="combat-scale-slider" type="range" min="75" max="135" step="5" value="100" class="w-16 sm:w-20 accent-amber-400 cursor-pointer" />
+                  <input id="combat-scale-slider" type="range" min="75" max="135" step="5" value="100" aria-label="Combat card size scale" style="touch-action: manipulation;" class="w-16 sm:w-20 accent-amber-400 cursor-pointer" />
                   <span id="combat-scale-label" class="font-bold text-amber-200 min-w-[2.4rem] text-right">100%</span>
                 </div>
               </div>
@@ -644,7 +644,9 @@
         </div>
 
         <!-- Initiative-Sorted Main List (X-Haven Character Bars & Monster Rows) -->
-        <div id="combat-actors-list" class="space-y-1.5"></div>
+        <div id="combat-actors-scale-wrap" class="relative w-full overflow-x-clip">
+          <div id="combat-actors-list" class="space-y-1.5"></div>
+        </div>
 
         <!-- X-Haven Sticky Bottom Bar: Draw / Next Turn / Next Round + Undo + Modifier Decks -->
         <div id="combat-bottom-bar" class="sticky bottom-1.5 z-30 rounded-xl border border-[#3f2027] shadow-2xl px-2.5 py-1.5 flex flex-wrap items-center justify-between gap-2 bg-[#160b0e]/95 backdrop-blur-md">

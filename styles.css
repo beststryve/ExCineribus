@@ -1230,3 +1230,18 @@
   user-select: none;
   pointer-events: none;
 }
+
+/* === Milestone 8: Combat Tab Unified Visual Size Scale (Party + Enemies on Tablet/Desktop) === */
+#combat-actors-scale-wrap {
+  position: relative;
+  width: 100%;
+  overflow-x: clip;
+}
+#combat-actors-list {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+#combat-actors-list[data-scaled="1"] {
+  transform-origin: top left;
+  will-change: transform;
+}

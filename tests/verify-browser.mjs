@@ -633,6 +633,58 @@ async function runTests() {
         await csModal.locator('[data-cs-action="close"]').first().click();
         await page.waitForTimeout(150);
         console.log('  [PASS] Milestone 7 Scenario 43 branching paths (86.2, 59.3, 41.2, 77.1, 80.3, 106.1, 132.4), Trice Scrolls, Bookshelf ally & Complete Scenario branches verified');
+
+        // 7. Milestone 8: Combat Tab Tablet Size Scale Slider (Party + Enemies, no difficulty change)
+        await page.setViewportSize({ width: 768, height: 1024 });
+        await page.waitForTimeout(200);
+        const levelBeforeScale = await page.locator('#combat-level-select').inputValue();
+        const setScaleAndMeasure = async (pct) => {
+          await page.locator('#combat-scale-slider').evaluate((el, val) => {
+            el.value = String(val);
+            el.dispatchEvent(new Event('input', { bubbles: true }));
+            el.dispatchEvent(new Event('change', { bubbles: true }));
+          }, pct);
+          await page.waitForTimeout(180);
+          return await page.evaluate(() => {
+            const list = document.getElementById('combat-actors-list');
+            const wrap = document.getElementById('combat-actors-scale-wrap');
+            const partyRow = list.querySelector('[data-actor-kind="character"]');
+            const partyPortrait = partyRow ? partyRow.querySelector('button[data-combat-action="toggle-done"]') : null;
+            const monsterRow = list.querySelector('[data-actor-kind="monster"]');
+            const monsterStat = monsterRow ? monsterRow.querySelector('[data-combat-action="zoom-stat"]') : null;
+            const cs = window.getComputedStyle(list);
+            return {
+              zoom: list.style.zoom || '',
+              transform: cs.transform,
+              wrapH: wrap ? Math.round(wrap.getBoundingClientRect().height) : 0,
+              listVisualH: Math.round(list.getBoundingClientRect().height),
+              partyPortraitW: partyPortrait ? Number(partyPortrait.getBoundingClientRect().width.toFixed(2)) : 0,
+              monsterStatW: monsterStat ? Number(monsterStat.getBoundingClientRect().width.toFixed(2)) : 0,
+              levelVal: String(combatState.level)
+            };
+          });
+        };
+        const m100 = await setScaleAndMeasure(100);
+        const m75 = await setScaleAndMeasure(75);
+        const m135 = await setScaleAndMeasure(135);
+        const mReset = await setScaleAndMeasure(100);
+        if (m75.zoom !== '' || m135.zoom !== '') {
+          throw new Error(`Milestone 8: expected CSS zoom to stay empty, got 75%="${m75.zoom}" 135%="${m135.zoom}"`);
+        }
+        if (!(m75.partyPortraitW > 0 && m75.partyPortraitW < m100.partyPortraitW * 0.82 && m135.partyPortraitW > m100.partyPortraitW * 1.25)) {
+          throw new Error(`Milestone 8: party member portrait did not scale properly on tablet (75%=${m75.partyPortraitW}, 100%=${m100.partyPortraitW}, 135%=${m135.partyPortraitW})`);
+        }
+        if (!(m75.monsterStatW > 0 && m75.monsterStatW < m100.monsterStatW * 0.82 && m135.monsterStatW > m100.monsterStatW * 1.25)) {
+          throw new Error(`Milestone 8: enemy stat card did not scale properly on tablet (75%=${m75.monsterStatW}, 100%=${m100.monsterStatW}, 135%=${m135.monsterStatW})`);
+        }
+        if (Math.abs(m135.wrapH - m135.listVisualH) > 6 || Math.abs(m75.wrapH - m75.listVisualH) > 6) {
+          throw new Error(`Milestone 8: scale wrapper height mismatch (75%: wrap=${m75.wrapH} vs list=${m75.listVisualH}; 135%: wrap=${m135.wrapH} vs list=${m135.listVisualH})`);
+        }
+        if (m75.levelVal !== levelBeforeScale || m135.levelVal !== levelBeforeScale || mReset.levelVal !== levelBeforeScale) {
+          throw new Error(`Milestone 8: scenario/difficulty level changed during UI scaling (before=${levelBeforeScale}, 75%=${m75.levelVal}, 135%=${m135.levelVal})`);
+        }
+        await page.setViewportSize({ width: 1366, height: 900 });
+        console.log(`  [PASS] Milestone 8 Tablet Size Scale Slider verified (Party ${m75.partyPortraitW}px -> ${m100.partyPortraitW}px -> ${m135.partyPortraitW}px; Enemy ${m75.monsterStatW}px -> ${m100.monsterStatW}px -> ${m135.monsterStatW}px; level unchanged=${levelBeforeScale})`);
       }
 
       if (pageErrors.length > 0) {

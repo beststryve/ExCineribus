@@ -854,6 +854,73 @@ const COMBAT_STORAGE_KEY = 'gh2e_combat_state_v2';
       return C === val;
     }
 
+    let _combatScaleResizeObserver = null;
+    let _combatScaleResizeBound = false;
+
+    function syncCombatScaleWrapHeight() {
+      const listEl = document.getElementById('combat-actors-list');
+      const wrapEl = document.getElementById('combat-actors-scale-wrap');
+      if (!listEl || !wrapEl) return;
+      const pct = Math.max(75, Math.min(135, Number(combatState.uiScale || 100)));
+      const factor = pct / 100;
+      if (factor === 1) {
+        wrapEl.style.height = '';
+        return;
+      }
+      const rawHeight = listEl.offsetHeight;
+      wrapEl.style.height = rawHeight > 0 ? `${Math.ceil(rawHeight * factor)}px` : '';
+    }
+
+    function ensureCombatScaleObservers() {
+      const listEl = document.getElementById('combat-actors-list');
+      if (listEl && typeof ResizeObserver !== 'undefined' && !_combatScaleResizeObserver) {
+        _combatScaleResizeObserver = new ResizeObserver(() => {
+          syncCombatScaleWrapHeight();
+        });
+        _combatScaleResizeObserver.observe(listEl);
+      }
+      if (!_combatScaleResizeBound) {
+        _combatScaleResizeBound = true;
+        window.addEventListener('resize', syncCombatScaleWrapHeight, { passive: true });
+        window.addEventListener('orientationchange', () => {
+          setTimeout(syncCombatScaleWrapHeight, 120);
+        }, { passive: true });
+      }
+    }
+
+    function applyCombatListScale(pct) {
+      const clamped = Math.max(75, Math.min(135, Number(pct) || 100));
+      combatState.uiScale = clamped;
+      const scaleSlider = document.getElementById('combat-scale-slider');
+      const scaleLabel = document.getElementById('combat-scale-label');
+      if (scaleSlider && Number(scaleSlider.value) !== clamped) scaleSlider.value = String(clamped);
+      if (scaleLabel) scaleLabel.textContent = `${clamped}%`;
+      const listEl = document.getElementById('combat-actors-list');
+      if (!listEl) return;
+      const factor = clamped / 100;
+      // Always use geometric CSS transform: scale() instead of CSS zoom so both rem-sized
+      // party member rows and px-sized enemy cards scale identically on iPadOS/Android tablets.
+      listEl.style.zoom = '';
+      listEl.style.setProperty('--combat-ui-scale', String(factor));
+      listEl.dataset.uiScale = String(clamped);
+      if (factor === 1) {
+        listEl.dataset.scaled = '0';
+        listEl.style.transform = '';
+        listEl.style.transformOrigin = '';
+        listEl.style.width = '';
+      } else {
+        listEl.dataset.scaled = '1';
+        listEl.style.transformOrigin = 'top left';
+        listEl.style.transform = `scale(${factor})`;
+        listEl.style.width = `${(100 / factor).toFixed(4)}%`;
+      }
+      ensureCombatScaleObservers();
+      syncCombatScaleWrapHeight();
+      if (typeof requestAnimationFrame === 'function') {
+        requestAnimationFrame(syncCombatScaleWrapHeight);
+      }
+    }
+
     function renderCombat() {
       const listEl = document.getElementById('combat-actors-list');
       const roundBadge = document.getElementById('combat-round-badge');
@@ -868,23 +935,7 @@ const COMBAT_STORAGE_KEY = 'gh2e_combat_state_v2';
 
       if (roundBadge) roundBadge.textContent = `Round ${combatState.round}`;
       if (window.CombatUX) window.CombatUX.syncUndoBadge(typeof combatUndoStack !== 'undefined' ? combatUndoStack.length : 0, typeof combatRedoStack !== 'undefined' ? combatRedoStack.length : 0);
-      const uiScalePct = Math.max(75, Math.min(135, Number(combatState.uiScale || 100)));
-      const scaleSlider = document.getElementById('combat-scale-slider');
-      const scaleLabel = document.getElementById('combat-scale-label');
-      if (scaleSlider && Number(scaleSlider.value) !== uiScalePct) scaleSlider.value = String(uiScalePct);
-      if (scaleLabel) scaleLabel.textContent = `${uiScalePct}%`;
-      if (listEl) {
-        const factor = uiScalePct / 100;
-        if ('zoom' in document.documentElement.style) {
-          listEl.style.zoom = String(factor);
-          listEl.style.transform = '';
-          listEl.style.width = '';
-        } else {
-          listEl.style.transform = factor === 1 ? '' : `scale(${factor})`;
-          listEl.style.transformOrigin = 'top left';
-          listEl.style.width = factor === 1 ? '' : `${(100 / factor).toFixed(2)}%`;
-        }
-      }
+      applyCombatListScale(combatState.uiScale || 100);
       const combatViewEl = document.getElementById('view-combat');
       if (combatViewEl && !combatViewEl.dataset.bgStyled) {
         combatViewEl.dataset.bgStyled = '1';
@@ -1257,7 +1308,7 @@ const COMBAT_STORAGE_KEY = 'gh2e_combat_state_v2';
           };
           const rowCls = cMap[actor.color || 'amber'] || cMap.amber;
           return `
-            <div draggable="true" data-drag-actor="${escapeHtml(actor.id)}" class="rounded-lg border ${rowCls} px-2.5 py-2 flex items-center justify-between gap-2 shadow transition-all">
+            <div draggable="true" data-drag-actor="${escapeHtml(actor.id)}" data-actor-kind="note" class="rounded-lg border ${rowCls} px-2.5 py-2 flex items-center justify-between gap-2 shadow transition-all">
               <div class="flex items-center gap-2 min-w-0">
                 <span class="cursor-grab active:cursor-grabbing text-stone-400 hover:text-white select-none px-0.5 text-sm leading-none" title="Drag to reorder">⋮⋮</span>
                 <button type="button" data-combat-action="open-numpad" data-actor="${escapeHtml(actor.id)}" class="w-8 h-6 text-center text-xs font-bold rounded bg-black/50 border border-white/20 text-amber-200 shrink-0" title="Note row initiative">${String(actor.initiative ?? 0).padStart(2, '0')}</button>
@@ -1281,7 +1332,7 @@ const COMBAT_STORAGE_KEY = 'gh2e_combat_state_v2';
           const condDrawerOpen = Boolean(actor.showConds);
 
           return `
-            <div draggable="true" data-drag-actor="${escapeHtml(actor.id)}" class="rounded-lg border ${isCurrent ? 'border-teal-400/80' : 'border-[#3f2027]'} overflow-hidden transition-all shadow ${doneCls}" style="background-image:linear-gradient(rgba(18,10,12,0.74),rgba(18,10,12,0.84)), url('${getPsdImageUrl('character-bar.png')}'); background-size:cover; background-position:center;">
+            <div draggable="true" data-drag-actor="${escapeHtml(actor.id)}" data-actor-kind="${escapeHtml(actor.kind)}" class="rounded-lg border ${isCurrent ? 'border-teal-400/80' : 'border-[#3f2027]'} overflow-hidden transition-all shadow ${doneCls}" style="background-image:linear-gradient(rgba(18,10,12,0.74),rgba(18,10,12,0.84)), url('${getPsdImageUrl('character-bar.png')}'); background-size:cover; background-position:center;">
               <div class="px-2.5 py-1.5 flex flex-wrap items-center justify-between gap-2">
                 <!-- Left: Drag + Portrait + Initiative + Name -->
                 <div class="flex items-center gap-2 min-w-0">
@@ -1593,7 +1644,7 @@ const COMBAT_STORAGE_KEY = 'gh2e_combat_state_v2';
         }
 
         return `
-          <div draggable="true" data-drag-actor="${escapeHtml(actor.id)}" class="rounded-lg border ${isCurrent ? 'border-teal-400/80' : 'border-[#3f2027]'} overflow-hidden transition-all shadow bg-[#140a0c]/92 ${doneCls}">
+          <div draggable="true" data-drag-actor="${escapeHtml(actor.id)}" data-actor-kind="monster" class="rounded-lg border ${isCurrent ? 'border-teal-400/80' : 'border-[#3f2027]'} overflow-hidden transition-all shadow bg-[#140a0c]/92 ${doneCls}">
             <!-- Compact Monster Group Header: Portrait | Ability Card | Stat Card | Controls -->
             <div class="px-2.5 py-2 flex flex-wrap lg:flex-nowrap items-center gap-2.5 border-b border-[#3f2027]/75" style="background-image:linear-gradient(rgba(16,9,11,0.78),rgba(16,9,11,0.88)), url('${getPsdImageUrl('gloomhaven-bar.png')}'); background-size:cover; background-position:center;">
               <span class="cursor-grab active:cursor-grabbing text-stone-400 hover:text-amber-200 select-none text-base leading-none self-center" title="Drag group to reorder">⋮⋮</span>
@@ -1704,4 +1755,6 @@ const COMBAT_STORAGE_KEY = 'gh2e_combat_state_v2';
           </div>
         `;
       }).join('');
+      syncCombatScaleWrapHeight();
+      if (typeof requestAnimationFrame === 'function') requestAnimationFrame(syncCombatScaleWrapHeight);
     }

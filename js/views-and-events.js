@@ -2594,24 +2594,10 @@ function renderWorldMap() {
         }
       });
 
-      // === Combat UI Scale Slider (75% - 135%) ===
+      // === Combat UI Scale Slider (75% - 135%, unified Party + Enemies transform scale) ===
       const applyCombatScale = (pct) => {
-        const clamped = Math.max(75, Math.min(135, Number(pct) || 100));
-        combatState.uiScale = clamped;
-        const lbl = document.getElementById('combat-scale-label');
-        if (lbl) lbl.textContent = `${clamped}%`;
-        const listEl = document.getElementById('combat-actors-list');
-        if (listEl) {
-          const factor = clamped / 100;
-          if ('zoom' in document.documentElement.style) {
-            listEl.style.zoom = String(factor);
-            listEl.style.transform = '';
-            listEl.style.width = '';
-          } else {
-            listEl.style.transform = factor === 1 ? '' : `scale(${factor})`;
-            listEl.style.transformOrigin = 'top left';
-            listEl.style.width = factor === 1 ? '' : `${(100 / factor).toFixed(2)}%`;
-          }
+        if (typeof applyCombatListScale === 'function') {
+          applyCombatListScale(pct);
         }
       };
       const combatScaleSlider = document.getElementById('combat-scale-slider');

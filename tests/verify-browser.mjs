@@ -201,9 +201,12 @@ async function runTests() {
 
       // 2b. Full-App Tab Sweep: Flowchart, People, Locations, Achievements, Factions, Story So Far, Character Builder
       await openTab(page, 'flowchart');
-      const fcSvgNodes = await page.locator('#view-flowchart svg g').count();
-      if (fcSvgNodes < 5) {
-        throw new Error(`${entry.file}: Flowchart SVG did not render nodes (found ${fcSvgNodes})`);
+      const fcSvgNodes = await page.locator('#view-flowchart svg g.fc-node').count();
+      const fcHeaders = await page.locator('#view-flowchart svg g.fc-section-header').count();
+      const fcCodexFrame = await page.locator('#view-flowchart .fc-codex-frame').isVisible();
+      const fcCodexDetail = await page.locator('#flowchart-detail.fc-codex-detail').isVisible();
+      if (fcSvgNodes < 5 || fcHeaders < 1 || !fcCodexFrame || !fcCodexDetail) {
+        throw new Error(`${entry.file}: Milestone 13 Illuminated Codex Flowchart check failed (nodes=${fcSvgNodes}, headers=${fcHeaders}, frame=${fcCodexFrame}, detail=${fcCodexDetail})`);
       }
       await openTab(page, 'figures');
       const figCards = await page.locator('#figures-container > div').count();

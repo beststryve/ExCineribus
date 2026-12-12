@@ -202,17 +202,18 @@ function isScenarioBlocked(sc) {
         return depth;
       };
 
-      const NODE_W = 196;
-      const NODE_H = 66;
-      const ORIGIN_W = 164;
-      const ORIGIN_H = 42;
-      const COL_GAP = 66;
-      const ROW_GAP = 26;
-      const PAD_X = 44;
-      const PAD_Y = 44;
+      const NODE_W = 212;
+      const NODE_H = 74;
+      const ORIGIN_W = 176;
+      const ORIGIN_H = 44;
+      const COL_GAP = 72;
+      const ROW_GAP = 28;
+      const PAD_X = 48;
+      const PAD_Y = 58;
 
       const positions = new Map();
-      let maxX = 400;
+      const sectionHeaders = [];
+      let maxX = 480;
       let curTopY = PAD_Y;
 
       const placeComponent = (compSet) => {
@@ -253,19 +254,25 @@ function isScenarioBlocked(sc) {
           });
         });
 
-        curTopY += maxColH + 56;
+        curTopY += maxColH + 54;
       };
 
-      placeComponent(mainSet);
+      if (mainSet.size > 0) {
+        sectionHeaders.push({ y: curTopY - 26, label: 'I  ·  MAIN CAMPAIGN THREAD' });
+        placeComponent(mainSet);
+      }
       // Sort side components by lowest scenario number inside each
       sideComponents.sort((a, b) => {
         const minNum = (s) => Math.min(...Array.from(s).map(id => nodes.get(id).number ?? 999));
         return minNum(a) - minNum(b);
       });
-      // Place side components cleanly below Main Quest (2 rows or stacked by component)
-      sideComponents.forEach(comp => placeComponent(comp));
+      if (sideComponents.length > 0) {
+        curTopY += 18;
+        sectionHeaders.push({ y: curTopY - 26, label: 'II  ·  SIDE QUESTS & EVENT BRANCHES' });
+        sideComponents.forEach(comp => placeComponent(comp));
+      }
 
-      return { positions, width: maxX, height: Math.max(360, curTopY + 12) };
+      return { positions, sectionHeaders, width: maxX, height: Math.max(380, curTopY + 18) };
     }
 
     function applyFlowchartTransform() {
@@ -354,7 +361,20 @@ function isScenarioBlocked(sc) {
         : (graph.nodes.has('sc-43') ? 'sc-43' : (graph.nodes.has('sc-0') ? 'sc-0' : Array.from(graph.nodes.keys())[0]));
       state.selectedFlowchartNode = selectedId;
 
-      // Render SVG Edges
+      // Render Illuminated Codex Section Dividers
+      const headersSvg = (layout.sectionHeaders || []).map(hdr => {
+        const lineEnd = Math.max(460, layout.width - 48);
+        return `
+          <g class="fc-section-header" transform="translate(48, ${hdr.y})">
+            <polygon points="0,0 5,-4 10,0 5,4" fill="#d4a84f" opacity="0.85" />
+            <text x="18" y="3.5" fill="#e6c88a" font-family="'Cinzel', Georgia, serif" font-size="11" font-weight="700" letter-spacing="2.2">${escapeHtml(hdr.label)}</text>
+            <line x1="278" y1="0" x2="${lineEnd - 48}" y2="0" stroke="rgba(212, 168, 79, 0.28)" stroke-width="1" />
+            <polygon points="${lineEnd - 48},0 ${lineEnd - 53},-3.5 ${lineEnd - 58},0 ${lineEnd - 53},3.5" fill="rgba(212, 168, 79, 0.45)" />
+          </g>
+        `;
+      }).join('');
+
+      // Render Cartographic Ink & Gold-Leaf Connector Paths
       const edgesSvg = graph.edges.map(e => {
         const p1 = layout.positions.get(e.from);
         const p2 = layout.positions.get(e.to);
@@ -366,40 +386,51 @@ function isScenarioBlocked(sc) {
 
         const x1 = p1.x + p1.w;
         const y1 = p1.y + p1.h / 2;
-        const x2 = p2.x;
+        const x2 = p2.x - 2;
         const y2 = p2.y + p2.h / 2;
-        const dx = Math.max(38, Math.abs(x2 - x1) * 0.48);
+        const dx = Math.max(42, Math.abs(x2 - x1) * 0.48);
         const d = `M ${x1} ${y1} C ${x1 + dx} ${y1}, ${x2 - dx} ${y2}, ${x2} ${y2}`;
 
         const strokeMap = {
-          complete: '#34d399',
-          unlocked: '#fbbf24',
+          complete: '#4ade80',
+          unlocked: '#e6b85c',
           force: '#f87171',
           blocked: '#78716c',
-          origin: '#b48a94'
+          origin: '#c9977a'
         };
-        const stroke = strokeMap[e.kind] || '#a8a29e';
+        const stroke = strokeMap[e.kind] || '#c9b8a3';
         const marker = `url(#fc-arrow-${e.kind || 'unlocked'})`;
         const extraCls = e.kind === 'force' ? 'fc-edge-force' : '';
         const dash = e.kind === 'blocked' ? 'stroke-dasharray="5 4"' : (e.kind === 'origin' ? 'stroke-dasharray="3 3"' : '');
-        const strokeW = isAdj ? 3.2 : (e.kind === 'force' ? 2.6 : 1.9);
-        const opacity = dimmed ? 0.14 : (isAdj ? 1 : 0.72);
+        const strokeW = isAdj ? 3.2 : (e.kind === 'force' ? 2.6 : 2.0);
+        const opacity = dimmed ? 0.14 : (isAdj ? 1 : 0.78);
 
         let badgeSvg = '';
         if (e.kind === 'force') {
           const mx = (x1 + x2) / 2;
-          const my = (y1 + y2) / 2 - 11;
+          const my = (y1 + y2) / 2 - 12;
           badgeSvg = `
             <g transform="translate(${mx}, ${my})" style="pointer-events:none;">
-              <rect x="-44" y="-9.5" width="88" height="18" rx="9" fill="#2a0c10" stroke="#f87171" stroke-width="1.2" />
-              <text x="0" y="3" text-anchor="middle" fill="#fecaca" font-size="8.5" font-weight="700" letter-spacing="0.5">FORCE LINKED</text>
+              <path d="M -46 -9 L 46 -9 L 51 0 L 46 9 L -46 9 L -51 0 Z" fill="#2e0b10" stroke="#f87171" stroke-width="1.25" />
+              <path d="M -44 -6.5 L 44 -6.5 L 48 0 L 44 6.5 L -44 6.5 L -48 0 Z" fill="none" stroke="rgba(245, 206, 112, 0.35)" stroke-width="0.7" />
+              <text x="0" y="3" text-anchor="middle" fill="#fecaca" font-family="'Cinzel', Georgia, serif" font-size="8" font-weight="700" letter-spacing="1.1">FORCE LINKED</text>
             </g>
           `;
         }
-        return `<path d="${d}" fill="none" stroke="${stroke}" stroke-width="${strokeW}" ${dash} class="${extraCls}" opacity="${opacity}" marker-end="${marker}" />${badgeSvg}`;
+        return `
+          <g opacity="${opacity}">
+            <path d="${d}" fill="none" stroke="rgba(6, 3, 4, 0.78)" stroke-width="${strokeW + 2.6}" stroke-linecap="round" />
+            <path d="${d}" fill="none" stroke="${stroke}" stroke-width="${strokeW}" ${dash} class="${extraCls}" stroke-linecap="round" marker-end="${marker}" />
+            ${badgeSvg}
+          </g>
+        `;
       }).join('');
 
-      // Render SVG Nodes (Crimson & Parchment Gold Card Surfaces)
+      // Helper for chamfered illuminated manuscript plaque path
+      const plaquePath = (w, h, c = 8) => `M ${c} 0 L ${w - c} 0 L ${w} ${c} L ${w} ${h - c} L ${w - c} ${h} L ${c} ${h} L 0 ${h - c} L 0 ${c} Z`;
+      const innerPlaquePath = (w, h, pad = 4, c = 6) => `M ${pad + c} ${pad} L ${w - pad - c} ${pad} L ${w - pad} ${pad + c} L ${w - pad} ${h - pad - c} L ${w - pad - c} ${h - pad} L ${pad + c} ${h - pad} L ${pad} ${h - pad - c} L ${pad} ${pad + c} Z`;
+
+      // Render Illuminated Dark-Parchment Scenario Plaques & Scroll Medallions
       const nodesSvg = Array.from(graph.nodes.values()).map(n => {
         const pos = layout.positions.get(n.id);
         if (!pos) return '';
@@ -408,83 +439,106 @@ function isScenarioBlocked(sc) {
         const opacity = dimmed ? 0.2 : 1;
 
         if (n.type === 'origin') {
+          const w = pos.w, h = pos.h;
+          const scrollOuter = `M 10 0 L ${w - 10} 0 L ${w} ${h / 2} L ${w - 10} ${h} L 10 ${h} L 0 ${h / 2} Z`;
+          const scrollInner = `M 12 3.5 L ${w - 12} 3.5 L ${w - 4.5} ${h / 2} L ${w - 12} ${h - 3.5} L 12 ${h - 3.5} L 4.5 ${h / 2} Z`;
           return `
             <g class="fc-node" data-fc-node="${escapeHtml(n.id)}" transform="translate(${pos.x}, ${pos.y})" opacity="${opacity}" filter="${isSel ? 'url(#fc-selected-glow)' : 'url(#fc-node-shadow)'}">
-              <rect width="${pos.w}" height="${pos.h}" rx="21" fill="#1f1115" stroke="${isSel ? '#fcd34d' : '#7c4a55'}" stroke-width="${isSel ? 2.2 : 1.3}" />
-              <text x="${pos.w / 2}" y="${pos.h / 2 + 4}" text-anchor="middle" fill="${isSel ? '#fef3c7' : '#e7d5d9'}" font-size="10.5" font-weight="600">${escapeHtml(n.title)}</text>
+              <path d="${scrollOuter}" fill="url(#fc-grad-origin)" stroke="${isSel ? '#f5d078' : '#a87965'}" stroke-width="${isSel ? 2.1 : 1.35}" />
+              <path d="${scrollInner}" fill="none" stroke="rgba(212, 168, 79, 0.34)" stroke-width="0.8" />
+              <circle cx="11" cy="${h / 2}" r="2" fill="#d4a84f" opacity="0.75" />
+              <circle cx="${w - 11}" cy="${h / 2}" r="2" fill="#d4a84f" opacity="0.75" />
+              <text x="${w / 2}" y="${h / 2 + 3.8}" text-anchor="middle" fill="${isSel ? '#fef3c7' : '#ebd9c8'}" font-family="'Cinzel', Georgia, serif" font-size="9.5" font-weight="700" letter-spacing="0.4">${escapeHtml(n.title)}</text>
             </g>
           `;
         }
 
         const palette = {
           complete: {
-            fill: '#13201a',
-            accent: '#10b981',
-            stroke: '#10b981',
-            badgeFill: '#064e3b',
-            badgeStroke: '#34d399',
-            badgeText: '#a7f3d0',
-            titleFill: '#f5f5f4',
-            subFill: '#6ee7b7',
+            fill: 'url(#fc-grad-complete)',
+            accent: '#34d399',
+            stroke: '#3f9c74',
+            innerStroke: 'rgba(110, 231, 183, 0.24)',
+            sealFill: '#0b3828',
+            sealStroke: '#6ee7b7',
+            sealText: '#d1fae5',
+            titleFill: '#f5efe2',
+            subFill: '#86efac',
+            rivet: '#d4a84f',
             statusLbl: 'COMPLETE ✓'
           },
           unlocked: {
-            fill: '#211216',
-            accent: '#f59e0b',
-            stroke: '#b45309',
-            badgeFill: '#451a03',
-            badgeStroke: '#fbbf24',
-            badgeText: '#fef3c7',
-            titleFill: '#fde68a',
-            subFill: '#fcd34d',
+            fill: 'url(#fc-grad-unlocked)',
+            accent: '#e6b85c',
+            stroke: '#c9933b',
+            innerStroke: 'rgba(245, 206, 112, 0.28)',
+            sealFill: '#3b1e0a',
+            sealStroke: '#f5c96a',
+            sealText: '#fef3c7',
+            titleFill: '#fde6b0',
+            subFill: '#f5c96a',
+            rivet: '#e6b85c',
             statusLbl: 'UNLOCKED'
           },
           force: {
-            fill: '#2a0c10',
-            accent: '#ef4444',
-            stroke: '#ef4444',
-            badgeFill: '#7f1d1d',
-            badgeStroke: '#fca5a5',
-            badgeText: '#fee2e2',
-            titleFill: '#fef2f2',
+            fill: 'url(#fc-grad-force)',
+            accent: '#f87171',
+            stroke: '#e04848',
+            innerStroke: 'rgba(252, 165, 165, 0.32)',
+            sealFill: '#6b1218',
+            sealStroke: '#fca5a5',
+            sealText: '#fee2e2',
+            titleFill: '#fff1f2',
             subFill: '#fca5a5',
+            rivet: '#f5c96a',
             statusLbl: 'FORCE LINKED'
           },
           blocked: {
-            fill: '#181314',
-            accent: '#57534e',
-            stroke: '#57534e',
-            badgeFill: '#292524',
-            badgeStroke: '#78716c',
-            badgeText: '#d6d3d1',
+            fill: 'url(#fc-grad-blocked)',
+            accent: '#78716c',
+            stroke: '#67605c',
+            innerStroke: 'rgba(168, 162, 158, 0.18)',
+            sealFill: '#242021',
+            sealStroke: '#8a827d',
+            sealText: '#d6d3d1',
             titleFill: '#d6d3d1',
             subFill: '#a8a29e',
+            rivet: '#78716c',
             statusLbl: 'BLOCKED'
           }
         }[n.status] || {
-          fill: '#1c1013', accent: '#78716c', stroke: '#3f2027',
-          badgeFill: '#292524', badgeStroke: '#78716c', badgeText: '#fff',
-          titleFill: '#fff', subFill: '#d6d3d1', statusLbl: ''
+          fill: 'url(#fc-grad-unlocked)', accent: '#a8a29e', stroke: '#57534e',
+          innerStroke: 'rgba(212,168,79,0.2)', sealFill: '#292524', sealStroke: '#a8a29e',
+          sealText: '#fff', titleFill: '#fff', subFill: '#d6d3d1', rivet: '#d4a84f', statusLbl: ''
         };
 
-        const dashAttr = n.status === 'blocked' ? 'stroke-dasharray="5 3"' : '';
-        const titleShort = n.title.length > 19 ? n.title.slice(0, 18) + '…' : n.title;
+        const w = pos.w, h = pos.h;
+        const dashAttr = n.status === 'blocked' ? 'stroke-dasharray="6 3.5"' : '';
+        const titleShort = n.title.length > 20 ? n.title.slice(0, 19) + '…' : n.title;
         return `
           <g class="fc-node" data-fc-node="${escapeHtml(n.id)}" transform="translate(${pos.x}, ${pos.y})" opacity="${opacity}" filter="${isSel ? 'url(#fc-selected-glow)' : 'url(#fc-node-shadow)'}">
-            ${isSel ? `<rect x="-3.5" y="-3.5" width="${pos.w + 7}" height="${pos.h + 7}" rx="13" fill="none" stroke="#fcd34d" stroke-width="2.2" />` : ''}
-            <rect width="${pos.w}" height="${pos.h}" rx="10" fill="${palette.fill}" stroke="${isSel ? '#fcd34d' : palette.stroke}" stroke-width="${n.status === 'force' ? 2.2 : 1.5}" ${dashAttr} />
-            <rect x="0" y="0" width="5" height="${pos.h}" rx="2.5" fill="${palette.accent}" />
-            <line x1="10" y1="1" x2="${pos.w - 10}" y2="1" stroke="rgba(252,211,77,0.18)" stroke-width="1" />
-            <rect x="12" y="9" width="32" height="23" rx="6" fill="${palette.badgeFill}" stroke="${palette.badgeStroke}" stroke-width="1" />
-            <text x="28" y="25" text-anchor="middle" fill="${palette.badgeText}" font-family="'Pirata One', Georgia, serif" font-size="14" letter-spacing="0.4">${escapeHtml(n.number)}</text>
-            <text x="51" y="24" fill="${palette.titleFill}" font-family="'Pirata One', Georgia, serif" font-size="14.5" letter-spacing="0.3">${escapeHtml(titleShort)}</text>
-            <text x="12" y="53" fill="${palette.subFill}" font-size="9.2" font-weight="700" letter-spacing="0.6">${palette.statusLbl}</text>
-            ${n.mapCoord ? `<text x="${pos.w - 10}" y="53" text-anchor="end" fill="#a8a29e" font-size="9.5" font-weight="600">${escapeHtml(n.mapCoord)}</text>` : ''}
+            ${isSel ? `<path d="${plaquePath(w + 8, h + 8, 10)}" transform="translate(-4, -4)" fill="none" stroke="#f5d078" stroke-width="2" />` : ''}
+            <path d="${plaquePath(w, h, 8)}" fill="${palette.fill}" stroke="${isSel ? '#f5d078' : palette.stroke}" stroke-width="${n.status === 'force' ? 2.1 : 1.5}" ${dashAttr} />
+            <path d="${innerPlaquePath(w, h, 4, 5.5)}" fill="none" stroke="${palette.innerStroke}" stroke-width="0.9" />
+            <!-- Brass Corner Rivets -->
+            <circle cx="9.5" cy="9.5" r="1.4" fill="${palette.rivet}" opacity="0.72" />
+            <circle cx="${w - 9.5}" cy="9.5" r="1.4" fill="${palette.rivet}" opacity="0.72" />
+            <circle cx="9.5" cy="${h - 9.5}" r="1.4" fill="${palette.rivet}" opacity="0.72" />
+            <circle cx="${w - 9.5}" cy="${h - 9.5}" r="1.4" fill="${palette.rivet}" opacity="0.72" />
+            <!-- Wax / Brass Number Medallion -->
+            <circle cx="29" cy="${h / 2}" r="17" fill="${palette.sealFill}" stroke="${palette.sealStroke}" stroke-width="1.4" />
+            <circle cx="29" cy="${h / 2}" r="13.8" fill="none" stroke="rgba(245, 212, 134, 0.35)" stroke-width="0.75" />
+            <text x="29" y="${h / 2 + 5.2}" text-anchor="middle" fill="${palette.sealText}" font-family="'Pirata One', Georgia, serif" font-size="15.5" letter-spacing="0.4">${escapeHtml(n.number)}</text>
+            <!-- Illuminated Title & Status Footer -->
+            <text x="54" y="29" fill="${palette.titleFill}" font-family="'Pirata One', Georgia, serif" font-size="15.2" letter-spacing="0.35">${escapeHtml(titleShort)}</text>
+            <line x1="54" y1="39" x2="${w - 14}" y2="39" stroke="rgba(212, 168, 79, 0.25)" stroke-width="0.9" />
+            <text x="54" y="56" fill="${palette.subFill}" font-family="'Cinzel', Georgia, serif" font-size="8.6" font-weight="700" letter-spacing="0.9">${palette.statusLbl}</text>
+            ${n.mapCoord ? `<text x="${w - 14}" y="56" text-anchor="end" fill="#c7b8a1" font-family="'Cinzel', Georgia, serif" font-size="9.2" font-weight="700" letter-spacing="0.5">${escapeHtml(n.mapCoord)}</text>` : ''}
           </g>
         `;
       }).join('');
 
-      g.innerHTML = edgesSvg + nodesSvg;
+      g.innerHTML = headersSvg + edgesSvg + nodesSvg;
 
       if (!state.fcInitialized) {
         state.fcInitialized = true;
@@ -576,10 +630,10 @@ function isScenarioBlocked(sc) {
                 ${children.map(({ node: ch, edge }) => `<button type="button" data-fc-select="${escapeHtml(ch.id)}" class="px-2 py-1 rounded-md border text-[11px] font-medium ${edge.kind === 'force' ? 'bg-red-950/50 border-red-500/60 text-red-200' : 'bg-[#211216] border-amber-500/40 text-amber-200'} hover:brightness-110 transition-all">#${escapeHtml(ch.number)} ${escapeHtml(ch.title)}${edge.kind === 'force' ? ' (Force)' : ''}</button>`).join('')}
               </div>
             </div>
-          ` : (!comp ? `<div class="p-2.5 rounded-lg bg-[#211216]/80 border border-[#3f2027] text-[11px] text-stone-400">Outgoing unlock paths remain hidden until Scenario ${escapeHtml(sc.number)} is completed.</div>` : '')}
+          ` : (!comp ? `<div class="p-2.5 rounded-lg fc-folio-box text-[11px] text-stone-400">Outgoing unlock paths remain hidden until Scenario ${escapeHtml(sc.number)} is completed.</div>` : '')}
 
           ${sc.goals ? `
-            <div class="p-2.5 rounded-lg bg-amber-950/20 border border-amber-800/40">
+            <div class="p-2.5 rounded-lg fc-folio-box border-amber-500/35">
               <div class="text-[11px] font-semibold uppercase tracking-wider text-amber-300 mb-0.5">Scenario Goals</div>
               <p class="text-xs text-stone-300 leading-relaxed">${escapeHtml(sc.goals)}</p>
             </div>
@@ -595,7 +649,7 @@ function isScenarioBlocked(sc) {
           ` : ''}
 
           ${comp && sc.conclusion && Array.isArray(sc.conclusion.events) && sc.conclusion.events.length ? `
-            <div class="p-3 rounded-lg bg-[#211216]/85 border border-[#3f2027]">
+            <div class="p-3 rounded-lg fc-folio-box">
               <div class="text-xs font-semibold uppercase tracking-wider text-amber-300/90 mb-1">Conclusion${sc.conclusion.section ? ` (Section ${escapeHtml(sc.conclusion.section)})` : ''}</div>
               <ul class="space-y-1 text-xs text-stone-300 leading-relaxed list-disc list-inside">
                 ${sc.conclusion.events.map(line => `<li>${escapeHtml(line)}</li>`).join('')}

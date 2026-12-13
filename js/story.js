@@ -8,8 +8,7 @@
       id: 'ch-01',
       image: './assets/story/ch-01.jpg',
       audio: './assets/story/audio/ch-01.mp3',
-      audioDuration: 133,
-      era: 'Act I · Blood-Red Coin',
+      audioDuration: 129,
       title: 'The Sleeping Lion & The Ledger',
       scenarios: ['0', '1', '2'],
       location: 'Gloomhaven → Dagger Forest → Still River',
@@ -26,7 +25,6 @@
       image: './assets/story/ch-02.jpg',
       audio: './assets/story/audio/ch-02.mp3',
       audioDuration: 49,
-      era: 'Act I · Blood-Red Coin',
       title: 'Where the Stone Fell',
       scenarios: [],
       eventTitles: ['Stryve the Cragheart: KIA', 'Onyx the Bruiser: Joins The Party'],
@@ -42,8 +40,7 @@
       id: 'ch-03',
       image: './assets/story/ch-03.jpg',
       audio: './assets/story/audio/ch-03.mp3',
-      audioDuration: 104,
-      era: 'Act II · The Aesther & The Knives',
+      audioDuration: 99,
       title: 'The Crooked Bone & The Lonely Construct',
       scenarios: ['3', '88'],
       location: 'Sinking Market → Copperneck Mountains → East Road',
@@ -59,7 +56,6 @@
       image: './assets/story/ch-04.jpg',
       audio: './assets/story/audio/ch-04.mp3',
       audioDuration: 119,
-      era: 'Act II · The Aesther & The Knives',
       title: 'Caught Between Three Knives',
       scenarios: ['4', '5', '6'],
       location: 'Mixed District → Copperneck → Lingering Swamp',
@@ -75,8 +71,7 @@
       id: 'ch-05',
       image: './assets/story/ch-05.jpg',
       audio: './assets/story/audio/ch-05.mp3',
-      audioDuration: 67,
-      era: 'Act III · The Eye & The Cure',
+      audioDuration: 63,
       title: 'The Mountain That Spoke',
       scenarios: ['28'],
       location: 'Watcher Mountains',
@@ -92,7 +87,6 @@
       image: './assets/story/ch-06.jpg',
       audio: './assets/story/audio/ch-06.mp3',
       audioDuration: 75,
-      era: 'Act III · The Eye & The Cure',
       title: 'Passionivy, Explosions & A New Sawbones',
       scenarios: ['61', '62'],
       eventTitles: ['Scribbles aka "Minotaur" Completes Personal Quest', 'Scribbles aka "Minotaur" the Mindthief Retires', 'Dr. Zoidberg The Sawbones: Joins The Party'],
@@ -109,8 +103,7 @@
       id: 'ch-07',
       image: './assets/story/ch-07.jpg',
       audio: './assets/story/audio/ch-07.mp3',
-      audioDuration: 114,
-      era: 'Act IV · Herald, Tether & Vigil',
+      audioDuration: 109,
       title: 'The Bear Cub & The Herald of Xorn',
       scenarios: ['66', '58'],
       eventTitles: [
@@ -134,7 +127,6 @@
       image: './assets/story/ch-08.jpg',
       audio: './assets/story/audio/ch-08.mp3',
       audioDuration: 57,
-      era: 'Act IV · Herald, Tether & Vigil',
       title: 'A Tether Across Planes',
       scenarios: [],
       eventTitles: ['Catalyst The Tinkerer: Completes Personal Quest', 'Catalyst the Tinkerer Retires', 'Whisper the Soultether: Joins The Party'],
@@ -150,33 +142,45 @@
       id: 'ch-09',
       image: './assets/story/ch-09.jpg',
       audio: './assets/story/audio/ch-09.mp3',
-      audioDuration: 91,
-      era: 'Act IV · Herald, Tether & Vigil',
+      audioDuration: 94,
       title: 'Withered Flesh & Drawn Steel',
       scenarios: ['9', '42'],
       location: 'Still River Crypt → Watcher Mountain Foothills',
-      quote: 'Candlekeeper Olenna Trice stepped onto the road ahead of us, mocking Argeise as "Gloomhaven\'s bloodhound" and drawing her blade. That\'s where we stand right now, steel out in the mountain pass.',
-      quoteAttr: 'Watcher Mountain Foothills — Present Day',
+      quote: 'Candlekeeper Olenna Trice stepped onto the road ahead of us, mocking Argeise as "Gloomhaven\'s bloodhound" and drawing her blade.',
+      quoteAttr: 'Watcher Mountain Foothills',
       paragraphs: [
         'Argeise finally called in her marker on the Still River rift. We marched back to that first crypt with Hail—passing an Orchid farmer lining the road with glowing lanterns—and stood guard around the altar while demons poured out of the void. Hail held the orb high and plunged her bare arm straight into the tear in reality. When the wind finally shrieked inward and snapped the rift shut to a single blinding point, she collapsed in agony, her forearm withered and smoking—yet she still laughed it off and asked us to help her back to Gloomhaven to write down her notes with her good hand.',
-        'That brought us to the Brown Door pub in the Old Docks, where Argeise told us The Vigil had been hoarding every book mentioning The Gloom—including whatever we needed for the Eye of the Elements. At dawn, we ambushed their supply wagon in a narrow valley in the Watcher Mountain foothills. Arrows rained from the ridges as Vigil soldiers closed the trap. We cut down the rear guard and reached the overturned wagon—only for Candlekeeper Olenna Trice to step onto the road ahead of us, mocking Argeise as "Gloomhaven\'s bloodhound" and drawing her blade. That\'s where we stand right now, steel out in the mountain pass.'
+        'That brought us to the Brown Door pub in the Old Docks, where Argeise told us The Vigil had been hoarding every book mentioning The Gloom—including whatever we needed for the Eye of the Elements. At dawn, we ambushed their supply wagon in a narrow valley in the Watcher Mountain foothills. Arrows rained from the ridges as Vigil soldiers closed the trap. We cut down the rear guard and reached the overturned wagon—only for Candlekeeper Olenna Trice to step onto the road ahead of us, mocking Argeise as "Gloomhaven\'s bloodhound" and drawing her blade. With steel drawn in the narrow mountain pass, there was no turning back.'
       ]
     },
     {
       id: 'ch-10',
       image: './assets/story/ch-10.jpg',
       audio: './assets/story/audio/ch-10.mp3',
-      audioDuration: 180,
-      era: 'Act IV · Herald, Tether & Vigil',
-      title: 'The Candle Kept & The Sleeping Mountain',
-      scenarios: ['43', '90'],
-      location: 'Watcher Mountains → Burning Mountain',
+      audioDuration: 121,
+      title: 'The Candle Kept',
+      scenarios: ['43'],
+      location: 'Watcher Mountains → Gloomhaven',
       quote: 'The Enemy is chained to its master and anchored to this realm by power bound in the Eye of the Elements.',
       quoteAttr: 'Candlekeeper Olenna Trice — Vigil Stronghold (§ 80.3)',
       paragraphs: [
         'Standing before the overturned wagon of stolen books in the Watcher Mountains, Candlekeeper Olenna Trice branded us "Servants of the Enemy" and refused Spymaster Argeise\'s final plea to work together. As Argeise vowed to take the books by force, Trice burned a scroll to ash in her bare hand—igniting her shield in radiant light and her sword in flame—and dared us to convince her. Yet when the fighting ended, we spared Olenna\'s life. In return, the Vigil brought our human companions to their stronghold for the Sharing of Knowledge around their fire, revealing that the Enemy is chained to its master and anchored to this realm through power bound in the Eye of the Elements—a bond that can only be broken by performing the Rite to Unbind at an unknown temple. Olenna granted us the incantation while making clear the Vigil are no allies of ours, and on our way out we pocketed a crudely drawn map tucked into a pile of books.',
-        'On the back of that Hook Coast map was an undelivered letter begging for help—describing an inky blackness and putrid stench poisoning the Misty Sea, leaving piranha pigs rotting alive and coastal villagers unable to fish. We carried the letter straight to First Shield Nithran Harmon, hoping the City Guard could intervene, only for Harmon to admit this was not the first report of the inexplicable rot—and that the Guard was far too understaffed and overwhelmed to spare anyone beyond the city walls. Another mess left for us at the Corrupted Cove, along with fresh word from the road of a Vermling Camp waiting out in the wilds.',
-        'Before we could turn toward the coast, an Inox guide led us up a scorched trail at the base of the quaking, smoking Burning Mountain, pleading for a ritual to save their village: retrieve the artifacts and cast the greater into the flame. Beyond a pair of warm, intricately carved stone doors, we fought past demons crawling out of glowing pools of liquid flame and hurled the artifact into the magma. Instantly, the mountain\'s rumbling died, the constructs fell still, the demons vanished, and the choking soot began to clear. On the road back to Gloomhaven, we passed an encampment of Inox and Savvas celebrating beneath quiet skies as the mountain finally slept.'
+        'On the back of that Hook Coast map was an undelivered letter begging for help—describing an inky blackness and putrid stench poisoning the Misty Sea, leaving piranha pigs rotting alive and coastal villagers unable to fish. We carried the letter straight to First Shield Nithran Harmon, hoping the City Guard could intervene, only for Harmon to admit this was not the first report of the inexplicable rot—and that the Guard was far too understaffed and overwhelmed to spare anyone beyond the city walls. Another mess left for us at the Corrupted Cove, along with fresh word from the road of a Vermling Camp waiting out in the wilds.'
+      ]
+    },
+    {
+      id: 'ch-11',
+      image: './assets/story/ch-11.jpg',
+      audio: './assets/story/audio/ch-11.mp3',
+      audioDuration: 67,
+      title: 'The Sleeping Mountain',
+      scenarios: ['90'],
+      location: 'Burning Mountain',
+      quote: 'Retrieve the artifacts and cast the greater into the flame.',
+      quoteAttr: 'Inox Guide — Burning Mountain (§ 126.5)',
+      paragraphs: [
+        'Before we could turn toward the coast, an Inox guide led us up a scorched trail at the base of the quaking, smoking Burning Mountain, pleading for a ritual to save their village: retrieve the artifacts and cast the greater into the flame. Hours up the ash-choked slope, we stepped through a pair of warm, intricately carved stone doors to find glowing pools of liquid flame—and demons crawling straight out of the lava pits.',
+        'We fought through the heat and hurled the greater artifact into the magma. Instantly, the mountain\'s rumbling died, the constructs fell still, the demons vanished, and the choking soot began to clear. On the road back to Gloomhaven, we passed an encampment of Inox and Savvas celebrating beneath quiet skies as the mountain finally slept.'
       ]
     }
   ];
@@ -212,17 +216,25 @@
     return audioTracks.findIndex((t) => t.id === id);
   }
 
-  function getChapterKicker(ch) {
+  function getChapterLabelInfo(ch) {
     let chapNum = 0;
     for (let i = 0; i < STORY_CHAPTERS.length; i++) {
       const item = STORY_CHAPTERS[i];
       const isInterlude = !item.scenarios || item.scenarios.length === 0;
       if (!isInterlude) chapNum += 1;
       if (item.id === ch.id) {
-        return isInterlude ? 'Interlude' : `Chapter ${ROMAN_NUMERALS[chapNum - 1] || chapNum}`;
+        if (isInterlude) {
+          return { isInterlude: true, tocPrefix: '✦', kicker: 'Interlude' };
+        }
+        const roman = ROMAN_NUMERALS[chapNum - 1] || String(chapNum);
+        return { isInterlude: false, tocPrefix: `${roman}.`, kicker: `Chapter ${roman}` };
       }
     }
-    return 'Chronicle';
+    return { isInterlude: false, tocPrefix: '•', kicker: 'Chronicle' };
+  }
+
+  function getChapterKicker(ch) {
+    return getChapterLabelInfo(ch).kicker;
   }
 
   function svgPlay(cls) {
@@ -254,7 +266,7 @@
       navigator.mediaSession.metadata = new MediaMetadata({
         title: `${getChapterKicker(track)} — ${track.title}`,
         artist: 'Ex Cineribus Chronicle',
-        album: track.era,
+        album: 'Ex Cineribus Chronicle',
         artwork: track.image ? [{ src: track.image, sizes: '512x512', type: 'image/jpeg' }] : []
       });
       navigator.mediaSession.setActionHandler('play', () => playChapter(audioState.activeId, { toggle: false }));
@@ -636,7 +648,6 @@
             : [`Along the road, word spread of a turning point for our company: ${sc.title}.`];
           extra.push({
             id: `dyn-${sc.id}`,
-            era: 'Chronicle Continues',
             title: sc.title,
             scenarios: [],
             location: 'On the Road',
@@ -686,7 +697,7 @@
     const searchQ = (typeof state !== 'undefined' && state.search) ? state.search.trim().toLowerCase() : '';
     const filtered = searchQ
       ? allChapters.filter((ch) =>
-          `${ch.era} ${ch.title} ${ch.location} ${ch.quote || ''} ${ch.paragraphs.join(' ')}`.toLowerCase().includes(searchQ)
+          `${ch.title} ${ch.location} ${ch.quote || ''} ${ch.paragraphs.join(' ')}`.toLowerCase().includes(searchQ)
         )
       : allChapters;
 
@@ -697,19 +708,11 @@
       const chapterTotal = allChapters.filter((ch) => (ch.scenarios || []).length > 0).length;
       const interludeTotal = allChapters.length - chapterTotal;
       metaEl.textContent = interludeTotal > 0
-        ? `4 Acts · ${chapterTotal} Chapters · ${interludeTotal} Interludes · ${doneCount} Completed Scenarios`
-        : `4 Acts · ${chapterTotal} Chapters · ${doneCount} Completed Scenarios`;
+        ? `${chapterTotal} Chapters · ${interludeTotal} Interludes · ${doneCount} Completed Scenarios`
+        : `${chapterTotal} Chapters · ${doneCount} Completed Scenarios`;
     }
 
-    let chapterCounter = 0;
-    const displayLabels = filtered.map((ch) => {
-      if (!ch.scenarios || ch.scenarios.length === 0) {
-        return { isInterlude: true, tocPrefix: '✦', kicker: 'Interlude' };
-      }
-      const roman = ROMAN_NUMERALS[chapterCounter] || String(chapterCounter + 1);
-      chapterCounter += 1;
-      return { isInterlude: false, tocPrefix: `${roman}.`, kicker: `Chapter ${roman}` };
-    });
+    const displayLabels = filtered.map((ch) => getChapterLabelInfo(ch));
 
     if (tocEl) {
       tocEl.innerHTML = filtered.map((ch, idx) => {
@@ -750,7 +753,6 @@
         <div class="story-art-frame">
           <img src="${escapeHtml(ch.image)}" alt="${escapeHtml(ch.title)}" class="story-art-img" />
           <div class="story-art-vignette"></div>
-          <div class="story-art-era-badge">${escapeHtml(ch.era)}</div>
           ${ch.location ? `<div class="story-art-location">${escapeHtml(ch.location)}</div>` : ''}
         </div>` : '';
 
@@ -772,8 +774,6 @@
               <div class="space-y-1">
                 <div class="story-chapter-kicker">
                   <span>${lbl.kicker}</span>
-                  <span class="opacity-45">•</span>
-                  <span>${escapeHtml(ch.era)}</span>
                 </div>
                 <h3 class="gh-display story-chapter-title">${escapeHtml(ch.title)}</h3>
                 ${(!ch.image && ch.location) ? `<div class="text-xs text-stone-400">${escapeHtml(ch.location)}</div>` : ''}

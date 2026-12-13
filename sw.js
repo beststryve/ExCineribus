@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ex-cineribus-shell-v49';
+const CACHE_NAME = 'ex-cineribus-shell-v50';
 const SHELL_ASSETS = [
   './',
   './index.html',
@@ -56,7 +56,8 @@ const SHELL_ASSETS = [
   './assets/story/ch-07.jpg',
   './assets/story/ch-08.jpg',
   './assets/story/ch-09.jpg',
-  './assets/story/ch-10.jpg'
+  './assets/story/ch-10.jpg',
+  './assets/story/ch-11.jpg'
 ];
 
 self.addEventListener('install', (event) => {

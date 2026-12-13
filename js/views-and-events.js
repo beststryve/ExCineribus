@@ -493,7 +493,7 @@ function renderWorldMap() {
                     </ul>
                   </div>
                 ` : ''}
-                ${u.isLogged && sc && sc.alternateConclusion ? `
+                ${u.isLogged && sc && sc.alternateConclusion && !sc.alternateConclusion.pending ? `
                   <div class="p-3 rounded-lg bg-[#211216]/80 border border-red-900/40">
                     <h3 class="text-xs font-semibold uppercase tracking-wider text-red-300 mb-1.5">Alternate Conclusion (Section ${escapeHtml(sc.alternateConclusion.section)})</h3>
                     <ul class="space-y-1.5 text-sm text-stone-300 leading-relaxed list-disc list-inside">

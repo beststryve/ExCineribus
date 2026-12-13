@@ -192,7 +192,7 @@ const IS_GM = (typeof window !== 'undefined' && window.EX_CINERIBUS_ROLE === 'gm
         sc.mapCoord || '',
         sc.goals || '',
         ...(sc.conclusion ? sc.conclusion.events : []),
-        ...(sc.alternateConclusion ? sc.alternateConclusion.events : []),
+        ...(sc.alternateConclusion && !sc.alternateConclusion.pending ? sc.alternateConclusion.events : []),
         ...sc.rewards.map(r => r.type + ' ' + r.label + ' ' + (r.scenarioNumber ?? ''))
       ].join(' ');
       return matchesSearch(haystack, query);
@@ -390,7 +390,7 @@ ${IS_GM ? `                  <button
                     </div>
                   ` : ''}
 
-                  ${sc.alternateConclusion ? `
+                  ${sc.alternateConclusion && !sc.alternateConclusion.pending ? `
                     <div class="p-3.5 rounded-lg bg-[#211216]/80 border border-red-900/40">
                       <h3 class="text-xs font-semibold uppercase tracking-wider text-red-300 mb-2">Alternate Conclusion (Section ${escapeHtml(sc.alternateConclusion.section)})${!isScenarioComplete(sc) && sc.alternateConclusion.pending ? ' — Pending Completion' : ''}</h3>
                       <ul class="space-y-1.5 text-sm text-stone-300 leading-relaxed list-disc list-inside">

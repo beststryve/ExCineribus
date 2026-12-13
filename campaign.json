@@ -1,6 +1,6 @@
 {
   "version": 9,
-  "updatedAt": "2026-12-13T02:49:32.987Z",
+  "updatedAt": "2026-12-13T03:58:31.718Z",
   "scenarios": [
     {
       "id": "scenario-0",
@@ -1519,7 +1519,7 @@
       "unlockedBy": "Road Event (Event R-06)",
       "complexity": "2/3",
       "designer": "Jeremy Kaemmer",
-      "sourcePage": "Page 106, Page 126 (Section 126.5) & Section 47.3",
+      "sourcePage": "Page 106 & Section 126.5",
       "locations": [
         "Watcher Mountains",
         "Burning Mountain"
@@ -1543,19 +1543,10 @@
           "On the way back to Gloomhaven, the party passes an encampment of Inox and Savvas celebrating as the mountain sleeps."
         ]
       },
-      "alternateConclusion": {
-        "section": "47.3",
-        "pending": true,
-        "events": [
-          "Bursting back through the stone doors as the shaking reaches a crescendo, the party barely escapes to Gloomhaven amid black skies and falling boulders.",
-          "Days later, retracing their steps, they find the Inox village collapsed into a crevasse and scorched almost beyond recognition."
-        ],
-        "rewardNote": "Lose 2 Prosperity."
-      },
       "rewards": [
         {
           "type": "Prosperity",
-          "label": "Section 126.5: Gain 1 Prosperity | Alternate (Section 47.3): Lose 2 Prosperity."
+          "label": "Gain 1 Prosperity"
         }
       ]
     },

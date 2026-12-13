@@ -268,22 +268,18 @@
     const concSection = String(wizardState.conclusionSection || '').trim();
 
     if (concEvents.length > 0 || concSection) {
-      if (wizardState.useAlternate && sc.alternateConclusion) {
-        sc.alternateConclusion = Object.assign({}, sc.alternateConclusion, {
-          section: concSection || sc.alternateConclusion.section || '',
-          events: concEvents,
-          pending: false
-        });
-        if (sc.conclusion) delete sc.conclusion.pending;
-      } else {
-        sc.conclusion = {
-          section: concSection || (sc.conclusion && sc.conclusion.section) || '',
-          events: concEvents
-        };
-      }
+      const fallbackSec = (wizardState.useAlternate && sc.alternateConclusion && sc.alternateConclusion.section)
+        || (sc.conclusion && sc.conclusion.section)
+        || '';
+      sc.conclusion = {
+        section: concSection || fallbackSec,
+        events: concEvents
+      };
     } else if (sc.conclusion) {
       delete sc.conclusion.pending;
     }
+    // Strip unchosen alternate conclusion so non-canon branches never leak into Timeline or Scenario Guide
+    delete sc.alternateConclusion;
     delete sc.rewardsPending;
 
     // 2. Assemble updated rewards cleanly (preserving checked existing rewards + new unlocks/achievements/treasures/reputation)

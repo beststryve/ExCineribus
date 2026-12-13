@@ -346,11 +346,11 @@ function renderWorldMap() {
 
       CAMPAIGN_SCENARIOS.forEach(sc => {
         const completed = isScenarioComplete(sc);
-        if (sc.unlockedBy && !unlockMap.has(sc.number)) {
+        if (sc.entryType !== 'character' && sc.number !== null && sc.number !== undefined && !unlockMap.has(sc.number)) {
           unlockMap.set(sc.number, {
             number: sc.number,
-            title: sc.title,
-            unlockedIn: sc.unlockedBy,
+            title: sc.title || `Scenario ${sc.number}`,
+            unlockedIn: sc.unlockedBy || 'Campaign Event',
             isLogged: completed
           });
         }
@@ -918,6 +918,11 @@ function renderWorldMap() {
           if (!state.completedOrder.includes(num)) {
             state.completedOrder.push(num);
           }
+          const scFb = CAMPAIGN_SCENARIOS.find(x => x && x.entryType !== 'character' && Number(x.number) === num);
+          if (scFb) {
+            scFb.status = 'complete';
+            if (typeof moveScenarioToCompletedEnd === 'function') moveScenarioToCompletedEnd(scFb);
+          }
           saveUiState();
           render();
         }
@@ -1313,6 +1318,10 @@ function renderWorldMap() {
           state.completedNumbers.add(scNum);
           if (!Array.isArray(state.completedOrder)) state.completedOrder = [];
           if (!state.completedOrder.includes(scNum)) state.completedOrder.push(scNum);
+          if (sc) {
+            sc.status = 'complete';
+            if (typeof moveScenarioToCompletedEnd === 'function') moveScenarioToCompletedEnd(sc);
+          }
           saveUiState();
           render();
           showToast(`Scenario #${scNum}: ${sc.title} flagged Unlocked & Complete — Timeline & tracker updated`);
@@ -1864,17 +1873,23 @@ function renderWorldMap() {
           const sLvl = Number(sDef.level || 1);
           if (!showAll && sLvl > charLvl) return;
           const maxStandees = Number(sDef.standees || 1);
-          const outCount = currentSummons.filter(x => x.name === sName).length;
+          const displayName = (sDef.startingSummon && typeof getStartingSummonDisplayName === 'function')
+            ? getStartingSummonDisplayName(owner, sName)
+            : sName;
+          const outCount = currentSummons.filter(x => x.name === displayName || x.name === sName || (sDef.startingSummon && x.startingSummon)).length;
           if (outCount >= maxStandees) return;
           entries.push({
-            name: sName,
+            name: displayName,
             level: sLvl,
-            health: evalSpecialHealth(sDef.health ?? 2, combatState.playerCount || 4, combatState.level ?? 2),
+            health: typeof resolveSummonMaxHp === 'function'
+              ? resolveSummonMaxHp(sDef, charLvl, combatState.playerCount || 4, combatState.level ?? 2)
+              : evalSpecialHealth(sDef.health ?? 2, combatState.playerCount || 4, combatState.level ?? 2),
             move: Number(sDef.move || 0),
             attack: Number(sDef.attack || 0),
             range: Number(sDef.range || 0),
             gfx: sDef.gfx || '',
             standees: maxStandees,
+            startingSummon: Boolean(sDef.startingSummon),
             isItem: false
           });
         });
@@ -1927,7 +1942,8 @@ function renderWorldMap() {
           shield: 0,
           conditions: [],
           conditionsAddedThisTurn: [],
-          roundSummoned: combatState.round
+          startingSummon: Boolean(smDef.startingSummon),
+          roundSummoned: (smDef.startingSummon && (combatState.round || 1) <= 1) ? 0 : combatState.round
         });
         saveCombatState();
         renderCombat();
@@ -3359,7 +3375,7 @@ function renderWorldMap() {
             status: 'unlocked',
             mapCoord: document.getElementById('add-sc-map').value.trim() || undefined,
             complexity: document.getElementById('add-sc-complexity').value.trim() || undefined,
-            unlockedBy: document.getElementById('add-sc-unlocked').value.trim() || undefined,
+            unlockedBy: document.getElementById('add-sc-unlocked').value.trim() || 'Campaign Event',
             designer: document.getElementById('add-sc-designer').value.trim() || undefined,
             sourcePage: dbSrc && dbSrc.sourcePage ? dbSrc.sourcePage : undefined,
             goals: document.getElementById('add-sc-goals').value.trim() || undefined,
@@ -3391,7 +3407,7 @@ function renderWorldMap() {
                 title: uTitle,
                 category: 'Scenario',
                 mapCoord: (uDb && uDb.mapCoord) || undefined,
-                unlockedBy: title,
+                unlockedBy: (document.getElementById('add-ch-source').value.trim() ? `${title} (${document.getElementById('add-ch-source').value.trim()})` : title),
                 locations: (uDb && Array.isArray(uDb.locations)) ? uDb.locations.slice() : [],
                 figures: (uDb && Array.isArray(uDb.figures)) ? JSON.parse(JSON.stringify(uDb.figures)) : [],
                 summary: (uDb && Array.isArray(uDb.summary)) ? uDb.summary.slice() : [],

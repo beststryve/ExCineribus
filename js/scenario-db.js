@@ -301,6 +301,21 @@
         }
       ],
       sections: {
+        '132.1': {
+          code: '132.1',
+          title: 'Random Scenario: Corrupted Cove',
+          isUnlockSection: true,
+          triggerLabel: 'Random Side Scenario (Reward from Scenario 43, § 80.3)',
+          narrative: [
+            'You flip over the crudely drawn map of the Hook Coast you found, and reread the final paragraph of the letter on the back: "The sea is poisoned with an inky blackness. Instead of breathing in the refreshing smell of saltwater, we choke on a foul, putrid stench. Your aunt showed me a piranha pig she pulled out of the Misty Sea last week – its fins and flesh were rotting away, despite it still being alive. We can\'t fish enough food for ourselves, let alone to sell and make a living. Please, send help."',
+            'Whoever was carrying this letter clearly didn\'t make it to their intended destination. You bring it to First Shield Harmon, hoping they\'ll send their city guard out to help.',
+            '"Yours isn\'t the first report of this inexplicable rot we\'ve received. I wish we could help, but we\'re understaffed and overwhelmed as it is. It kills me, but we just can\'t spare anyone to look into issues outside the city walls right now. Maybe someone will get to it one day."',
+            'Sounds like that someone, for better or worse, is you.'
+          ],
+          rewards: [
+            { type: 'New Scenario', label: 'Corrupted Cove', scenarioNumber: 69 }
+          ]
+        },
         '76.2': {
           code: '76.2',
           title: 'Corrupted Cove',

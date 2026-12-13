@@ -1,6 +1,6 @@
 {
-  "version": 8,
-  "updatedAt": "2026-12-13T02:23:48.106Z",
+  "version": 9,
+  "updatedAt": "2026-12-13T02:49:32.987Z",
   "scenarios": [
     {
       "id": "scenario-0",
@@ -1407,56 +1407,6 @@
       ]
     },
     {
-      "id": "scenario-90",
-      "number": 90,
-      "status": "complete",
-      "mapCoord": "M6",
-      "title": "Burning Mountain",
-      "category": "Scenario",
-      "unlockedBy": "Road Event (Event R-06)",
-      "complexity": "2/3",
-      "designer": "Jeremy Kaemmer",
-      "sourcePage": "Page 106, Page 126 (Section 126.5) & Section 47.3",
-      "locations": [
-        "Watcher Mountains",
-        "Burning Mountain"
-      ],
-      "goals": "Unknown at this time.",
-      "figures": [
-        {
-          "name": "Inox Guide",
-          "affiliation": "Inox",
-          "details": "Guides the party to a trail at the base of the burning mountain to perform a ritual (\"Retrieve the artifacts and cast the greater into the flame\") to save their village."
-        }
-      ],
-      "summary": [
-        "An Inox guide leads the party to a trail at the base of the quaking, smoking mountain to perform a ritual to save their village: \"Retrieve the artifacts and cast the greater into the flame.\"",
-        "Hours up the scorched terrain, the party enters a pair of warm, intricately carved stone doors to find pools of liquid flame glowing red—and demons crawling out of the lava pits."
-      ],
-      "conclusion": {
-        "section": "126.5",
-        "events": [
-          "The party casts the artifact into the pool of liquid flame; the rumbling dissipates, constructs stop, demons vanish, and the soot begins to clear.",
-          "On the way back to Gloomhaven, the party passes an encampment of Inox and Savvas celebrating as the mountain sleeps."
-        ]
-      },
-      "alternateConclusion": {
-        "section": "47.3",
-        "pending": true,
-        "events": [
-          "Bursting back through the stone doors as the shaking reaches a crescendo, the party barely escapes to Gloomhaven amid black skies and falling boulders.",
-          "Days later, retracing their steps, they find the Inox village collapsed into a crevasse and scorched almost beyond recognition."
-        ],
-        "rewardNote": "Lose 2 Prosperity."
-      },
-      "rewards": [
-        {
-          "type": "Prosperity",
-          "label": "Section 126.5: Gain 1 Prosperity | Alternate (Section 47.3): Lose 2 Prosperity."
-        }
-      ]
-    },
-    {
       "id": "scenario-75",
       "number": 75,
       "status": "unlocked",
@@ -1550,6 +1500,62 @@
         {
           "type": "Global Achievement",
           "label": "The Candle Kept"
+        },
+        {
+          "type": "New Scenario",
+          "label": "Corrupted Cove",
+          "scenarioNumber": 69,
+          "condition": "Random side scenario (80.3 → § 132.1)"
+        }
+      ]
+    },
+    {
+      "id": "scenario-90",
+      "number": 90,
+      "status": "complete",
+      "mapCoord": "M6",
+      "title": "Burning Mountain",
+      "category": "Scenario",
+      "unlockedBy": "Road Event (Event R-06)",
+      "complexity": "2/3",
+      "designer": "Jeremy Kaemmer",
+      "sourcePage": "Page 106, Page 126 (Section 126.5) & Section 47.3",
+      "locations": [
+        "Watcher Mountains",
+        "Burning Mountain"
+      ],
+      "goals": "Unknown at this time.",
+      "figures": [
+        {
+          "name": "Inox Guide",
+          "affiliation": "Inox",
+          "details": "Guides the party to a trail at the base of the burning mountain to perform a ritual (\"Retrieve the artifacts and cast the greater into the flame\") to save their village."
+        }
+      ],
+      "summary": [
+        "An Inox guide leads the party to a trail at the base of the quaking, smoking mountain to perform a ritual to save their village: \"Retrieve the artifacts and cast the greater into the flame.\"",
+        "Hours up the scorched terrain, the party enters a pair of warm, intricately carved stone doors to find pools of liquid flame glowing red—and demons crawling out of the lava pits."
+      ],
+      "conclusion": {
+        "section": "126.5",
+        "events": [
+          "The party casts the artifact into the pool of liquid flame; the rumbling dissipates, constructs stop, demons vanish, and the soot begins to clear.",
+          "On the way back to Gloomhaven, the party passes an encampment of Inox and Savvas celebrating as the mountain sleeps."
+        ]
+      },
+      "alternateConclusion": {
+        "section": "47.3",
+        "pending": true,
+        "events": [
+          "Bursting back through the stone doors as the shaking reaches a crescendo, the party barely escapes to Gloomhaven amid black skies and falling boulders.",
+          "Days later, retracing their steps, they find the Inox village collapsed into a crevasse and scorched almost beyond recognition."
+        ],
+        "rewardNote": "Lose 2 Prosperity."
+      },
+      "rewards": [
+        {
+          "type": "Prosperity",
+          "label": "Section 126.5: Gain 1 Prosperity | Alternate (Section 47.3): Lose 2 Prosperity."
         }
       ]
     },
@@ -1559,12 +1565,30 @@
       "title": "Corrupted Cove",
       "category": "Scenario",
       "status": "unlocked",
-      "unlockedBy": "Random Scenario",
-      "summary": [],
-      "locations": [],
-      "figures": [],
+      "unlockedBy": "Scenario 43 (Random side scenario, § 80.3) / Book: Section 132.1",
+      "summary": [
+        "On the back of a crudely drawn map of the Hook Coast (§ 132.1), an undelivered letter pleads for help: an inky blackness and putrid stench have poisoned the Misty Sea, leaving piranha pigs rotting alive and villagers unable to fish.",
+        "When the party brings the letter to First Shield Nithran Harmon, the Guard Commander admits it is not the first report of this inexplicable rot, but the City Guard is too understaffed and overwhelmed to spare anyone outside the city walls.",
+        "Traveling to the run-down shanties along the Hook Coast, the party borrows a small boat from an old Valrath fisherwoman to reach the cliff-ringed cove—mooring inside a foul cavern oozing green-and-black sludge where Lurkers block the way."
+      ],
+      "locations": [
+        "Hook Coast",
+        "Misty Sea"
+      ],
+      "figures": [
+        {
+          "name": "First Shield Nithran Harmon",
+          "affiliation": "First Shield, City Guard",
+          "details": "Shown the Hook Coast map and letter describing an inky rot poisoning the Misty Sea (§ 132.1), Harmon explains the City Guard is too understaffed and overwhelmed to send help outside the city walls."
+        }
+      ],
       "conclusion": null,
-      "rewards": []
+      "rewards": [],
+      "mapCoord": "I9",
+      "complexity": "2/3",
+      "designer": "Adam Sadler, Brady Sadler, Drew Penn",
+      "sourcePage": "Page 84 & Section 132.1",
+      "goals": "The scenario is complete when the Giant Ooze is dead. At the end of that round, read 36.2."
     },
     {
       "id": "scenario-97",
@@ -1576,7 +1600,8 @@
       "locations": [],
       "figures": [],
       "conclusion": null,
-      "rewards": []
+      "rewards": [],
+      "unlockedBy": "Road Event"
     }
   ],
   "organizations": [
@@ -1650,7 +1675,8 @@
         "status": "Active",
         "profileImage": "./assets/mama_little_portrait.jpg",
         "bio": "A Vermling Wildfury attuned to the wrath of the wilds, Mama & Little joined the company following the Corpsewood rescue (Scenario 66: A Friend in Need) and Lumi Lovri's retirement—where a staff-wielding Vermling calmed Lumi's bear cub and took it into the wilds. Stepping onto the frontline alongside Dr. Zoidberg, they have fought through the frozen Palace of Ice (Scenario 58), held the line while Hail collapsed the Ruinous Rift (Scenario 9), and battled through The Vigil's ambush in the Secluded Valley (Scenario 42).",
-        "notes": "Joined the party following Scenario 66: A Friend in Need and Lumi Lovri's retirement."
+        "notes": "Joined the party following Scenario 66: A Friend in Need and Lumi Lovri's retirement.",
+        "startingSummonName": "Little"
       },
       {
         "id": "party-whisper",

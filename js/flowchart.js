@@ -98,6 +98,8 @@ function isScenarioBlocked(sc) {
         if (!nodes.has(fromId)) return;
         (sc.rewards || []).forEach(r => {
           if (r.type !== 'New Scenario' || r.scenarioNumber === undefined) return;
+          // Random side scenarios belong in Section II (Side Quests & Event Branches), not attached to the Main Campaign tree
+          if (r.randomSideScenario === true || /random\s*(?:side\s*)?scenario/i.test(String(r.condition || ''))) return;
           const toNum = Number(r.scenarioNumber);
           const toId = `sc-${toNum}`;
           if (!nodes.has(toId)) return;
@@ -133,8 +135,11 @@ function isScenarioBlocked(sc) {
           let label = raw;
           const evMatch = raw.match(/(City Event|Road Event)\s*\(([^)]+)\)/i);
           const pzMatch = raw.match(/Puzzle Book\s*Page\s*\d+/i);
+          const rndMatch = /random\s*(?:side\s*)?scenario/i.test(raw);
+          const secMatch = raw.match(/Section\s*([\d.]+)/i);
           if (evMatch) label = `${evMatch[1]} (${evMatch[2]})`;
           else if (pzMatch) label = pzMatch[0];
+          else if (rndMatch) label = secMatch ? `Random Scenario (§ ${secMatch[1]})` : 'Random Scenario';
           else if (label.length > 26) label = label.slice(0, 24) + '…';
           const originId = `orig-src-${node.number}`;
           nodes.set(originId, {

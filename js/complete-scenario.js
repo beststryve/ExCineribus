@@ -419,6 +419,9 @@
     // 4. Mark target scenario Complete & persist cleanly
     sc.status = 'complete';
     delete sc.blocked;
+    if (typeof moveScenarioToCompletedEnd === 'function') {
+      moveScenarioToCompletedEnd(sc);
+    }
     if (state.completedNumbers && typeof state.completedNumbers.add === 'function') {
       state.completedNumbers.add(scNum);
     }

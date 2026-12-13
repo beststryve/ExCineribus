@@ -423,6 +423,91 @@ const COMBAT_STORAGE_KEY = 'gh2e_combat_state_v2';
       };
     }
 
+    function resolveSummonMaxHp(sDef, charLvl, playerCount, scenarioLevel) {
+      if (!sDef) return 2;
+      if (Array.isArray(sDef.health) && sDef.health.length) {
+        const idx = Math.max(0, Math.min(sDef.health.length - 1, (Number(charLvl) || 1) - 1));
+        return Math.max(1, Number(sDef.health[idx]) || Number(sDef.health[0]) || 2);
+      }
+      return Math.max(1, evalSpecialHealth(sDef.health ?? 2, playerCount || 4, scenarioLevel ?? 2));
+    }
+
+    function getStartingSummonDisplayName(actor, defaultName) {
+      if (!actor) return defaultName;
+      const allMembers = (typeof PARTY_MEMBERS !== 'undefined' && PARTY_MEMBERS)
+        ? (PARTY_MEMBERS.current || []).concat(PARTY_MEMBERS.previous || [])
+        : [];
+      const member = allMembers.find(m => m && ((`party-${m.id}` === actor.id) || (m.name === actor.name)));
+      if (member && member.startingSummonName) return String(member.startingSummonName);
+      if (defaultName === 'Bear' && /mama\s*(?:&|and)\s*little/i.test(String(actor.name || ''))) return 'Little';
+      return defaultName;
+    }
+
+    function ensureStartingSummonsForActor(actor, charClass, charLvl, resetStats = false) {
+      if (!actor || actor.kind !== 'character') return false;
+      const clsData = XHAVEN_GH2.classes && XHAVEN_GH2.classes[charClass];
+      const summonsDef = (clsData && clsData.summons) || {};
+      const startingDefs = Object.entries(summonsDef).filter(([, sDef]) => sDef && sDef.startingSummon);
+      if (!startingDefs.length) {
+        if (resetStats && Array.isArray(actor.summons) && actor.summons.length) {
+          actor.summons = [];
+          return true;
+        }
+        return false;
+      }
+      let changed = false;
+      actor.summons = Array.isArray(actor.summons) ? actor.summons : [];
+      if (resetStats) {
+        actor.summons = [];
+        actor._startingSummonsInit = false;
+        changed = true;
+      }
+      startingDefs.forEach(([sName, sDef]) => {
+        const displayName = getStartingSummonDisplayName(actor, sName);
+        const maxHp = resolveSummonMaxHp(sDef, charLvl, combatState.playerCount || 4, combatState.level ?? 2);
+        const existingSm = actor.summons.find(sm => sm && (sm.name === displayName || sm.name === sName || sm.startingSummon));
+        if (existingSm) {
+          if (existingSm.name !== displayName) {
+            existingSm.name = displayName;
+            changed = true;
+          }
+          if (existingSm.maxHp !== maxHp) {
+            if (existingSm.hp >= existingSm.maxHp) existingSm.hp = maxHp;
+            else existingSm.hp = Math.max(0, Math.min(maxHp, existingSm.hp));
+            existingSm.maxHp = maxHp;
+            changed = true;
+          }
+          if (!existingSm.startingSummon) {
+            existingSm.startingSummon = true;
+            changed = true;
+          }
+        } else if (resetStats || !actor._startingSummonsInit) {
+          actor.summons.unshift({
+            id: `sum-start-${actor.id}-${sName.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
+            name: displayName,
+            gfx: sDef.gfx || 'blue',
+            num: 0,
+            hp: maxHp,
+            maxHp,
+            move: Number(sDef.move || 0),
+            attack: Number(sDef.attack || 0),
+            range: Number(sDef.range || 0),
+            shield: 0,
+            conditions: [],
+            conditionsAddedThisTurn: [],
+            startingSummon: true,
+            roundSummoned: 0
+          });
+          changed = true;
+        }
+      });
+      if (!actor._startingSummonsInit) {
+        actor._startingSummonsInit = true;
+        changed = true;
+      }
+      return changed;
+    }
+
     function ensurePartyInCombat(resetStats = false) {
       if (typeof combatState === 'undefined' || !combatState) return false;
       combatState.actors = combatState.actors || [];
@@ -438,7 +523,7 @@ const COMBAT_STORAGE_KEY = 'gh2e_combat_state_v2';
         const customP = (state.partyCustom && state.partyCustom[m.id]) || {};
         const existing = combatState.actors.find(a => a.kind === 'character' && (a.id === id || a.name === m.name));
         if (!existing) {
-          toPrepend.push({
+          const newActor = {
             id,
             kind: 'character',
             name: m.name,
@@ -449,7 +534,9 @@ const COMBAT_STORAGE_KEY = 'gh2e_combat_state_v2';
             done: false,
             turnState: 'notDone',
             standees: [{ num: 1, elite: false, hp: maxHp, maxHp, shield: 0, retaliate: 0, conditions: [], conditionsAddedThisTurn: [] }]
-          });
+          };
+          ensureStartingSummonsForActor(newActor, m.charClass, charLvl, true);
+          toPrepend.push(newActor);
           changed = true;
         } else {
           if (existing.level !== charLvl || existing.sub !== `Lv ${charLvl} • ${m.charClass}`) {
@@ -475,6 +562,9 @@ const COMBAT_STORAGE_KEY = 'gh2e_combat_state_v2';
               st.maxHp = maxHp;
               changed = true;
             }
+          }
+          if (ensureStartingSummonsForActor(existing, m.charClass, charLvl, resetStats)) {
+            changed = true;
           }
         }
       });
@@ -750,7 +840,7 @@ const COMBAT_STORAGE_KEY = 'gh2e_combat_state_v2';
           ? Number(clsData.health[Math.max(0, Math.min(8, charLvl - 1))] || clsData.health[0])
           : (6 + charLvl);
         const customP = (state.partyCustom && state.partyCustom[m.id]) || {};
-        combatState.actors.push({
+        const loadedActor = {
           id,
           kind: 'character',
           name: m.name,
@@ -760,7 +850,9 @@ const COMBAT_STORAGE_KEY = 'gh2e_combat_state_v2';
           initiative: 99,
           done: false,
           standees: [{ num: 1, elite: false, hp: maxHp, maxHp, shield: 0, retaliate: 0, conditions: [] }]
-        });
+        };
+        ensureStartingSummonsForActor(loadedActor, m.charClass, charLvl, true);
+        combatState.actors.push(loadedActor);
       });
       saveCombatState();
       renderCombat();
@@ -1419,7 +1511,7 @@ const COMBAT_STORAGE_KEY = 'gh2e_combat_state_v2';
                             <div class="min-w-0">
                               <div class="flex items-center gap-1.5">
                                 <span class="text-xs font-bold text-sky-100 truncate">${escapeHtml(sm.name)}</span>
-                                <span class="text-[9px] px-1 py-0.5 rounded bg-sky-950/90 border border-sky-500/45 text-sky-200 font-semibold">Summon</span>
+                                ${sm.startingSummon ? `<span class="text-[9px] px-1 py-0.5 rounded bg-amber-950/90 border border-amber-500/55 text-amber-200 font-semibold" title="Starts every scenario adjacent to Wildfury and acts immediately before you each round">Starting Summon</span>` : `<span class="text-[9px] px-1 py-0.5 rounded bg-sky-950/90 border border-sky-500/45 text-sky-200 font-semibold">Summon</span>`}
                                 ${summonedNow ? `<span class="text-[9px] px-1 py-0.5 rounded bg-stone-800 border border-stone-500/60 text-stone-300" title="Summons do not act on the round they are summoned">No turn R${combatState.round}</span>` : ''}
                               </div>
                               <div class="flex items-center gap-2 text-[10px] text-stone-300 mt-0.5">

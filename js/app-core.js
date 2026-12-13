@@ -67,6 +67,12 @@ const IS_GM = (typeof window !== 'undefined' && window.EX_CINERIBUS_ROLE === 'gm
         }
         if (Array.isArray(parsed.completedOrder)) {
           state.completedOrder = parsed.completedOrder;
+          if (!parsed.savedCampaignSnapshot) {
+            state.completedOrder.forEach(num => {
+              const sc = CAMPAIGN_SCENARIOS.find(x => x && x.entryType !== 'character' && Number(x.number) === Number(num));
+              if (sc) moveScenarioToCompletedEnd(sc);
+            });
+          }
         }
         if (parsed.partyCustom && typeof parsed.partyCustom === 'object') {
           state.partyCustom = parsed.partyCustom;
@@ -135,6 +141,21 @@ const IS_GM = (typeof window !== 'undefined' && window.EX_CINERIBUS_ROLE === 'gm
       return sc.status !== 'unlocked' || state.completedNumbers.has(sc.number);
     }
 
+    function moveScenarioToCompletedEnd(sc) {
+      if (!sc || !Array.isArray(CAMPAIGN_SCENARIOS)) return;
+      const curIdx = CAMPAIGN_SCENARIOS.indexOf(sc);
+      if (curIdx === -1) return;
+      CAMPAIGN_SCENARIOS.splice(curIdx, 1);
+      let lastCompletedIdx = -1;
+      for (let i = 0; i < CAMPAIGN_SCENARIOS.length; i++) {
+        const item = CAMPAIGN_SCENARIOS[i];
+        if (item && isScenarioComplete(item)) {
+          lastCompletedIdx = i;
+        }
+      }
+      CAMPAIGN_SCENARIOS.splice(lastCompletedIdx + 1, 0, sc);
+    }
+
     function getCompletedScenarios() {
       const base = CAMPAIGN_SCENARIOS.filter(sc => sc.status !== 'unlocked' && sc.status !== 'blocked' && sc.blocked !== true);
       const interactive = CAMPAIGN_SCENARIOS
@@ -184,7 +205,7 @@ const IS_GM = (typeof window !== 'undefined' && window.EX_CINERIBUS_ROLE === 'gm
       const completed = getCompletedScenarios();
 
       CAMPAIGN_SCENARIOS.forEach(sc => {
-        if (sc.unlockedBy) {
+        if (sc.entryType !== 'character' && sc.number !== null && sc.number !== undefined) {
           unlockedSet.add(String(sc.number));
         }
         if (isScenarioComplete(sc)) {

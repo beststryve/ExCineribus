@@ -161,6 +161,23 @@
         'Argeise finally called in her marker on the Still River rift. We marched back to that first crypt with Hail—passing an Orchid farmer lining the road with glowing lanterns—and stood guard around the altar while demons poured out of the void. Hail held the orb high and plunged her bare arm straight into the tear in reality. When the wind finally shrieked inward and snapped the rift shut to a single blinding point, she collapsed in agony, her forearm withered and smoking—yet she still laughed it off and asked us to help her back to Gloomhaven to write down her notes with her good hand.',
         'That brought us to the Brown Door pub in the Old Docks, where Argeise told us The Vigil had been hoarding every book mentioning The Gloom—including whatever we needed for the Eye of the Elements. At dawn, we ambushed their supply wagon in a narrow valley in the Watcher Mountain foothills. Arrows rained from the ridges as Vigil soldiers closed the trap. We cut down the rear guard and reached the overturned wagon—only for Candlekeeper Olenna Trice to step onto the road ahead of us, mocking Argeise as "Gloomhaven\'s bloodhound" and drawing her blade. That\'s where we stand right now, steel out in the mountain pass.'
       ]
+    },
+    {
+      id: 'ch-10',
+      image: './assets/story/ch-10.jpg',
+      audio: './assets/story/audio/ch-10.mp3',
+      audioDuration: 180,
+      era: 'Act IV · Herald, Tether & Vigil',
+      title: 'The Candle Kept & The Sleeping Mountain',
+      scenarios: ['43', '90'],
+      location: 'Watcher Mountains → Burning Mountain',
+      quote: 'The Enemy is chained to its master and anchored to this realm by power bound in the Eye of the Elements.',
+      quoteAttr: 'Candlekeeper Olenna Trice — Vigil Stronghold (§ 80.3)',
+      paragraphs: [
+        'Standing before the overturned wagon of stolen books in the Watcher Mountains, Candlekeeper Olenna Trice branded us "Servants of the Enemy" and refused Spymaster Argeise\'s final plea to work together. As Argeise vowed to take the books by force, Trice burned a scroll to ash in her bare hand—igniting her shield in radiant light and her sword in flame—and dared us to convince her. Yet when the fighting ended, we spared Olenna\'s life. In return, the Vigil brought our human companions to their stronghold for the Sharing of Knowledge around their fire, revealing that the Enemy is chained to its master and anchored to this realm through power bound in the Eye of the Elements—a bond that can only be broken by performing the Rite to Unbind at an unknown temple. Olenna granted us the incantation while making clear the Vigil are no allies of ours, and on our way out we pocketed a crudely drawn map tucked into a pile of books.',
+        'On the back of that Hook Coast map was an undelivered letter begging for help—describing an inky blackness and putrid stench poisoning the Misty Sea, leaving piranha pigs rotting alive and coastal villagers unable to fish. We carried the letter straight to First Shield Nithran Harmon, hoping the City Guard could intervene, only for Harmon to admit this was not the first report of the inexplicable rot—and that the Guard was far too understaffed and overwhelmed to spare anyone beyond the city walls. Another mess left for us at the Corrupted Cove, along with fresh word from the road of a Vermling Camp waiting out in the wilds.',
+        'Before we could turn toward the coast, an Inox guide led us up a scorched trail at the base of the quaking, smoking Burning Mountain, pleading for a ritual to save their village: retrieve the artifacts and cast the greater into the flame. Beyond a pair of warm, intricately carved stone doors, we fought past demons crawling out of glowing pools of liquid flame and hurled the artifact into the magma. Instantly, the mountain\'s rumbling died, the constructs fell still, the demons vanished, and the choking soot began to clear. On the road back to Gloomhaven, we passed an encampment of Inox and Savvas celebrating beneath quiet skies as the mountain finally slept.'
+      ]
     }
   ];
 

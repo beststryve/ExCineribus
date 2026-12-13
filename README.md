@@ -52,3 +52,16 @@ Because the Combat engine, data structures, and UI components are derived from *
 - All official game mechanics, names, artwork, iconography, monster stats, and scenario materials remain the intellectual property of **Cephalofair Games LLC** and are used strictly for **non-commercial, private fan use** in accordance with Cephalofair Games' community asset sharing under **Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International ([CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/))** and applicable fair use principles.
 - This project is completely free, contains no ads or monetization, and is not a substitute for owning the physical board game—a physical copy of *Gloomhaven: Second Edition* is still required to play.
 - If you are a rights holder and have concerns regarding any asset in this repository, please open an issue so it can be promptly addressed or removed.
+
+## Scenario Book & Books Tab Ingestion Status
+- **Active Shell Version:** `ex-cineribus-shell-v52`
+- **Ingested Scenario Book Batches (32 Full Scenarios):**
+  - `data/scenarios-book-01.js`: Pages 3–7 (Intro: *Welcome to Gloomhaven* + Scenarios 1–4)
+  - `data/scenarios-book-02.js`: Pages 8–12 (Scenarios 5–9)
+  - `data/scenarios-book-03.js`: Pages 13–18 (Scenarios 10–14)
+  - `data/scenarios-book-04.js`: Pages 19–23 (Scenarios 15–19)
+  - `data/scenarios-book-05.js`: Pages 24–29 (Scenarios 20–24, incl. Scenario 23 Demons/Military variants)
+  - `data/scenarios-book-06.js`: Pages 30–33 (Scenarios 25–26, incl. Scenario 25 Merchants/Military variants)
+  - `data/scenarios-book-07.js`: Pages 34–36 (Scenarios 27–29)
+  - Plus core `js/scenario-db.js` full branching entries: Scenarios 43 & 69 (10 verified sections)
+- **Next Upload Starting Point:** Page 37 (Scenario 30) -> `data/scenarios-book-08.js`

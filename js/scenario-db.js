@@ -403,8 +403,30 @@
     return !isInitial;
   }
 
+  function registerScenarios(entries) {
+    if (!entries || typeof entries !== 'object') return;
+    Object.keys(entries).forEach((key) => {
+      const incoming = entries[key];
+      if (!incoming || typeof incoming !== 'object') return;
+      const existing = SCENARIO_DB[key];
+      if (existing) {
+        SCENARIO_DB[key] = {
+          ...existing,
+          ...incoming,
+          sections: {
+            ...(existing.sections || {}),
+            ...(incoming.sections || {})
+          }
+        };
+      } else {
+        SCENARIO_DB[key] = incoming;
+      }
+    });
+  }
+
   window.EX_CINERIBUS_SCENARIO_DB = SCENARIO_DB;
   window.ScenarioDB = {
+    registerScenarios,
     getScenario: getScenarioEntry,
     getSection: getSectionEntry,
     getConclusions: getConclusionBranches,

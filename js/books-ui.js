@@ -170,7 +170,7 @@
           return `
             <button type="button" data-book-select-scenario="${s.number}" class="w-full text-left px-3 py-2 rounded-xl border transition-colors flex items-center justify-between gap-2 ${rowCls}">
               <div class="min-w-0 flex items-center gap-2">
-                <span class="book-code-badge text-[10px] font-bold px-1.5 py-0.5 rounded border shrink-0 ${statusPillClass(s.statusInfo.status)}">#${s.number}</span>
+                <span class="book-code-badge text-[10px] font-bold px-1.5 py-0.5 rounded border shrink-0 ${statusPillClass(s.statusInfo.status)}">${s.number === 0 ? 'Intro' : '#' + s.number}</span>
                 <span class="text-xs font-medium truncate">${esc(s.title)}</span>
               </div>
               <div class="shrink-0">${statusDot}</div>
@@ -195,7 +195,20 @@
       const goals = db?.goals || camp?.goals || '';
       const unlockedBy = db?.unlockedBy || camp?.unlockedBy || '—';
 
-      const introHtml = db && Array.isArray(db.introduction) && db.introduction.length > 0
+      const introHtml = db && Array.isArray(db.variants) && db.variants.length > 0
+        ? `
+          <div class="space-y-3">
+            ${db.variants.map((v) => `
+              <div class="rounded-xl border border-amber-500/35 bg-[#140a0c] p-4 space-y-3">
+                <div class="text-xs font-bold uppercase tracking-wider text-amber-300">${esc(v.label)}</div>
+                ${v.goals ? `<div class="rounded-lg bg-[#1b0e11] border border-[#3f2027] px-3 py-2 text-xs"><span class="font-bold uppercase tracking-wider text-amber-400/90 mr-1.5">Goal:</span><span class="text-stone-200">${esc(v.goals)}</span></div>` : ''}
+                ${Array.isArray(v.introduction) && v.introduction.length ? `<div class="space-y-2 text-sm text-stone-200 leading-relaxed">${v.introduction.map((p) => `<p>${esc(p)}</p>`).join('')}</div>` : ''}
+                ${Array.isArray(v.specialRules) && v.specialRules.length ? `<div class="rounded-lg bg-purple-950/35 border border-purple-500/40 px-3 py-2.5 space-y-1"><div class="text-[10px] font-bold uppercase tracking-wider text-purple-300">Special Rules</div>${v.specialRules.map((r) => `<p class="text-xs text-stone-200">${esc(r)}</p>`).join('')}</div>` : ''}
+              </div>
+            `).join('')}
+          </div>
+        `
+        : db && Array.isArray(db.introduction) && db.introduction.length > 0
         ? `
           <div class="space-y-2">
             <h4 class="text-[11px] font-bold uppercase tracking-wider text-amber-400/90">Introduction</h4>
@@ -314,7 +327,7 @@
                 ${sourcePage ? `<span class="text-xs text-amber-300/80">· ${esc(sourcePage)}</span>` : ''}
                 ${designer ? `<span class="text-xs text-stone-400">· ${esc(designer)}</span>` : ''}
               </div>
-              <h3 class="gh-display text-2xl text-amber-100 mt-1">Scenario ${selected.number}: ${esc(selected.title)}</h3>
+              <h3 class="gh-display text-2xl text-amber-100 mt-1">${selected.number === 0 ? esc(selected.title) : `Scenario ${selected.number}: ${esc(selected.title)}`}</h3>
             </div>
             ${gmActionsHtml}
           </div>
@@ -339,7 +352,44 @@
           </div>
 
           ${goals ? `<div class="rounded-xl bg-[#160b0e] border border-[#3f2027] px-3.5 py-2.5 text-xs"><span class="font-bold uppercase tracking-wider text-amber-400/90 mr-2">Goal:</span><span class="text-stone-200">${esc(goals)}</span></div>` : ''}
+          ${Array.isArray(db?.scenarioEffects) && db.scenarioEffects.length > 0 ? `
+            <div class="rounded-xl bg-teal-950/35 border border-teal-500/40 px-3.5 py-2.5 text-xs">
+              <span class="font-bold uppercase tracking-wider text-teal-300 mr-2">Scenario Effects:</span>
+              <span class="text-stone-200">${db.scenarioEffects.map((ef) => esc(ef)).join(' ')}</span>
+            </div>
+          ` : ''}
+          ${Array.isArray(db?.specialRules) && db.specialRules.length > 0 ? `
+            <div class="rounded-xl bg-purple-950/35 border border-purple-500/40 px-3.5 py-3 space-y-1.5">
+              <div class="text-[11px] font-bold uppercase tracking-wider text-purple-300">Special Rules</div>
+              ${db.specialRules.map((rule) => `<p class="text-xs text-stone-200 leading-relaxed">${esc(rule)}</p>`).join('')}
+            </div>
+          ` : ''}
+          ${db?.scenarioKey ? `
+            <div class="rounded-xl bg-[#160b0e] border border-[#3f2027] p-3.5 space-y-2.5">
+              <div class="text-[11px] font-bold uppercase tracking-wider text-amber-400/90">Scenario Key</div>
+              ${Array.isArray(db.scenarioKey.monsters) && db.scenarioKey.monsters.length > 0 ? `
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="text-[10px] uppercase tracking-wider text-stone-500 mr-1">Monsters:</span>
+                  ${db.scenarioKey.monsters.map((m) => `<span class="px-2 py-0.5 rounded-md text-[11px] bg-red-950/50 border border-red-500/35 text-red-100 font-medium">${esc(m)}</span>`).join('')}
+                </div>
+              ` : ''}
+              ${Array.isArray(db.scenarioKey.overlays) && db.scenarioKey.overlays.length > 0 ? `
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="text-[10px] uppercase tracking-wider text-stone-500 mr-1">Overlays:</span>
+                  ${db.scenarioKey.overlays.map((ov) => `<span class="px-2 py-0.5 rounded-md text-[11px] bg-[#211216] border border-[#3f2027] text-stone-200">${esc(ov.name)} <span class="text-amber-300 font-semibold">×${ov.count}</span></span>`).join('')}
+                </div>
+              ` : ''}
+            </div>
+          ` : ''}
           ${introHtml}
+          ${Array.isArray(db?.rewards) && db.rewards.length > 0 ? `
+            <div class="space-y-1.5">
+              <h4 class="text-[11px] font-bold uppercase tracking-wider text-emerald-400/90">Rewards</h4>
+              <div class="flex flex-wrap gap-1.5">
+                ${db.rewards.map((rw) => `<span class="px-2.5 py-1 rounded-lg bg-emerald-950/45 border border-emerald-500/40 text-xs text-emerald-200">${esc(rw.label || rw)}</span>`).join('')}
+              </div>
+            </div>
+          ` : ''}
           ${selected.statusInfo.isComplete && camp?.conclusion && !camp.conclusion.pending && Array.isArray(camp.conclusion.events) && camp.conclusion.events.length ? `
             <div class="space-y-1.5">
               <h4 class="text-[11px] font-bold uppercase tracking-wider text-emerald-400/90">Recorded Conclusion${camp.conclusion.section ? ` (§ ${esc(camp.conclusion.section)})` : ''}</h4>

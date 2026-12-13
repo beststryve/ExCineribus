@@ -333,7 +333,7 @@
   function renderCombatSectionBanner(cs) {
     if (!cs || !window.ScenarioDB) return '';
     const scDb = window.ScenarioDB.getScenario(cs.scenarioNumber);
-    if (!scDb) return '';
+    if (!scDb || scDb.isIntro) return '';
     ensureState(cs);
 
     const history = cs.dbSectionHistory || [];

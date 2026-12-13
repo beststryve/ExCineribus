@@ -1262,8 +1262,9 @@ const COMBAT_STORAGE_KEY = 'gh2e_combat_state_v2';
                 return `<button type="button" data-combat-action="open-room" data-room-idx="${rIdx}" class="px-2 py-1 rounded border text-[11px] font-medium transition-colors ${isOpened ? 'border-emerald-700/50 bg-emerald-950/30 text-emerald-300' : 'border-[#3f2027] bg-[#211216] text-amber-200 hover:border-amber-500/50'}">${isOpened ? '✓ ' : 'Open '}${escapeHtml(rName)}</button>`;
               }).join('')
             : '';
-          const hasDbScenario = Boolean(window.ScenarioDB && window.ScenarioDB.getScenario(combatState.scenarioNumber));
-          const secHtml = (hasSections && !hasDbScenario)
+          const scDbForSec = window.ScenarioDB ? window.ScenarioDB.getScenario(combatState.scenarioNumber) : null;
+          const hasDbSections = Boolean(scDbForSec && !scDbForSec.isIntro && scDbForSec.sections && Object.keys(scDbForSec.sections).length > 0);
+          const secHtml = (hasSections && !hasDbSections)
             ? `<span class="text-[11px] text-sky-300/90 ml-2 mr-1 font-semibold">Sections:</span>` + sectionEntries.map(([secKey, secObj]) => {
                 const isSecOpen = (combatState.openedSections || []).includes(secKey);
                 const mCount = (secObj && Array.isArray(secObj.monsters)) ? secObj.monsters.length : 0;

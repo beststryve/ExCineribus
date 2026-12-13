@@ -545,6 +545,8 @@ async function runTests() {
         const beforeCompleteCount = Number(await page.locator('#stat-scenarios').textContent());
         await page.evaluate(() => { state.activeTab = 'books'; render(); });
         await page.waitForTimeout(250);
+        await page.locator('[data-books-subtab="scenarios"]').click();
+        await page.waitForTimeout(150);
         await page.locator('[data-book-sc-filter="unlocked"]').click();
         await page.waitForTimeout(150);
         const firstCompleteBtn = page.locator('#books-container button[data-book-complete-scenario]').first();

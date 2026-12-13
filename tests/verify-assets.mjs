@@ -278,6 +278,47 @@ for (const fontUrl of [...stylesSrc.matchAll(/url\(['"](\.\/assets\/fonts\/[^'"]
 }
 ok('Offline PWA zero-CDN check & sw.js precache completeness passed');
 
+console.log('8. Checking Scenario Book, Section Book, Event Decks & X-Haven Combat alignment...');
+{
+  const booksCtx = { window: {} };
+  vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'js', 'xhaven-data.js'), 'utf8') + ';window.XHAVEN_GH2=XHAVEN_GH2;', booksCtx);
+  vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'js', 'scenario-db.js'), 'utf8'), booksCtx);
+  vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'data', 'sections-db.js'), 'utf8'), booksCtx);
+  vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'data', 'events-road.js'), 'utf8'), booksCtx);
+  vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'data', 'events-city.js'), 'utf8'), booksCtx);
+
+  const gh = booksCtx.window.XHAVEN_GH2 || {};
+  const scDb = booksCtx.window.EX_CINERIBUS_SCENARIO_DB || {};
+  const allSecs = booksCtx.window.ExCineribusBooks.getAllSectionsMap();
+  const roadDb = booksCtx.window.EX_CINERIBUS_ROAD_EVENTS_DB || {};
+  const cityDb = booksCtx.window.EX_CINERIBUS_CITY_EVENTS_DB || {};
+
+  let scVerified = 0;
+  for (const scKey of Object.keys(scDb)) {
+    const sc = scDb[scKey];
+    if (!gh.scenarioNames || !gh.scenarioNames[scKey]) {
+      fail(`Scenario Book alignment: Scenario ${scKey} not found in XHAVEN_GH2.scenarioNames`);
+    } else {
+      scVerified++;
+    }
+    for (const lnk of (sc.initialLinks || [])) {
+      const clean = booksCtx.window.ExCineribusBooks.normalizeSectionCode(lnk.section);
+      if (!allSecs[clean]) {
+        fail(`Scenario ${scKey}: initialLink § ${clean} missing from Section Book registry`);
+      }
+    }
+  }
+  for (const [deckLabel, dbObj] of [['Road', roadDb], ['City', cityDb]]) {
+    for (const k of Object.keys(dbObj)) {
+      const card = dbObj[k];
+      if (!Array.isArray(card.front) || !card.optionA || !card.optionB) {
+        fail(`${deckLabel} Event ${k}: missing required front/optionA/optionB schema fields`);
+      }
+    }
+  }
+  ok(`Books & Combat alignment verified (${scVerified} full scenarios, ${Object.keys(allSecs).length} sections, ${Object.keys(roadDb).length} road + ${Object.keys(cityDb).length} city cards)`);
+}
+
 if (failures > 0) {
   console.error(`\nAsset verification FAILED with ${failures} error(s).`);
   process.exit(1);

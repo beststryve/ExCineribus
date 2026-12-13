@@ -57,6 +57,8 @@ const IS_GM = (typeof window !== 'undefined' && window.EX_CINERIBUS_ROLE === 'gm
           if (parsed.savedCampaignSnapshot.partyMembers && typeof parsed.savedCampaignSnapshot.partyMembers === 'object') PARTY_MEMBERS = parsed.savedCampaignSnapshot.partyMembers;
           if (parsed.savedCampaignSnapshot.figureBios && typeof parsed.savedCampaignSnapshot.figureBios === 'object') FIGURE_BIOS = parsed.savedCampaignSnapshot.figureBios;
           if (parsed.savedCampaignSnapshot.campaignSheet && typeof parsed.savedCampaignSnapshot.campaignSheet === 'object') CAMPAIGN_SHEET = parsed.savedCampaignSnapshot.campaignSheet;
+          if (Array.isArray(parsed.savedCampaignSnapshot.readSections)) CAMPAIGN_READ_SECTIONS = parsed.savedCampaignSnapshot.readSections;
+          if (parsed.savedCampaignSnapshot.eventDecks && typeof parsed.savedCampaignSnapshot.eventDecks === 'object') CAMPAIGN_EVENT_DECKS = parsed.savedCampaignSnapshot.eventDecks;
         }
         if (typeof parsed.dirtyCampaign === 'boolean') state.dirtyCampaign = parsed.dirtyCampaign;
         if (Array.isArray(parsed.pinnedIds)) {
@@ -573,6 +575,8 @@ ${IS_GM ? `                  <button
       if (data.partyMembers && typeof data.partyMembers === 'object') PARTY_MEMBERS = data.partyMembers;
       if (data.figureBios && typeof data.figureBios === 'object') FIGURE_BIOS = data.figureBios;
       if (data.campaignSheet && typeof data.campaignSheet === 'object') CAMPAIGN_SHEET = data.campaignSheet;
+      if (Array.isArray(data.readSections)) CAMPAIGN_READ_SECTIONS = data.readSections;
+      if (data.eventDecks && typeof data.eventDecks === 'object') CAMPAIGN_EVENT_DECKS = data.eventDecks;
       state.savedCampaignSnapshot = {
         version: CAMPAIGN_VERSION,
         updatedAt: CAMPAIGN_UPDATED_AT,
@@ -580,7 +584,9 @@ ${IS_GM ? `                  <button
         organizations: ORGANIZATIONS,
         partyMembers: PARTY_MEMBERS,
         figureBios: FIGURE_BIOS,
-        campaignSheet: CAMPAIGN_SHEET
+        campaignSheet: CAMPAIGN_SHEET,
+        readSections: typeof CAMPAIGN_READ_SECTIONS !== 'undefined' ? CAMPAIGN_READ_SECTIONS : [],
+        eventDecks: typeof CAMPAIGN_EVENT_DECKS !== 'undefined' ? CAMPAIGN_EVENT_DECKS : { road: { inDeck: [], drawn: [], completed: [], log: [] }, city: { inDeck: [], drawn: [], completed: [], log: [] } }
       };
       state.dirtyCampaign = Boolean(markDirty);
       if (resetOverrides) {

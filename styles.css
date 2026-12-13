@@ -1330,3 +1330,15 @@
   transform-origin: top left;
   will-change: transform;
 }
+
+/* === Books & Events Modular Reader Shell === */
+.book-folio,
+.book-section-card,
+.event-card-stage {
+  background: linear-gradient(180deg, rgba(30, 16, 20, 0.96), rgba(20, 10, 13, 0.98));
+  border-color: rgba(252, 211, 77, 0.22);
+}
+.book-code-badge {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.03em;
+}

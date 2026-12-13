@@ -278,6 +278,49 @@ async function runTests() {
         await page.locator('[data-csheet-action="oak-step"][data-delta="-1"]').click();
         await page.waitForTimeout(100);
       }
+      
+      // 2b. Books & Events Tab (Scenario Book, Section Book, Road/City Events, Alignment Audit)
+      await page.evaluate(() => { state.activeTab = 'books'; render(); });
+      await page.waitForTimeout(180);
+      if (!(await page.locator('#view-books').isVisible())) {
+        throw new Error(`${entry.file}: Books & Events tab not visible`);
+      }
+      const booksText = await page.locator('#books-container').innerText();
+      if (!booksText.includes('Scenario Book') || !booksText.includes('Scenario 43') || !booksText.includes('Chasing Secrets')) {
+        throw new Error(`${entry.file}: Books & Events Scenario Book failed to render Scenario 43`);
+      }
+      // Jump to Section Book and verify § 80.3 renders without leaking adjacent sections
+      await page.locator('[data-books-subtab="sections"]').click();
+      await page.waitForTimeout(120);
+      const secText = await page.locator('#books-container').innerText();
+      if (!secText.includes('80.3') || !secText.includes('The Candle Kept')) {
+        throw new Error(`${entry.file}: Section Book failed to render § 80.3`);
+      }
+      // Switch to Road & City Events sub-tab
+      await page.locator('[data-books-subtab="events"]').click();
+      await page.waitForTimeout(120);
+      const evText = await page.locator('#books-container').innerText();
+      if (!evText.includes('Road Events') || !evText.includes('City Events')) {
+        throw new Error(`${entry.file}: Road & City Events sub-tab failed to render`);
+      }
+      // Verify GM-only Alignment Audit is visible on Master and strictly hidden on Player
+      const auditBtnCount = await page.locator('[data-books-subtab="audit"]').count();
+      if (entry.isMaster && auditBtnCount !== 1) {
+        throw new Error('Master index.html missing GM Alignment Audit sub-tab');
+      }
+      if (!entry.isMaster && auditBtnCount !== 0) {
+        throw new Error('Player player.html leaked GM Alignment Audit sub-tab');
+      }
+      if (entry.isMaster) {
+        await page.locator('[data-books-subtab="audit"]').click();
+        await page.waitForTimeout(120);
+        const auditText = await page.locator('#books-container').innerText();
+        if (!auditText.includes('Alignment Audit') || !auditText.includes('Complete')) {
+          throw new Error('GM Alignment Audit table did not render expected rows');
+        }
+      }
+      console.log('  [PASS] Books & Events tab sweep passed (Scenario Book, Section Book, Road/City Events, Spoiler Gating)');
+
       console.log(`  [PASS] Full-app tab sweep passed (Flowchart ${fcSvgNodes} nodes, People ${figCards}, Locations ${locCards}, Achievements, Factions ${facCards}, Story artwork, Builder)`);
 
       // 3. Combat Tab (Master dashboard, or Player if enabled)
@@ -500,11 +543,13 @@ async function runTests() {
       // 4. Milestone 3: Guided Complete Scenario Workflow & Rules Engine (Master only)
       if (entry.isMaster) {
         const beforeCompleteCount = Number(await page.locator('#stat-scenarios').textContent());
-        await openTab(page, 'locations');
+        await page.evaluate(() => { state.activeTab = 'books'; render(); });
         await page.waitForTimeout(250);
-        const firstCompleteBtn = page.locator('#unlocks-container button[data-action="toggle-complete"]').first();
+        await page.locator('[data-book-sc-filter="unlocked"]').click();
+        await page.waitForTimeout(150);
+        const firstCompleteBtn = page.locator('#books-container button[data-book-complete-scenario]').first();
         if ((await firstCompleteBtn.count()) === 0) {
-          throw new Error('Master Scenario Guide missing Complete button on unlocked scenario');
+          throw new Error('Master Books tab missing Complete Scenario button on unlocked scenario');
         }
         await firstCompleteBtn.click();
         await page.waitForTimeout(250);

@@ -510,13 +510,16 @@ function renderWorldMap() {
       const pendingUnlocks = filteredUnlocks.filter(u => !u.isLogged);
       const completedScenarios = filteredUnlocks.filter(u => u.isLogged);
 
-      unlocksEl.innerHTML = pendingUnlocks.length
-        ? pendingUnlocks.map(renderScenarioCard).join('')
-        : '<p class="text-sm text-stone-400 col-span-full">No unlocked scenarios match your filter.</p>';
-
-      completedEl.innerHTML = completedScenarios.length
-        ? completedScenarios.map(renderScenarioCard).join('')
-        : '<p class="text-sm text-stone-400 col-span-full">No completed scenarios match your filter.</p>';
+      if (unlocksEl) {
+        unlocksEl.innerHTML = pendingUnlocks.length
+          ? pendingUnlocks.map(renderScenarioCard).join('')
+          : '<p class="text-sm text-stone-400 col-span-full">No unlocked scenarios match your filter.</p>';
+      }
+      if (completedEl) {
+        completedEl.innerHTML = completedScenarios.length
+          ? completedScenarios.map(renderScenarioCard).join('')
+          : '<p class="text-sm text-stone-400 col-span-full">No completed scenarios match your filter.</p>';
+      }
 
       const filteredOther = otherUnlocks.filter(o =>
         matchesSearch(`${o.type} ${o.label} ${o.source}`, state.search)
@@ -712,9 +715,11 @@ function renderWorldMap() {
       document.getElementById('view-builder').classList.toggle('hidden', state.activeTab !== 'builder');
       if (!IS_GM && state.activeTab === 'combat') state.activeTab = 'home';
       const _vc = document.getElementById('view-combat'); if (_vc) _vc.classList.toggle('hidden', state.activeTab !== 'combat');
-      document.getElementById('view-locations').classList.toggle('hidden', state.activeTab !== 'locations');
+      if (state.activeTab === 'locations') state.activeTab = 'books';
+      const _vloc = document.getElementById('view-locations'); if (_vloc) _vloc.classList.toggle('hidden', state.activeTab !== 'locations');
       document.getElementById('view-recorded-locations').classList.toggle('hidden', state.activeTab !== 'recorded-locations');
       const _vcs = document.getElementById('view-campaign-sheet'); if (_vcs) _vcs.classList.toggle('hidden', state.activeTab !== 'campaign-sheet');
+      const _vb = document.getElementById('view-books'); if (_vb) _vb.classList.toggle('hidden', state.activeTab !== 'books');
       document.getElementById('view-achievements').classList.toggle('hidden', state.activeTab !== 'achievements');
       document.getElementById('view-factions').classList.toggle('hidden', state.activeTab !== 'factions');
 
@@ -846,6 +851,7 @@ function renderWorldMap() {
       renderFactions();
       if (state.activeTab === 'home' && typeof window.renderHomeView === 'function') window.renderHomeView();
       if (state.activeTab === 'campaign-sheet' && typeof window.renderCampaignSheet === 'function') window.renderCampaignSheet();
+      if (state.activeTab === 'books' && typeof window.renderBooksView === 'function') window.renderBooksView();
       if (state.activeTab === 'builder') renderBuilder();
       if (state.activeTab === 'flowchart') renderFlowchart();
       if (state.activeTab === 'story' && typeof renderStory === 'function') renderStory();
@@ -934,8 +940,8 @@ function renderWorldMap() {
         renderCombat();
       }
     };
-    document.getElementById('unlocks-container').addEventListener('click', handleScenarioCardClick);
-    document.getElementById('completed-scenarios-container').addEventListener('click', handleScenarioCardClick);
+    const _uel = document.getElementById('unlocks-container'); if (_uel) _uel.addEventListener('click', handleScenarioCardClick);
+    const _cel = document.getElementById('completed-scenarios-container'); if (_cel) _cel.addEventListener('click', handleScenarioCardClick);
 
     document.getElementById('timeline-container').addEventListener('click', (e) => {
       const btn = e.target.closest('button[data-action]');
@@ -3126,7 +3132,9 @@ function renderWorldMap() {
         organizations: ORGANIZATIONS,
         partyMembers: exportedParty,
         figureBios: FIGURE_BIOS,
-        campaignSheet: typeof CAMPAIGN_SHEET !== 'undefined' ? CAMPAIGN_SHEET : null
+        campaignSheet: typeof CAMPAIGN_SHEET !== 'undefined' ? CAMPAIGN_SHEET : null,
+        readSections: typeof CAMPAIGN_READ_SECTIONS !== 'undefined' ? CAMPAIGN_READ_SECTIONS : [],
+        eventDecks: typeof CAMPAIGN_EVENT_DECKS !== 'undefined' ? CAMPAIGN_EVENT_DECKS : { road: { inDeck: [], drawn: [], completed: [], log: [] }, city: { inDeck: [], drawn: [], completed: [], log: [] } }
       };
     }
 

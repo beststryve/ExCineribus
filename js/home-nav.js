@@ -3,7 +3,6 @@
   const TAB_META = [
     { id: 'timeline', label: 'Timeline', icon: 'history', group: 'chronicle', desc: 'Reverse-chronological campaign log & rewards' },
     { id: 'story', label: 'Story So Far', icon: 'book-open', group: 'chronicle', desc: 'Curated 4-Act narrative chronicle & narration' },
-    { id: 'locations', label: 'Scenario Guide', icon: 'compass', group: 'chronicle', desc: 'Unlocked, completed & blocked scenarios' },
     { id: 'map', label: 'World Map', icon: 'map', group: 'chronicle', desc: 'Interactive Gloomhaven map & Journey route' },
     { id: 'flowchart', label: 'Flowchart', icon: 'git-branch', group: 'chronicle', desc: 'Spoiler-free branching progression graph' },
     { id: 'party', label: 'Party', icon: 'users', group: 'world', desc: 'Active mercenaries & retired legends' },
@@ -12,6 +11,7 @@
     { id: 'campaign-sheet', label: 'Campaign Sheet', icon: 'scroll-text', group: 'world', desc: 'Prosperity, Sanctuary, Imbuement & Reputation' },
     { id: 'achievements', label: 'Achievements & Events', icon: 'award', group: 'world', desc: 'Party/Global achievements & key events' },
     { id: 'factions', label: 'Guilds and Factions', icon: 'shield', group: 'world', desc: 'Reputation standing across the city' },
+    { id: 'books', label: 'Books', icon: 'book-open', group: 'tools', desc: 'Scenario Book, Section Book & Road/City Event decks' },
     { id: 'builder', label: 'Character Builder', icon: 'layers', group: 'tools', desc: 'Class ability decks, mats & build presets' },
     { id: 'combat', label: 'Combat', icon: 'swords', group: 'tools', desc: 'Integrated GH2e X-Haven combat tracker', masterOnly: true }
   ];

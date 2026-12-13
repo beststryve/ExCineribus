@@ -561,7 +561,8 @@ function isScenarioBlocked(sc) {
 
       if (selNode.type === 'origin') {
         const children = graph.edges.filter(e => e.from === selNode.id).map(e => graph.nodes.get(e.to)).filter(Boolean);
-        detailEl.innerHTML = `
+        const _booksJumpBtn = (node.type === 'scenario' && node.number !== null && node.number !== undefined) ? `<button type="button" onclick="if(window.openScenarioInBooks)window.openScenarioInBooks(${node.number})" class="w-full mt-2 px-3 py-1.5 rounded-lg border border-amber-500/45 bg-amber-950/40 hover:bg-amber-900/55 text-xs font-semibold text-amber-200 inline-flex items-center justify-center gap-1.5 transition-colors"><span>Open Scenario ${node.number} in Books →</span></button>` : '';
+      detailEl.innerHTML = `${_booksJumpBtn}
           <div class="space-y-3">
             <span class="badge-slate text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded border">Campaign Origin</span>
             <h3 class="gh-display text-xl text-amber-100 tracking-wide">${escapeHtml(selNode.fullTitle || selNode.title)}</h3>

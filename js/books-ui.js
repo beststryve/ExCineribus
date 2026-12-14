@@ -649,7 +649,13 @@
 
     if (selCard) {
       const cardData = selCard.card;
-      const opt = uiState.selectedEventOption;
+      const recordedChoice = selCard.recordedChoice || (typeof engine.getEventRecordedChoice === 'function' ? engine.getEventRecordedChoice(deckType, selCard.key) : null);
+      const chosenOpt = recordedChoice && recordedChoice.optionKey ? recordedChoice.optionKey : null;
+      const chosenNote = recordedChoice && recordedChoice.optionNote ? recordedChoice.optionNote : (recordedChoice && recordedChoice.option ? String(recordedChoice.option) : '');
+      const hasNonOptionResolution = Boolean(chosenNote && !chosenOpt);
+      const opt = (!isGm && chosenOpt)
+        ? chosenOpt
+        : (uiState.selectedEventOption || (selCard.status === 'completed' && chosenOpt ? chosenOpt : (selCard.status === 'completed' && hasNonOptionResolution ? 'A' : null)));
       const gmTrackBar = isGm ? `
         <div class="flex flex-wrap items-center gap-2 pt-3 border-t border-[#3f2027]">
           <span class="text-[11px] font-semibold text-stone-400 mr-1">Physical Card Status:</span>
@@ -659,31 +665,106 @@
         </div>
       ` : '';
 
+      const cardOptions = cardData
+        ? (Array.isArray(cardData.options) && cardData.options.length > 0
+            ? cardData.options
+            : [
+                ...(cardData.optionA ? [{ label: 'A', prompt: cardData.optionA.prompt, outcomes: cardData.optionA.outcomes || [] }] : []),
+                ...(cardData.optionB ? [{ label: 'B', prompt: cardData.optionB.prompt, outcomes: cardData.optionB.outcomes || [] }] : []),
+                ...(cardData.optionC ? [{ label: 'C', prompt: cardData.optionC.prompt, outcomes: cardData.optionC.outcomes || [] }] : []),
+                ...(cardData.optionD ? [{ label: 'D', prompt: cardData.optionD.prompt, outcomes: cardData.optionD.outcomes || [] }] : [])
+              ])
+        : [];
+      const activeOptObj = opt ? cardOptions.find((o) => o.label === opt) || null : null;
+      const optGridClass = cardOptions.length === 1 ? 'grid-cols-1' : 'grid-cols-1 sm:grid-cols-2';
+
       const cardBodyHtml = cardData ? `
         <div class="space-y-3">
           <div class="space-y-2 text-sm text-stone-200 leading-relaxed bg-[#140a0c] border border-[#3f2027] rounded-xl p-4">
-            ${(cardData.front || []).map((p) => `<p>${esc(p)}</p>`).join('')}
+            ${(cardData.front || []).map((p) => `<p class="whitespace-pre-line">${esc(p)}</p>`).join('')}
           </div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <button type="button" data-ev-opt="A" class="text-left p-3.5 rounded-xl border transition-colors ${opt === 'A' ? 'bg-amber-950/55 border-amber-400 text-amber-100' : 'bg-[#1a0d10] border-[#3f2027] text-stone-200 hover:border-amber-500/45'}">
-              <div class="text-[11px] font-bold uppercase tracking-wider text-amber-400 mb-1">Option A</div>
-              <div class="text-xs leading-relaxed">${esc(cardData.optionA?.prompt || 'Option A')}</div>
-            </button>
-            <button type="button" data-ev-opt="B" class="text-left p-3.5 rounded-xl border transition-colors ${opt === 'B' ? 'bg-amber-950/55 border-amber-400 text-amber-100' : 'bg-[#1a0d10] border-[#3f2027] text-stone-200 hover:border-amber-500/45'}">
-              <div class="text-[11px] font-bold uppercase tracking-wider text-amber-400 mb-1">Option B</div>
-              <div class="text-xs leading-relaxed">${esc(cardData.optionB?.prompt || 'Option B')}</div>
-            </button>
+          <div class="grid ${optGridClass} gap-3">
+            ${cardOptions.map((o) => {
+              const heading = o.label === 'Flip' ? 'Flip Card / Resolve' : `Option ${o.label}`;
+              const isChosen = Boolean(chosenOpt && o.label === chosenOpt);
+              const isPlayerLockedOut = !isGm && Boolean(chosenOpt) && !isChosen;
+              const isSelected = opt === o.label;
+              const cls = isChosen
+                ? 'bg-emerald-950/45 border-emerald-400 text-emerald-100 ring-1 ring-emerald-400/40'
+                : isSelected
+                  ? 'bg-amber-950/55 border-amber-400 text-amber-100'
+                  : isPlayerLockedOut
+                    ? 'bg-[#140a0c] border-[#2d171c] text-stone-500 opacity-60 cursor-default'
+                    : 'bg-[#1a0d10] border-[#3f2027] text-stone-200 hover:border-amber-500/45';
+              const badge = isChosen
+                ? '<span class="px-1.5 py-0.5 rounded bg-emerald-600 text-stone-950 text-[10px] font-extrabold uppercase">Chosen ✓</span>'
+                : (isPlayerLockedOut ? '<span class="text-[10px] uppercase tracking-wider text-stone-500">Not chosen</span>' : '');
+              return `
+                <button type="button" ${isPlayerLockedOut ? 'disabled' : `data-ev-opt="${esc(o.label)}"`} class="text-left p-3.5 rounded-xl border transition-colors ${cls}">
+                  <div class="flex items-center justify-between gap-2 mb-1">
+                    <span class="text-[11px] font-bold uppercase tracking-wider ${isChosen ? 'text-emerald-300' : isPlayerLockedOut ? 'text-stone-500' : 'text-amber-400'}">${esc(heading)}</span>
+                    ${badge}
+                  </div>
+                  <div class="text-xs leading-relaxed whitespace-pre-line">${esc(o.prompt || heading)}</div>
+                </button>
+              `;
+            }).join('')}
           </div>
-          ${opt && (opt === 'A' ? cardData.optionA : cardData.optionB) ? `
-            <div class="rounded-xl border border-emerald-500/40 bg-emerald-950/20 p-4 space-y-2">
-              <div class="text-[11px] font-bold uppercase tracking-wider text-emerald-300">Outcome — Option ${esc(opt)}</div>
-              ${((opt === 'A' ? cardData.optionA : cardData.optionB).outcomes || []).map((oc) => `
-                <div class="space-y-1 text-xs text-stone-200">
-                  ${oc.condition ? `<div class="font-semibold text-amber-300">If ${esc(oc.condition)}:</div>` : ''}
-                  ${(oc.narrative || []).map((p) => `<p class="leading-relaxed">${esc(p)}</p>`).join('')}
-                  ${Array.isArray(oc.effects) && oc.effects.length ? `<div class="flex flex-wrap gap-1.5 pt-1">${oc.effects.map((ef) => `<span class="px-2 py-0.5 rounded bg-[#160b0e] border border-emerald-500/35 text-emerald-200">${esc(ef)}</span>`).join('')}</div>` : ''}
-                </div>
-              `).join('')}
+          ${activeOptObj ? `
+            <div class="rounded-xl border border-emerald-500/40 bg-emerald-950/20 p-4 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-300">Outcome — ${activeOptObj.label === 'Flip' ? 'Card Back' : `Option ${esc(activeOptObj.label)}`}</span>
+                ${chosenOpt && activeOptObj.label === chosenOpt ? `<span class="px-2 py-0.5 rounded bg-emerald-950/70 border border-emerald-400/50 text-emerald-200 text-[10px] font-bold">Party Choice Recorded ✓${chosenNote && chosenNote !== chosenOpt ? ` · ${esc(chosenNote)}` : ''}</span>` : (hasNonOptionResolution ? `<span class="px-2 py-0.5 rounded bg-emerald-950/70 border border-emerald-400/50 text-emerald-200 text-[10px] font-bold">Party Resolution ✓ · ${esc(chosenNote)}</span>` : '')}
+              </div>
+              ${(activeOptObj.outcomes || []).map((oc, ocIdx) => {
+                const condLabel = oc.condition
+                  ? (/^(otherwise|if\s)/i.test(oc.condition) ? `${oc.condition}:` : `If ${oc.condition}:`)
+                  : '';
+                const dispBadge = oc.disposition === 'bottom'
+                  ? '<span class="px-2 py-0.5 rounded bg-sky-950/60 border border-sky-500/40 text-sky-200 text-[10px] font-semibold">Return to Bottom of Deck</span>'
+                  : (oc.disposition === 'remove'
+                      ? '<span class="px-2 py-0.5 rounded bg-red-950/60 border border-red-500/40 text-red-200 text-[10px] font-semibold">Remove from Game</span>'
+                      : '');
+                return `
+                  <div class="space-y-1.5 text-xs text-stone-200 pb-2 last:pb-0 border-b border-emerald-500/15 last:border-b-0">
+                    ${condLabel ? `<div class="font-semibold text-amber-300">${esc(condLabel)}</div>` : ''}
+                    ${(oc.narrative || []).map((p) => `<p class="leading-relaxed whitespace-pre-line">${esc(p)}</p>`).join('')}
+                    ${(Array.isArray(oc.effects) && oc.effects.length) || dispBadge ? `
+                      <div class="flex flex-wrap items-center gap-1.5 pt-1">
+                        ${(oc.effects || []).map((ef) => `<span class="px-2 py-0.5 rounded bg-[#160b0e] border border-emerald-500/35 text-emerald-200">${esc(ef)}</span>`).join('')}
+                        ${dispBadge}
+                      </div>
+                    ` : ''}
+                    ${Array.isArray(oc.sectionLinks) && oc.sectionLinks.length ? `
+                      <div class="flex flex-wrap gap-1.5 pt-1">
+                        ${oc.sectionLinks.map((secCode) => `<button type="button" data-book-jump-section="${esc(secCode)}" class="px-2.5 py-1 rounded-lg border border-amber-500/45 bg-amber-950/40 hover:bg-amber-900/50 text-[11px] font-semibold text-amber-200">→ § ${esc(secCode)}</button>`).join('')}
+                      </div>
+                    ` : ''}
+                    ${isGm && typeof engine.extractCampaignEffectsFromOutcome === 'function' ? (() => {
+                      const ce = engine.extractCampaignEffectsFromOutcome(oc);
+                      const syncParts = [
+                        ...ce.reputation.map((r) => `${r.delta > 0 ? `+${r.delta}` : r.delta} ${r.faction}`),
+                        ...(ce.prosperity ? [`${ce.prosperity > 0 ? `+${ce.prosperity}` : ce.prosperity} Prosperity`] : []),
+                        ...ce.unlocksScenarios.map((n) => `Unlock Scenario ${n}`),
+                        ...ce.addsEvents.map((e) => `Add ${e.code}`),
+                        ...ce.removesEvents.map((e) => `Remove ${e.code}`)
+                      ];
+                      if (syncParts.length === 0) return '';
+                      const btnLabel = oc.disposition === 'bottom'
+                        ? 'Apply to Campaign Sheet & Return to Bottom'
+                        : 'Apply to Campaign Sheet & Mark Completed';
+                      return `
+                        <div class="pt-2 mt-1.5 border-t border-emerald-500/20 flex flex-wrap items-center justify-between gap-2">
+                          <span class="text-[11px] text-amber-200/90">Auto-sync: <strong>${esc(syncParts.join(' · '))}</strong></span>
+                          <button type="button" data-ev-apply-outcome="${ocIdx}" data-ev-key="${esc(selCard.key)}" data-ev-opt-label="${esc(activeOptObj.label)}" class="px-3 py-1.5 rounded-lg border border-emerald-400/70 bg-emerald-600 hover:bg-emerald-500 text-stone-950 text-[11px] font-bold transition-colors">
+                            ${esc(btnLabel)}
+                          </button>
+                        </div>
+                      `;
+                    })() : ''}
+                  </div>
+                `;
+              }).join('')}
             </div>
           ` : ''}
         </div>
@@ -766,7 +847,10 @@
               ? '<div class="text-xs text-stone-500 py-4 text-center">No cards tracked in this view yet.</div>'
               : tracked.map((c) => `
                   <button type="button" data-ev-select="${esc(c.key)}" class="w-full text-left px-2.5 py-1.5 rounded-xl border transition-colors flex items-center justify-between gap-2 ${selCard && selCard.key === c.key ? 'bg-red-950/60 border-amber-500/60 text-amber-100' : 'bg-[#190d10]/80 border-[#3f2027] text-stone-200 hover:border-amber-500/35'}">
-                    <span class="text-xs font-semibold">${esc(c.code)}</span>
+                    <span class="text-xs font-semibold flex items-center gap-1.5">
+                      <span>${esc(c.code)}</span>
+                      ${c.recordedChoice && c.recordedChoice.option ? `<span class="px-1.5 py-0.5 rounded bg-emerald-950/60 border border-emerald-500/40 text-emerald-200 text-[9px] font-bold">${c.recordedChoice.option === 'Flip' ? 'Flip' : `Opt ${esc(c.recordedChoice.option)}`}</span>` : ''}
+                    </span>
                     ${eventStatusPill(c.status)}
                   </button>
                 `).join('')}
@@ -1061,6 +1145,18 @@
       btn.addEventListener('click', () => {
         uiState.selectedEventOption = btn.dataset.evOpt;
         renderBooksView();
+      });
+    });
+
+    container.querySelectorAll('[data-ev-apply-outcome]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const key = btn.dataset.evKey;
+        const optLabel = btn.dataset.evOptLabel;
+        const ocIdx = parseInt(btn.dataset.evApplyOutcome, 10);
+        if (window.BooksEngine && typeof window.BooksEngine.applyEventOutcomeToCampaign === 'function') {
+          window.BooksEngine.applyEventOutcomeToCampaign(uiState.eventDeckType, key, optLabel, ocIdx);
+          renderBooksView();
+        }
       });
     });
 

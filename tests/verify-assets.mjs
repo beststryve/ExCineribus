@@ -289,8 +289,17 @@ console.log('8. Checking Scenario Book, Section Book, Event Decks & X-Haven Comb
     vm.runInNewContext(fs.readFileSync(path.join(dataDir, bf), 'utf8'), booksCtx);
   }
   vm.runInNewContext(fs.readFileSync(path.join(dataDir, 'sections-db.js'), 'utf8'), booksCtx);
+  for (const sf of fs.readdirSync(dataDir).filter((f) => /^sections-book-.*\.js$/.test(f)).sort()) {
+    vm.runInNewContext(fs.readFileSync(path.join(dataDir, sf), 'utf8'), booksCtx);
+  }
   vm.runInNewContext(fs.readFileSync(path.join(dataDir, 'events-road.js'), 'utf8'), booksCtx);
+  for (const rf of fs.readdirSync(dataDir).filter((f) => /^events-road-.*\.js$/.test(f)).sort()) {
+    vm.runInNewContext(fs.readFileSync(path.join(dataDir, rf), 'utf8'), booksCtx);
+  }
   vm.runInNewContext(fs.readFileSync(path.join(dataDir, 'events-city.js'), 'utf8'), booksCtx);
+  for (const cf of fs.readdirSync(dataDir).filter((f) => /^events-city-.*\.js$/.test(f)).sort()) {
+    vm.runInNewContext(fs.readFileSync(path.join(dataDir, cf), 'utf8'), booksCtx);
+  }
 
   const gh = booksCtx.window.XHAVEN_GH2 || {};
   const scDb = booksCtx.window.EX_CINERIBUS_SCENARIO_DB || {};
@@ -320,8 +329,9 @@ console.log('8. Checking Scenario Book, Section Book, Event Decks & X-Haven Comb
   for (const [deckLabel, dbObj] of [['Road', roadDb], ['City', cityDb]]) {
     for (const k of Object.keys(dbObj)) {
       const card = dbObj[k];
-      if (!Array.isArray(card.front) || !card.optionA || !card.optionB) {
-        fail(`${deckLabel} Event ${k}: missing required front/optionA/optionB schema fields`);
+      const hasOptions = (Array.isArray(card.options) && card.options.length >= 1) || (card.optionA && card.optionB);
+      if (!Array.isArray(card.front) || card.front.length === 0 || !hasOptions) {
+        fail(`${deckLabel} Event ${k}: missing required front or options/optionA+optionB schema fields`);
       }
     }
   }

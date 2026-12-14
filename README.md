@@ -54,7 +54,7 @@ Because the Combat engine, data structures, and UI components are derived from *
 - If you are a rights holder and have concerns regarding any asset in this repository, please open an issue so it can be promptly addressed or removed.
 
 ## Scenario Book & Books Tab Ingestion Status
-- **Active Shell Version:** `ex-cineribus-shell-v66`
+- **Active Shell Version:** `ex-cineribus-shell-v67`
 - **Ingested Scenario Book Batches (70 Full Scenarios):**
   - `data/scenarios-book-01.js`: Pages 3–7 (Intro: *Welcome to Gloomhaven* + Scenarios 1–4)
   - `data/scenarios-book-02.js`: Pages 8–12 (Scenarios 5–9)
@@ -72,3 +72,14 @@ Because the Combat engine, data structures, and UI components are derived from *
   - `data/scenarios-book-14.js`: Pages 73–79 (Scenarios 60–64)
   - Plus core `js/scenario-db.js` full branching entries: Scenarios 43 & 69 (10 verified sections)
 - **Next Upload Starting Point:** Complete (Section Book & Event Decks next) -> `data/scenarios-book-21.js`
+- **Ingested City Event Card Batches (100 / 100 Cards — 100% COMPLETE):**
+  - `data/events-city-01.js`: City Events `CE-01`–`CE-20` (Starting City Event Deck)
+  - `data/events-city-02.js`: City Events `CE-21`–`CE-40`
+  - `data/events-city-03.js`: City Events `CE-41`–`CE-60`
+  - `data/events-city-04.js`: City Events `CE-61`–`CE-80`
+  - `data/events-city-05.js`: City Events `CE-81`–`CE-100` (sourced from Gloomhaven Secretariat GH2e dataset)
+- **Ingested Road Event Card Batches (77 / 77 Cards — 100% COMPLETE):**
+  - `data/events-road-01.js`: Road Events `RE-01`–`RE-20` (Starting Road Event Deck)
+  - `data/events-road-02.js`: Road Events `RE-21`–`RE-40`
+  - `data/events-road-03.js`: Road Events `RE-41`–`RE-60`
+  - `data/events-road-04.js`: Road Events `RE-61`–`RE-77` (sourced from Gloomhaven Secretariat GH2e dataset)

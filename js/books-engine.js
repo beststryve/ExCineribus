@@ -38,6 +38,7 @@
       inDeck: [],
       drawn: [],
       completed: [],
+      choices: {},
       log: []
     };
   }
@@ -58,7 +59,14 @@
       if (!Array.isArray(decks[k].inDeck)) decks[k].inDeck = [];
       if (!Array.isArray(decks[k].drawn)) decks[k].drawn = [];
       if (!Array.isArray(decks[k].completed)) decks[k].completed = [];
+      if (!decks[k].choices || typeof decks[k].choices !== 'object') decks[k].choices = {};
       if (!Array.isArray(decks[k].log)) decks[k].log = [];
+      // Official GH2e setup rule: cards 01-20 of both Road and City decks start In Deck automatically
+      if (decks[k].inDeck.length === 0 && decks[k].drawn.length === 0 && decks[k].completed.length === 0) {
+        for (let i = 1; i <= 20; i++) {
+          decks[k].inDeck.push(String(i).padStart(2, '0'));
+        }
+      }
     });
     return decks;
   }
@@ -508,6 +516,7 @@
         code: `${deckType === 'city' ? 'CE' : 'RE'}-${key}`,
         status: getEventCardStatus(deckType, key),
         hasCardText: Boolean(db[key]),
+        recordedChoice: getEventRecordedChoice(deckType, key),
         card: db[key] || null
       }));
   }
@@ -560,7 +569,50 @@
     return bucket;
   }
 
-  function markEventCompleted(deckType, rawNum, optionChosen) {
+  function normalizeRecordedOptionLabel(rawOption, card) {
+    const raw = String(rawOption || '').trim();
+    if (!raw) return { optionKey: null, optionNote: '' };
+    const opts = card && Array.isArray(card.options) && card.options.length > 0
+      ? card.options.map((o) => o.label)
+      : ['A', 'B', 'C', 'D', 'Flip'];
+    const exact = opts.find((lbl) => String(lbl).toLowerCase() === raw.toLowerCase());
+    if (exact) return { optionKey: exact, optionNote: raw };
+    const lead = raw.match(/^(?:Option\s+)?([A-D])(?=\s|$|\(|→|->|:|-)/i);
+    if (lead) {
+      const letter = lead[1].toUpperCase();
+      if (opts.includes(letter)) return { optionKey: letter, optionNote: raw };
+    }
+    if (opts.length === 1 && opts[0] === 'Flip') {
+      return { optionKey: 'Flip', optionNote: raw };
+    }
+    return { optionKey: null, optionNote: raw };
+  }
+
+  function getEventRecordedChoice(deckType, rawNum) {
+    const key = normalizeEventKey(rawNum);
+    if (!key) return null;
+    const bucket = getDeckState(deckType);
+    const db = getEventDatabase(deckType);
+    const card = db[key] || null;
+    let rawChoice = null;
+    if (bucket.choices && bucket.choices[key] && bucket.choices[key].option) {
+      rawChoice = bucket.choices[key];
+    } else {
+      const logHit = (bucket.log || []).find((item) => item && item.key === key && item.option && item.action !== 'removed');
+      if (logHit) {
+        rawChoice = { option: logHit.option, outcomeIndex: null, action: logHit.action, timestamp: logHit.timestamp };
+      }
+    }
+    if (!rawChoice) return null;
+    const parsed = normalizeRecordedOptionLabel(rawChoice.option, card);
+    return Object.assign({}, rawChoice, {
+      option: parsed.optionKey || rawChoice.option,
+      optionKey: parsed.optionKey,
+      optionNote: parsed.optionNote || String(rawChoice.option || '')
+    });
+  }
+
+  function markEventCompleted(deckType, rawNum, optionChosen, outcomeIndex) {
     if (!isGmMode()) return null;
     const key = normalizeEventKey(rawNum);
     if (!key) return null;
@@ -568,6 +620,14 @@
     bucket.inDeck = bucket.inDeck.filter((k) => k !== key);
     bucket.drawn = bucket.drawn.filter((k) => k !== key);
     if (!bucket.completed.includes(key)) bucket.completed.unshift(key);
+    if (optionChosen) {
+      bucket.choices[key] = {
+        option: optionChosen,
+        outcomeIndex: Number.isFinite(Number(outcomeIndex)) ? Number(outcomeIndex) : null,
+        action: 'completed',
+        timestamp: new Date().toISOString()
+      };
+    }
     bucket.log.unshift({
       key,
       code: `${deckType === 'city' ? 'CE' : 'RE'}-${key}`,
@@ -580,7 +640,7 @@
     return bucket;
   }
 
-  function returnEventToBottom(deckType, rawNum, optionChosen) {
+  function returnEventToBottom(deckType, rawNum, optionChosen, outcomeIndex) {
     if (!isGmMode()) return null;
     const key = normalizeEventKey(rawNum);
     if (!key) return null;
@@ -589,6 +649,14 @@
     bucket.completed = bucket.completed.filter((k) => k !== key);
     bucket.inDeck = bucket.inDeck.filter((k) => k !== key);
     bucket.inDeck.push(key);
+    if (optionChosen) {
+      bucket.choices[key] = {
+        option: optionChosen,
+        outcomeIndex: Number.isFinite(Number(outcomeIndex)) ? Number(outcomeIndex) : null,
+        action: 'returned',
+        timestamp: new Date().toISOString()
+      };
+    }
     bucket.log.unshift({
       key,
       code: `${deckType === 'city' ? 'CE' : 'RE'}-${key}`,
@@ -599,6 +667,171 @@
     if (bucket.log.length > 80) bucket.log.length = 80;
     persistCampaignBooksState(false);
     return bucket;
+  }
+
+  function removeEventFromDeck(deckType, rawNum, sourceLabel) {
+    if (!isGmMode()) return null;
+    const key = normalizeEventKey(rawNum);
+    if (!key) return null;
+    const bucket = getDeckState(deckType);
+    bucket.inDeck = bucket.inDeck.filter((k) => k !== key);
+    bucket.drawn = bucket.drawn.filter((k) => k !== key);
+    if (!bucket.completed.includes(key)) bucket.completed.unshift(key);
+    bucket.log.unshift({
+      key,
+      code: `${deckType === 'city' ? 'CE' : 'RE'}-${key}`,
+      action: 'removed',
+      option: sourceLabel || null,
+      timestamp: new Date().toISOString()
+    });
+    if (bucket.log.length > 80) bucket.log.length = 80;
+    persistCampaignBooksState(false);
+    return bucket;
+  }
+
+  function extractCampaignEffectsFromOutcome(outcome) {
+    const out = {
+      reputation: [],
+      prosperity: 0,
+      unlocksScenarios: [],
+      addsEvents: [],
+      removesEvents: []
+    };
+    if (!outcome || typeof outcome !== 'object') return out;
+
+    const trackedFactions = new Set(['The Sect', "The Merchant's Guild", 'The Military']);
+    const seenUnlock = new Set();
+    const seenAddEv = new Set();
+    const seenRemEv = new Set();
+
+    const pushUnlock = (n) => {
+      const num = parseInt(n, 10);
+      if (Number.isFinite(num) && !seenUnlock.has(num)) {
+        seenUnlock.add(num);
+        out.unlocksScenarios.push(num);
+      }
+    };
+    const pushAddEv = (deck, numRaw) => {
+      const d = String(deck || '').toLowerCase() === 'road' ? 'road' : 'city';
+      const k = normalizeEventKey(numRaw);
+      const id = `${d}:${k}`;
+      if (k && !seenAddEv.has(id)) {
+        seenAddEv.add(id);
+        out.addsEvents.push({ deck: d, number: parseInt(k, 10), key: k, code: `${d === 'city' ? 'CE' : 'RE'}-${k}` });
+      }
+    };
+    const pushRemEv = (deck, numRaw) => {
+      const d = String(deck || '').toLowerCase() === 'road' ? 'road' : 'city';
+      const k = normalizeEventKey(numRaw);
+      const id = `${d}:${k}`;
+      if (k && !seenRemEv.has(id)) {
+        seenRemEv.add(id);
+        out.removesEvents.push({ deck: d, number: parseInt(k, 10), key: k, code: `${d === 'city' ? 'CE' : 'RE'}-${k}` });
+      }
+    };
+
+    (Array.isArray(outcome.unlocksScenarios) ? outcome.unlocksScenarios : []).forEach(pushUnlock);
+    (Array.isArray(outcome.addsEvents) ? outcome.addsEvents : []).forEach((ev) => {
+      if (ev && typeof ev === 'object') pushAddEv(ev.deck, ev.number != null ? ev.number : ev.code);
+    });
+
+    (Array.isArray(outcome.effects) ? outcome.effects : []).forEach((rawEf) => {
+      const ef = String(rawEf || '').trim();
+      if (!ef) return;
+      let m;
+      if ((m = ef.match(/^(Gain|Lose)\s+(\d+)\s+Reputation\s+with\s+(.+)$/i))) {
+        const sign = m[1].toLowerCase() === 'lose' ? -1 : 1;
+        const amt = parseInt(m[2], 10) * sign;
+        const fac = m[3].trim();
+        if (trackedFactions.has(fac) && amt !== 0) {
+          out.reputation.push({ faction: fac, delta: amt });
+        }
+      } else if ((m = ef.match(/^(Gain|Lose)\s+(\d+)\s+Prosperity$/i))) {
+        const sign = m[1].toLowerCase() === 'lose' ? -1 : 1;
+        out.prosperity += parseInt(m[2], 10) * sign;
+      } else if ((m = ef.match(/^Unlock\s+Scenario\s+(\d+)/i))) {
+        pushUnlock(m[1]);
+      } else if ((m = ef.match(/^Add\s+(City|Road)\s+Event\s+([CR]-?\d+)/i))) {
+        pushAddEv(m[1], m[2]);
+      } else if (/^Remove\s+(?:City|Road)\s+Event\s+/i.test(ef)) {
+        const reRem = /(City|Road)\s+Event\s+([CR]-?\d+)/gi;
+        let rm;
+        while ((rm = reRem.exec(ef)) !== null) {
+          pushRemEv(rm[1], rm[2]);
+        }
+      }
+    });
+
+    return out;
+  }
+
+  function applyEventOutcomeToCampaign(deckType, rawNum, optLabel, outcomeIdx) {
+    if (!isGmMode()) return null;
+    const key = normalizeEventKey(rawNum);
+    if (!key) return null;
+    const db = getEventDatabase(deckType);
+    const card = db[key];
+    if (!card) return null;
+
+    const opts = Array.isArray(card.options) && card.options.length > 0
+      ? card.options
+      : [
+          ...(card.optionA ? [{ label: 'A', outcomes: card.optionA.outcomes || [] }] : []),
+          ...(card.optionB ? [{ label: 'B', outcomes: card.optionB.outcomes || [] }] : []),
+          ...(card.optionC ? [{ label: 'C', outcomes: card.optionC.outcomes || [] }] : []),
+          ...(card.optionD ? [{ label: 'D', outcomes: card.optionD.outcomes || [] }] : [])
+        ];
+    const optObj = opts.find((o) => o.label === optLabel) || opts[0];
+    if (!optObj) return null;
+    const idx = Number.isFinite(Number(outcomeIdx)) ? Number(outcomeIdx) : 0;
+    const outcome = (optObj.outcomes || [])[idx];
+    if (!outcome) return null;
+
+    const parsed = extractCampaignEffectsFromOutcome(outcome);
+    const code = `${deckType === 'city' ? 'CE' : 'RE'}-${key}`;
+    const deckLabel = deckType === 'city' ? 'City Event' : 'Road Event';
+    const applied = [];
+
+    if (window.CampaignSheetApi) {
+      parsed.reputation.forEach((r) => {
+        if (typeof window.CampaignSheetApi.adjustReputation === 'function') {
+          window.CampaignSheetApi.adjustReputation(r.faction, r.delta);
+          applied.push(`${r.delta > 0 ? `+${r.delta}` : r.delta} ${r.faction}`);
+        }
+      });
+      if (parsed.prosperity !== 0 && typeof window.CampaignSheetApi.adjustProsperity === 'function') {
+        window.CampaignSheetApi.adjustProsperity(parsed.prosperity);
+        applied.push(`${parsed.prosperity > 0 ? `+${parsed.prosperity}` : parsed.prosperity} Prosperity`);
+      }
+    }
+
+    parsed.unlocksScenarios.forEach((scNum) => {
+      unlockScenarioInCampaign(scNum, `${deckLabel} ${code}`);
+      applied.push(`Unlocked Scenario ${scNum}`);
+    });
+
+    parsed.addsEvents.forEach((ev) => {
+      addCardToDeck(ev.deck, ev.number);
+      applied.push(`Added ${ev.code}`);
+    });
+
+    parsed.removesEvents.forEach((ev) => {
+      removeEventFromDeck(ev.deck, ev.number, code);
+      applied.push(`Removed ${ev.code}`);
+    });
+
+    if (outcome.disposition === 'bottom') {
+      returnEventToBottom(deckType, key, optObj.label, idx);
+      applied.push('Returned to Bottom');
+    } else {
+      markEventCompleted(deckType, key, optObj.label, idx);
+      applied.push('Marked Completed');
+    }
+
+    if (typeof showToast === 'function') {
+      showToast(`${code} synced: ${applied.join(' · ')}`);
+    }
+    return { code, applied, parsed };
   }
 
   function getIngestionSummary() {
@@ -665,12 +898,16 @@
     getEventDatabase,
     getDeckState,
     getEventCardStatus,
+    getEventRecordedChoice,
     listTrackedEvents,
     addCardToDeck,
     seedDeckRange,
     markEventDrawn,
     markEventCompleted,
     returnEventToBottom,
+    removeEventFromDeck,
+    extractCampaignEffectsFromOutcome,
+    applyEventOutcomeToCampaign,
     getIngestionSummary
   };
 })();

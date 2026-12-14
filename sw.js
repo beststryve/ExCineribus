@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ex-cineribus-shell-v66';
+const CACHE_NAME = 'ex-cineribus-shell-v67';
 const SHELL_ASSETS = [
   './',
   './index.html',
@@ -32,7 +32,16 @@ const SHELL_ASSETS = [
   './data/scenarios-book-21.js',
   './data/sections-db.js',
   './data/events-road.js',
+  './data/events-road-01.js',
+  './data/events-road-02.js',
+  './data/events-road-03.js',
+  './data/events-road-04.js',
   './data/events-city.js',
+  './data/events-city-01.js',
+  './data/events-city-02.js',
+  './data/events-city-03.js',
+  './data/events-city-04.js',
+  './data/events-city-05.js',
   './js/books-engine.js',
   './js/books-ui.js',
   './js/combat-sections.js',

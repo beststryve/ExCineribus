@@ -808,4 +808,5 @@
 
   window.renderCampaignSheet = renderCampaignSheet;
   window.renderReputationMeter = renderReputationMeter;
+  window.CampaignSheetApi = { adjustReputation, adjustProsperity };
 })();

@@ -54,8 +54,8 @@ Because the Combat engine, data structures, and UI components are derived from *
 - If you are a rights holder and have concerns regarding any asset in this repository, please open an issue so it can be promptly addressed or removed.
 
 ## Scenario Book & Books Tab Ingestion Status
-- **Active Shell Version:** `ex-cineribus-shell-v52`
-- **Ingested Scenario Book Batches (32 Full Scenarios):**
+- **Active Shell Version:** `ex-cineribus-shell-v66`
+- **Ingested Scenario Book Batches (70 Full Scenarios):**
   - `data/scenarios-book-01.js`: Pages 3–7 (Intro: *Welcome to Gloomhaven* + Scenarios 1–4)
   - `data/scenarios-book-02.js`: Pages 8–12 (Scenarios 5–9)
   - `data/scenarios-book-03.js`: Pages 13–18 (Scenarios 10–14)
@@ -63,5 +63,12 @@ Because the Combat engine, data structures, and UI components are derived from *
   - `data/scenarios-book-05.js`: Pages 24–29 (Scenarios 20–24, incl. Scenario 23 Demons/Military variants)
   - `data/scenarios-book-06.js`: Pages 30–33 (Scenarios 25–26, incl. Scenario 25 Merchants/Military variants)
   - `data/scenarios-book-07.js`: Pages 34–36 (Scenarios 27–29)
+  - `data/scenarios-book-08.js`: Pages 37–42 (Scenarios 30–34)
+  - `data/scenarios-book-09.js`: Pages 43–47 (Scenarios 35–39)
+  - `data/scenarios-book-10.js`: Pages 48–53 (Scenarios 40–44, incl. Scenario 43 Scenario Key enrichment)
+  - `data/scenarios-book-11.js`: Pages 54–59 (Scenarios 45–49)
+  - `data/scenarios-book-12.js`: Pages 60–66 (Scenarios 50–54)
+  - `data/scenarios-book-13.js`: Pages 67–72 (Scenarios 55–59)
+  - `data/scenarios-book-14.js`: Pages 73–79 (Scenarios 60–64)
   - Plus core `js/scenario-db.js` full branching entries: Scenarios 43 & 69 (10 verified sections)
-- **Next Upload Starting Point:** Page 37 (Scenario 30) -> `data/scenarios-book-08.js`
+- **Next Upload Starting Point:** Complete (Section Book & Event Decks next) -> `data/scenarios-book-21.js`

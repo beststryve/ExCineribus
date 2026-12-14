@@ -1660,13 +1660,13 @@
         "prompt": "Sell the man a stamina potion.",
         "outcomes": [
           {
-            "condition": "Pay 12 collective item(s)",
+            "condition": "Lose 1 collective Item 012 (Stamina Potion)",
             "narrative": [
               "After some oddly tense negotiations, you are able to agree upon a price. With one hand firmly on his sword hilt, the man grabs a coin pouch with the other hand and extends it toward you. You exchange goods and continue on your journey without further incident."
             ],
             "effects": [
               "Gain 20 collective gold",
-              "Gain 10 collective gold"
+              "If Party has trait 'Persuasive': Gain 10 additional collective gold"
             ],
             "sectionLinks": [],
             "unlocksScenarios": [],
@@ -1724,13 +1724,13 @@
       "prompt": "Sell the man a stamina potion.",
       "outcomes": [
         {
-          "condition": "Pay 12 collective item(s)",
+          "condition": "Lose 1 collective Item 012 (Stamina Potion)",
           "narrative": [
             "After some oddly tense negotiations, you are able to agree upon a price. With one hand firmly on his sword hilt, the man grabs a coin pouch with the other hand and extends it toward you. You exchange goods and continue on your journey without further incident."
           ],
           "effects": [
             "Gain 20 collective gold",
-            "Gain 10 collective gold"
+            "If Party has trait 'Persuasive': Gain 10 additional collective gold"
           ],
           "sectionLinks": [],
           "unlocksScenarios": [],

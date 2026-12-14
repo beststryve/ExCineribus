@@ -1,6 +1,6 @@
 {
-  "version": 9,
-  "updatedAt": "2026-12-13T03:58:31.718Z",
+  "version": 10,
+  "updatedAt": "2026-12-14T05:48:00.000Z",
   "scenarios": [
     {
       "id": "scenario-0",
@@ -1871,5 +1871,293 @@
       "Wildfury"
     ],
     "notes": "15 gold"
+  },
+  "readSections": [
+    "131.2",
+    "40.4"
+  ],
+  "eventDecks": {
+    "city": {
+      "inDeck": [
+        "62",
+        "63",
+        "24",
+        "02",
+        "17",
+        "08",
+        "70",
+        "04",
+        "98",
+        "99",
+        "47",
+        "12",
+        "03",
+        "01",
+        "10",
+        "95",
+        "19",
+        "25",
+        "26",
+        "27",
+        "87",
+        "69",
+        "28",
+        "23",
+        "15",
+        "21",
+        "22",
+        "66"
+      ],
+      "drawn": [],
+      "completed": [
+        "05",
+        "06",
+        "07",
+        "09",
+        "11",
+        "13",
+        "14",
+        "16",
+        "18",
+        "20",
+        "37",
+        "41",
+        "42",
+        "51",
+        "61",
+        "86"
+      ],
+      "log": [
+        {
+          "key": "86",
+          "code": "CE-86",
+          "action": "completed",
+          "option": "B",
+          "timestamp": "2026-12-14T05:31:41.000Z"
+        },
+        {
+          "key": "61",
+          "code": "CE-61",
+          "action": "completed",
+          "option": "B",
+          "timestamp": "2026-12-14T05:31:41.000Z"
+        },
+        {
+          "key": "51",
+          "code": "CE-51",
+          "action": "completed",
+          "option": "B",
+          "timestamp": "2026-12-14T05:31:41.000Z"
+        },
+        {
+          "key": "42",
+          "code": "CE-42",
+          "action": "completed",
+          "option": "B",
+          "timestamp": "2026-12-14T05:31:41.000Z"
+        },
+        {
+          "key": "41",
+          "code": "CE-41",
+          "action": "completed",
+          "option": "A",
+          "timestamp": "2026-12-14T05:31:41.000Z"
+        },
+        {
+          "key": "37",
+          "code": "CE-37",
+          "action": "completed",
+          "option": "A",
+          "timestamp": "2026-12-14T05:31:41.000Z"
+        },
+        {
+          "key": "20",
+          "code": "CE-20",
+          "action": "completed",
+          "option": "B",
+          "timestamp": "2026-12-14T05:31:41.000Z"
+        },
+        {
+          "key": "18",
+          "code": "CE-18",
+          "action": "completed",
+          "option": "A",
+          "timestamp": "2026-12-14T05:31:41.000Z"
+        },
+        {
+          "key": "16",
+          "code": "CE-16",
+          "action": "completed",
+          "option": "A",
+          "timestamp": "2026-12-14T05:31:41.000Z"
+        },
+        {
+          "key": "14",
+          "code": "CE-14",
+          "action": "completed",
+          "option": "B",
+          "timestamp": "2026-12-14T05:31:41.000Z"
+        },
+        {
+          "key": "13",
+          "code": "CE-13",
+          "action": "completed",
+          "option": "B",
+          "timestamp": "2026-12-14T05:31:41.000Z"
+        },
+        {
+          "key": "11",
+          "code": "CE-11",
+          "action": "completed",
+          "option": "B",
+          "timestamp": "2026-12-14T05:31:41.000Z"
+        },
+        {
+          "key": "09",
+          "code": "CE-09",
+          "action": "completed",
+          "option": "A",
+          "timestamp": "2026-12-14T05:31:41.000Z"
+        },
+        {
+          "key": "07",
+          "code": "CE-07",
+          "action": "completed",
+          "option": "B",
+          "timestamp": "2026-12-14T05:31:41.000Z"
+        },
+        {
+          "key": "06",
+          "code": "CE-06",
+          "action": "completed",
+          "option": "A",
+          "timestamp": "2026-12-14T05:31:41.000Z"
+        },
+        {
+          "key": "05",
+          "code": "CE-05",
+          "action": "completed",
+          "option": "A",
+          "timestamp": "2026-12-14T05:31:41.000Z"
+        }
+      ]
+    },
+    "road": {
+      "inDeck": [
+        "19",
+        "16",
+        "10",
+        "20",
+        "02",
+        "05",
+        "61",
+        "14",
+        "62",
+        "39",
+        "30",
+        "15"
+      ],
+      "drawn": [],
+      "completed": [
+        "08",
+        "06",
+        "01",
+        "03",
+        "04",
+        "07",
+        "09",
+        "11",
+        "12",
+        "13",
+        "17",
+        "18"
+      ],
+      "log": [
+        {
+          "key": "18",
+          "code": "RE-18",
+          "action": "completed",
+          "option": "B",
+          "timestamp": "2026-12-14T05:31:41.000Z"
+        },
+        {
+          "key": "17",
+          "code": "RE-17",
+          "action": "completed",
+          "option": "A",
+          "timestamp": "2026-12-14T05:31:41.000Z"
+        },
+        {
+          "key": "13",
+          "code": "RE-13",
+          "action": "completed",
+          "option": "A",
+          "timestamp": "2026-12-14T05:31:41.000Z"
+        },
+        {
+          "key": "12",
+          "code": "RE-12",
+          "action": "completed",
+          "option": "A",
+          "timestamp": "2026-12-14T05:31:41.000Z"
+        },
+        {
+          "key": "11",
+          "code": "RE-11",
+          "action": "completed",
+          "option": "A",
+          "timestamp": "2026-12-14T05:31:41.000Z"
+        },
+        {
+          "key": "09",
+          "code": "RE-09",
+          "action": "completed",
+          "option": "A",
+          "timestamp": "2026-12-14T05:31:41.000Z"
+        },
+        {
+          "key": "07",
+          "code": "RE-07",
+          "action": "completed",
+          "option": "Flip",
+          "timestamp": "2026-12-14T05:31:41.000Z"
+        },
+        {
+          "key": "04",
+          "code": "RE-04",
+          "action": "completed",
+          "option": "B",
+          "timestamp": "2026-12-14T05:31:41.000Z"
+        },
+        {
+          "key": "03",
+          "code": "RE-03",
+          "action": "completed",
+          "option": "A",
+          "timestamp": "2026-12-14T05:31:41.000Z"
+        },
+        {
+          "key": "01",
+          "code": "RE-01",
+          "action": "completed",
+          "option": "A",
+          "timestamp": "2026-12-14T05:31:41.000Z"
+        },
+        {
+          "key": "06",
+          "code": "RE-06",
+          "action": "completed",
+          "option": "B",
+          "timestamp": "2026-12-14T05:31:41.000Z"
+        },
+        {
+          "key": "08",
+          "code": "RE-08",
+          "action": "completed",
+          "option": "A",
+          "timestamp": "2026-12-14T05:31:41.000Z"
+        }
+      ]
+    }
   }
 }

@@ -1,4 +1,6 @@
-const IS_GM = (typeof window !== 'undefined' && window.EX_CINERIBUS_ROLE === 'gm') || Boolean(typeof document !== 'undefined' && document.getElementById('gm-tools-btn'));
+const IS_GM = (typeof window !== 'undefined' && window.EX_CINERIBUS_ROLE === 'player')
+  ? false
+  : ((typeof window !== 'undefined' && window.EX_CINERIBUS_ROLE === 'gm') || Boolean(typeof document !== 'undefined' && document.getElementById('gm-tools-btn')));
     const STORAGE_KEY = IS_GM ? 'gh2e_master_ui_v1' : 'gh2e_player_ui_v1';
     const LEGACY_STORAGE_KEY = 'gh2e_timeline_ui_v1';
     let state = {
@@ -719,12 +721,13 @@ ${IS_GM ? `                  <button
       Object.keys(GH2E_UNLOCK_CLASS_META).forEach(name => {
         if (seen.has(name)) return;
         const isUnlocked = unlockedSet.has(name);
-        if (isUnlocked || state.builderShowLocked) {
+        const allowBuilderSpoilers = window.EX_CINERIBUS_ROLE !== 'player' && Boolean(state.builderShowLocked);
+        if (isUnlocked || allowBuilderSpoilers) {
           seen.add(name);
           list.push({ name, ...GH2E_UNLOCK_CLASS_META[name], base: false, unlocked: isUnlocked });
         }
       });
-      if (gh2eCardIndex && gh2eCardIndex.folders && state.builderShowLocked) {
+      if (gh2eCardIndex && gh2eCardIndex.folders && window.EX_CINERIBUS_ROLE !== 'player' && state.builderShowLocked) {
         Object.keys(gh2eCardIndex.folders).forEach(code => {
           if (!list.some(c => c.code === code || (c.altCodes && c.altCodes.includes(code)))) {
             list.push({ name: code, code, hand: 10, base: false, unlocked: false });
@@ -843,7 +846,8 @@ ${IS_GM ? `                  <button
         return `<button type="button" data-action="builder-select-class" data-class="${escapeHtml(c.name)}" class="px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-colors ${active ? 'bg-amber-600/20 text-amber-200 border-amber-500/40' : 'bg-[#211216] text-stone-300 border-[#3f2027] hover:text-white'}">${escapeHtml(c.name)}<span class="text-[10px] text-stone-400">${badge}</span></button>`;
       }).join('');
 
-      document.getElementById('builder-show-locked').checked = Boolean(state.builderShowLocked);
+      const showLockedEl = document.getElementById('builder-show-locked');
+      if (showLockedEl) showLockedEl.checked = Boolean(state.builderShowLocked);
       document.getElementById('builder-char-name').value = state.builderCharName || '';
       document.getElementById('builder-level').value = String(state.builderLevel || 1);
       document.getElementById('builder-hand-limit').value = String(state.builderHandLimit || activeCls.hand || 10);

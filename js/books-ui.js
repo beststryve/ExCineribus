@@ -4,7 +4,7 @@
  * Renders the "Books" tab (#view-books / #books-container):
  *   - Scenario Book Reader (Complete / Unlocked / Blocked / Locked, bidirectional Unlock & Complete)
  *   - Section Book Reader (single-section lookup + Campaign-Triggered Sections + 1-click unlock/event sync)
- *   - Road & City Events (Database & Physical Card Tracker: In Deck / Drawn / Completed)
+ *   - Road & City Events (Database & Physical Card Tracker: In Deck / Completed)
  *   - Alignment Audit (GM-only cross-check against XHAVEN_GH2 combat data)
  */
 (function () {
@@ -17,7 +17,7 @@
     selectedSection: '80.3',
     showSectionSpoilers: false,
     eventDeckType: 'road',      // 'road' | 'city'
-    eventFilter: 'all',         // 'all' | 'in_deck' | 'drawn' | 'completed'
+    eventFilter: 'all',         // 'all' | 'in_deck' | 'completed'
     selectedEventKey: null,
     selectedEventOption: null,
     auditFilter: 'active'       // 'active' | 'ingested' | 'missing' | 'all'
@@ -41,7 +41,6 @@
   }
 
   function eventStatusPill(status) {
-    if (status === 'drawn') return '<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-950/75 text-amber-200 border border-amber-500/50">Drawn</span>';
     if (status === 'completed') return '<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-950/75 text-emerald-300 border border-emerald-500/45">Completed</span>';
     if (status === 'in_deck') return '<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-[#211216] text-stone-300 border border-[#3f2027]">In Deck</span>';
     return '<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-stone-900/80 text-stone-500 border border-stone-700/60">Untracked</span>';
@@ -49,10 +48,12 @@
 
   function renderHeader(summary, isGm) {
     const tabs = [
-      { id: 'scenarios', label: 'Scenario Book', icon: 'book-open' },
-      { id: 'sections', label: 'Section Book', icon: 'scroll-text' },
-      { id: 'events', label: 'Road & City Events', icon: 'layers' }
+      { id: 'scenarios', label: 'Scenario Book', icon: 'book-open' }
     ];
+    if (isGm) {
+      tabs.push({ id: 'sections', label: 'Section Book', icon: 'scroll-text' });
+    }
+    tabs.push({ id: 'events', label: 'Road & City Events', icon: 'layers' });
     if (isGm) {
       tabs.push({ id: 'audit', label: 'Alignment Audit', icon: 'shield' });
     }
@@ -62,11 +63,14 @@
         <div class="flex flex-wrap items-start justify-between gap-3">
           <div>
             <div class="text-[10px] font-bold uppercase tracking-[0.2em] text-amber-400/85">Gloomhaven 2nd Edition Reference</div>
-            <h2 class="gh-display text-2xl sm:text-3xl text-amber-100 tracking-wide mt-0.5">Books</h2>
+            <h2 class="gh-display text-2xl sm:text-3xl text-amber-100 tracking-wide mt-0.5">Reference</h2>
             <p class="text-xs text-stone-400 mt-1">
-              Spoiler-gated Scenario Book, Section Book, and Road/City Event physical card tracker synced live with campaign progress.
+              ${isGm
+                ? 'Spoiler-gated Scenario Book, Section Book, and Road/City Event physical card tracker synced live with campaign progress.'
+                : 'Spoiler-free Scenario Book and Road/City Event reference synced live with campaign progress.'}
             </p>
           </div>
+          ${isGm ? `
           <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
             <span class="px-2.5 py-1 rounded-lg border border-emerald-500/35 bg-emerald-950/40 text-emerald-200 font-medium">
               ${summary.fullScenarioBookCount} Full Scenarios
@@ -78,6 +82,7 @@
               ${summary.verifiedRoadEventsCount} Road · ${summary.verifiedCityEventsCount} City DB
             </span>
           </div>
+          ` : ''}
         </div>
 
         <div class="flex flex-wrap items-center gap-1.5 bg-[#160b0e] p-1.5 rounded-xl border border-[#3f2027]">
@@ -121,8 +126,13 @@
 
   function renderScenarioBookView(isGm) {
     const engine = window.BooksEngine;
+    if (!isGm && uiState.scenarioFilter !== 'unlocked' && uiState.scenarioFilter !== 'complete') {
+      uiState.scenarioFilter = 'unlocked';
+    }
     const includeLocked = isGm && uiState.scenarioFilter === 'locked';
     let list = engine.listScenarios({ includeLocked });
+    const unlockedCount = list.filter((s) => s.statusInfo.isUnlocked).length;
+    const completeCount = list.filter((s) => s.statusInfo.isComplete).length;
 
     if (uiState.scenarioFilter === 'unlocked') {
       list = list.filter((s) => s.statusInfo.isUnlocked);
@@ -150,12 +160,17 @@
 
     const selected = list.find((s) => s.number === Number(uiState.selectedScenario)) || null;
 
-    const filterBtns = [
-      { id: 'active', label: 'Active' },
-      { id: 'unlocked', label: 'Unlocked' },
-      { id: 'complete', label: 'Complete' }
-    ];
-    if (isGm) filterBtns.push({ id: 'locked', label: 'Locked (Library)' });
+    const filterBtns = isGm
+      ? [
+          { id: 'active', label: 'Active' },
+          { id: 'unlocked', label: 'Unlocked' },
+          { id: 'complete', label: 'Complete' },
+          { id: 'locked', label: 'Locked (Library)' }
+        ]
+      : [
+          { id: 'unlocked', label: `Unlocked (${unlockedCount})` },
+          { id: 'complete', label: `Complete (${completeCount})` }
+        ];
 
     const listHtml = list.length === 0
       ? `<div class="text-xs text-stone-400 py-8 text-center">No scenarios match this filter.</div>`
@@ -164,16 +179,18 @@
           const rowCls = isSel
             ? 'bg-red-950/60 border-amber-500/60 text-amber-100'
             : 'bg-[#190d10]/80 border-[#3f2027] text-stone-200 hover:border-amber-500/35';
-          const statusDot = s.hasFullScenarioBook
-            ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-950/70 text-emerald-300 border border-emerald-500/35">Book</span>'
-            : '<span class="text-[10px] px-1.5 py-0.5 rounded bg-stone-900/80 text-stone-400 border border-stone-700/60">Pending</span>';
+          const statusDot = isGm
+            ? (s.hasFullScenarioBook
+                ? '<span class="book-verified-tag text-[10px] px-1.5 py-0.5 rounded bg-emerald-950/70 text-emerald-300 border border-emerald-500/35">Book</span>'
+                : '<span class="book-verified-tag text-[10px] px-1.5 py-0.5 rounded bg-stone-900/80 text-stone-400 border border-stone-700/60">Pending</span>')
+            : '';
           return `
             <button type="button" data-book-select-scenario="${s.number}" class="w-full text-left px-3 py-2 rounded-xl border transition-colors flex items-center justify-between gap-2 ${rowCls}">
               <div class="min-w-0 flex items-center gap-2">
                 <span class="book-code-badge text-[10px] font-bold px-1.5 py-0.5 rounded border shrink-0 ${statusPillClass(s.statusInfo.status)}">${s.number === 0 ? 'Intro' : '#' + s.number}</span>
                 <span class="text-xs font-medium truncate">${esc(s.title)}</span>
               </div>
-              <div class="shrink-0">${statusDot}</div>
+              ${statusDot ? `<div class="shrink-0">${statusDot}</div>` : ''}
             </button>
           `;
         }).join('');
@@ -201,9 +218,9 @@
             ${db.variants.map((v) => `
               <div class="rounded-xl border border-amber-500/35 bg-[#140a0c] p-4 space-y-3">
                 <div class="text-xs font-bold uppercase tracking-wider text-amber-300">${esc(v.label)}</div>
-                ${v.goals ? `<div class="rounded-lg bg-[#1b0e11] border border-[#3f2027] px-3 py-2 text-xs"><span class="font-bold uppercase tracking-wider text-amber-400/90 mr-1.5">Goal:</span><span class="text-stone-200">${esc(v.goals)}</span></div>` : ''}
+                ${isGm && v.goals ? `<div class="rounded-lg bg-[#1b0e11] border border-[#3f2027] px-3 py-2 text-xs"><span class="font-bold uppercase tracking-wider text-amber-400/90 mr-1.5">Goal:</span><span class="text-stone-200">${esc(v.goals)}</span></div>` : ''}
                 ${Array.isArray(v.introduction) && v.introduction.length ? `<div class="space-y-2 text-sm text-stone-200 leading-relaxed">${v.introduction.map((p) => `<p>${esc(p)}</p>`).join('')}</div>` : ''}
-                ${Array.isArray(v.specialRules) && v.specialRules.length ? `<div class="rounded-lg bg-purple-950/35 border border-purple-500/40 px-3 py-2.5 space-y-1"><div class="text-[10px] font-bold uppercase tracking-wider text-purple-300">Special Rules</div>${v.specialRules.map((r) => `<p class="text-xs text-stone-200">${esc(r)}</p>`).join('')}</div>` : ''}
+                ${isGm && Array.isArray(v.specialRules) && v.specialRules.length ? `<div class="rounded-lg bg-purple-950/35 border border-purple-500/40 px-3 py-2.5 space-y-1"><div class="text-[10px] font-bold uppercase tracking-wider text-purple-300">Special Rules</div>${v.specialRules.map((r) => `<p class="text-xs text-stone-200">${esc(r)}</p>`).join('')}</div>` : ''}
               </div>
             `).join('')}
           </div>
@@ -217,16 +234,22 @@
             </div>
           </div>
         `
-        : `
+        : isGm
+        ? `
           <div class="rounded-xl border border-dashed border-amber-500/35 bg-amber-950/15 p-4 space-y-1.5">
             <div class="text-xs font-semibold text-amber-200">Full Scenario Book Page Awaiting Ingestion</div>
             <p class="text-xs text-stone-400">
               No verbatim Scenario Book page has been uploaded for Scenario ${selected.number} yet. Upload its physical or Forteller page in a batch to populate the introduction, special rules, and linked sections.
             </p>
           </div>
+        `
+        : `
+          <div class="rounded-xl border border-[#3f2027] bg-[#140a0c] p-4 text-xs text-stone-400">
+            No scenario introduction recorded yet.
+          </div>
         `;
 
-      const linksHtml = db && Array.isArray(db.initialLinks) && db.initialLinks.length > 0
+      const linksHtml = isGm && db && Array.isArray(db.initialLinks) && db.initialLinks.length > 0
         ? `
           <div class="space-y-2">
             <h4 class="text-[11px] font-bold uppercase tracking-wider text-amber-400/90">Initial Section Links</h4>
@@ -242,7 +265,7 @@
         `
         : '';
 
-      const combatSectionChips = selected.combatSections.length > 0
+      const combatSectionChips = isGm && selected.combatSections.length > 0
         ? `
           <div class="space-y-2">
             <h4 class="text-[11px] font-bold uppercase tracking-wider text-amber-400/90">
@@ -318,21 +341,25 @@
         `
         : '';
 
+      const displayRewards = (selected.statusInfo.isComplete && Array.isArray(camp?.rewards) && camp.rewards.length > 0)
+        ? camp.rewards
+        : (Array.isArray(db?.rewards) && db.rewards.length > 0 ? db.rewards : []);
+
       detailHtml = `
         <div class="book-folio card-surface border rounded-2xl p-4 sm:p-5 space-y-4">
           <div class="flex flex-wrap items-start justify-between gap-3 pb-3 border-b border-[#3f2027]">
             <div>
               <div class="flex flex-wrap items-center gap-2">
                 <span class="book-code-badge text-xs font-bold px-2 py-0.5 rounded border ${statusPillClass(selected.statusInfo.status)}">${esc(selected.statusInfo.label)}</span>
-                ${sourcePage ? `<span class="text-xs text-amber-300/80">· ${esc(sourcePage)}</span>` : ''}
-                ${designer ? `<span class="text-xs text-stone-400">· ${esc(designer)}</span>` : ''}
+                ${isGm && sourcePage ? `<span class="text-xs text-amber-300/80">· ${esc(sourcePage)}</span>` : ''}
+                ${isGm && designer ? `<span class="text-xs text-stone-400">· ${esc(designer)}</span>` : ''}
               </div>
               <h3 class="gh-display text-2xl text-amber-100 mt-1">${selected.number === 0 ? esc(selected.title) : `Scenario ${selected.number}: ${esc(selected.title)}`}</h3>
             </div>
             ${gmActionsHtml}
           </div>
 
-          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+          <div class="grid grid-cols-2 ${isGm ? 'sm:grid-cols-4' : 'sm:grid-cols-3'} gap-2 text-xs">
             <div class="rounded-xl bg-[#160b0e] border border-[#3f2027] px-3 py-2">
               <div class="text-[10px] uppercase tracking-wider text-stone-500">Map Coord</div>
               <div class="font-semibold text-amber-200 mt-0.5">${esc(mapCoord)}</div>
@@ -345,26 +372,28 @@
               <div class="text-[10px] uppercase tracking-wider text-stone-500">Unlocked By</div>
               <div class="font-semibold text-stone-200 mt-0.5 truncate">${esc(unlockedBy)}</div>
             </div>
+            ${isGm ? `
             <div class="rounded-xl bg-[#160b0e] border border-[#3f2027] px-3 py-2">
               <div class="text-[10px] uppercase tracking-wider text-stone-500">Complexity / Tiles</div>
               <div class="font-semibold text-stone-200 mt-0.5 truncate">${esc(complexity)}${Array.isArray(db?.mapLayout) ? ` · ${db.mapLayout.join(', ')}` : ''}</div>
             </div>
+            ` : ''}
           </div>
 
-          ${goals ? `<div class="rounded-xl bg-[#160b0e] border border-[#3f2027] px-3.5 py-2.5 text-xs"><span class="font-bold uppercase tracking-wider text-amber-400/90 mr-2">Goal:</span><span class="text-stone-200">${esc(goals)}</span></div>` : ''}
-          ${Array.isArray(db?.scenarioEffects) && db.scenarioEffects.length > 0 ? `
+          ${isGm && goals ? `<div class="rounded-xl bg-[#160b0e] border border-[#3f2027] px-3.5 py-2.5 text-xs"><span class="font-bold uppercase tracking-wider text-amber-400/90 mr-2">Goal:</span><span class="text-stone-200">${esc(goals)}</span></div>` : ''}
+          ${isGm && Array.isArray(db?.scenarioEffects) && db.scenarioEffects.length > 0 ? `
             <div class="rounded-xl bg-teal-950/35 border border-teal-500/40 px-3.5 py-2.5 text-xs">
               <span class="font-bold uppercase tracking-wider text-teal-300 mr-2">Scenario Effects:</span>
               <span class="text-stone-200">${db.scenarioEffects.map((ef) => esc(ef)).join(' ')}</span>
             </div>
           ` : ''}
-          ${Array.isArray(db?.specialRules) && db.specialRules.length > 0 ? `
+          ${isGm && Array.isArray(db?.specialRules) && db.specialRules.length > 0 ? `
             <div class="rounded-xl bg-purple-950/35 border border-purple-500/40 px-3.5 py-3 space-y-1.5">
               <div class="text-[11px] font-bold uppercase tracking-wider text-purple-300">Special Rules</div>
               ${db.specialRules.map((rule) => `<p class="text-xs text-stone-200 leading-relaxed">${esc(rule)}</p>`).join('')}
             </div>
           ` : ''}
-          ${db?.scenarioKey ? `
+          ${isGm && db?.scenarioKey ? `
             <div class="rounded-xl bg-[#160b0e] border border-[#3f2027] p-3.5 space-y-2.5">
               <div class="text-[11px] font-bold uppercase tracking-wider text-amber-400/90">Scenario Key</div>
               ${Array.isArray(db.scenarioKey.monsters) && db.scenarioKey.monsters.length > 0 ? `
@@ -382,19 +411,23 @@
             </div>
           ` : ''}
           ${introHtml}
-          ${Array.isArray(db?.rewards) && db.rewards.length > 0 ? `
+          ${selected.statusInfo.isComplete && camp?.conclusion && !camp.conclusion.pending && Array.isArray(camp.conclusion.events) && camp.conclusion.events.length ? `
             <div class="space-y-1.5">
-              <h4 class="text-[11px] font-bold uppercase tracking-wider text-emerald-400/90">Rewards</h4>
-              <div class="flex flex-wrap gap-1.5">
-                ${db.rewards.map((rw) => `<span class="px-2.5 py-1 rounded-lg bg-emerald-950/45 border border-emerald-500/40 text-xs text-emerald-200">${esc(rw.label || rw)}</span>`).join('')}
+              <h4 class="text-[11px] font-bold uppercase tracking-wider text-emerald-400/90">Recorded Conclusion${isGm && camp.conclusion.section ? ` (§ ${esc(camp.conclusion.section)})` : ''}</h4>
+              <div class="space-y-1.5 text-xs text-stone-200 bg-emerald-950/20 border border-emerald-500/30 rounded-xl p-3.5">
+                ${camp.conclusion.events.map((ev) => `<p>${esc(ev)}</p>`).join('')}
               </div>
             </div>
           ` : ''}
-          ${selected.statusInfo.isComplete && camp?.conclusion && !camp.conclusion.pending && Array.isArray(camp.conclusion.events) && camp.conclusion.events.length ? `
+          ${displayRewards.length > 0 ? `
             <div class="space-y-1.5">
-              <h4 class="text-[11px] font-bold uppercase tracking-wider text-emerald-400/90">Recorded Conclusion${camp.conclusion.section ? ` (§ ${esc(camp.conclusion.section)})` : ''}</h4>
-              <div class="space-y-1.5 text-xs text-stone-200 bg-emerald-950/20 border border-emerald-500/30 rounded-xl p-3.5">
-                ${camp.conclusion.events.map((ev) => `<p>${esc(ev)}</p>`).join('')}
+              <h4 class="text-[11px] font-bold uppercase tracking-wider text-emerald-400/90">Rewards</h4>
+              <div class="flex flex-wrap gap-1.5">
+                ${displayRewards.map((rw) => {
+                  const lbl = typeof rw === 'string' ? rw : (rw.label || '');
+                  const typ = typeof rw === 'object' && rw && rw.type && rw.type !== 'Reward' ? `${rw.type}: ` : '';
+                  return `<span class="px-2.5 py-1 rounded-lg bg-emerald-950/45 border border-emerald-500/40 text-xs text-emerald-200">${esc(typ + lbl)}</span>`;
+                }).join('')}
               </div>
             </div>
           ` : ''}
@@ -613,8 +646,8 @@
 
     let tracked = engine.listTrackedEvents(deckType);
     if (!isGm) {
-      // Player view: show only Drawn and Completed cards (never spoil unseen In Deck order/cards)
-      tracked = tracked.filter((c) => c.status === 'drawn' || c.status === 'completed');
+      // Player view: show only Completed cards (never spoil unseen In Deck order/cards)
+      tracked = tracked.filter((c) => c.status === 'completed');
     } else if (uiState.eventFilter !== 'all') {
       tracked = tracked.filter((c) => c.status === uiState.eventFilter);
     }
@@ -628,7 +661,6 @@
       ? [
           { id: 'all', label: 'All' },
           { id: 'in_deck', label: `In Deck (${bucket.inDeck.length})` },
-          { id: 'drawn', label: `Drawn (${bucket.drawn.length})` },
           { id: 'completed', label: `Completed (${bucket.completed.length})` }
         ]
       : [];
@@ -641,8 +673,8 @@
         <h3 class="gh-display text-xl text-amber-100">${esc(deckLabel)} Database &amp; Tracker</h3>
         <p class="text-xs text-stone-400 max-w-md mx-auto">
           ${isGm
-            ? `Track your physical ${deckLabel.toLowerCase()} cards as In Deck, Drawn, or Completed. Initialize starting cards (01–20) or add a card number on the left to start tracking—and upload card batches anytime to attach full reference text.`
-            : `Drawn and completed ${deckLabel.toLowerCase()} logged by the GM appear here for campaign reference.`}
+            ? `Track your physical ${deckLabel.toLowerCase()} cards as In Deck or Completed. Add a card number on the left to add it to the deck or open it to resolve.`
+            : `Completed ${deckLabel.toLowerCase()} logged by the GM appear here for campaign reference.`}
         </p>
       </div>
     `;
@@ -659,7 +691,7 @@
       const gmTrackBar = isGm ? `
         <div class="flex flex-wrap items-center gap-2 pt-3 border-t border-[#3f2027]">
           <span class="text-[11px] font-semibold text-stone-400 mr-1">Physical Card Status:</span>
-          <button type="button" data-ev-mark="drawn" data-ev-key="${esc(selCard.key)}" class="px-2.5 py-1.5 rounded-lg border text-xs font-semibold transition-colors ${selCard.status === 'drawn' ? 'bg-amber-600 text-stone-950 border-amber-400' : 'bg-amber-950/40 text-amber-200 border-amber-500/45 hover:bg-amber-900/50'}">Mark Drawn</button>
+          <button type="button" data-ev-mark="in_deck" data-ev-key="${esc(selCard.key)}" class="px-2.5 py-1.5 rounded-lg border text-xs font-semibold transition-colors ${selCard.status === 'in_deck' ? 'bg-amber-600 text-stone-950 border-amber-400' : 'border-amber-500/45 bg-amber-950/40 hover:bg-amber-900/50 text-amber-200'}">Add to Deck</button>
           <button type="button" data-ev-mark="completed" data-ev-key="${esc(selCard.key)}" class="px-2.5 py-1.5 rounded-lg border text-xs font-semibold transition-colors ${selCard.status === 'completed' ? 'bg-emerald-600 text-stone-950 border-emerald-400' : 'bg-emerald-950/45 text-emerald-200 border-emerald-500/45 hover:bg-emerald-900/55'}">Mark Completed</button>
           <button type="button" data-ev-mark="returned" data-ev-key="${esc(selCard.key)}" class="px-2.5 py-1.5 rounded-lg border border-[#3f2027] bg-[#1a0d10] hover:border-amber-500/45 text-xs font-semibold text-stone-200">Return to Bottom (In Deck)</button>
         </div>
@@ -687,7 +719,7 @@
             ${cardOptions.map((o) => {
               const heading = o.label === 'Flip' ? 'Flip Card / Resolve' : `Option ${o.label}`;
               const isChosen = Boolean(chosenOpt && o.label === chosenOpt);
-              const isPlayerLockedOut = !isGm && Boolean(chosenOpt) && !isChosen;
+              const isPlayerLockedOut = !isGm && !isChosen;
               const isSelected = opt === o.label;
               const cls = isChosen
                 ? 'bg-emerald-950/45 border-emerald-400 text-emerald-100 ring-1 ring-emerald-400/40'
@@ -735,7 +767,7 @@
                         ${dispBadge}
                       </div>
                     ` : ''}
-                    ${Array.isArray(oc.sectionLinks) && oc.sectionLinks.length ? `
+                    ${isGm && Array.isArray(oc.sectionLinks) && oc.sectionLinks.length ? `
                       <div class="flex flex-wrap gap-1.5 pt-1">
                         ${oc.sectionLinks.map((secCode) => `<button type="button" data-book-jump-section="${esc(secCode)}" class="px-2.5 py-1 rounded-lg border border-amber-500/45 bg-amber-950/40 hover:bg-amber-900/50 text-[11px] font-semibold text-amber-200">→ § ${esc(secCode)}</button>`).join('')}
                       </div>
@@ -771,7 +803,7 @@
       ` : `
         <div class="rounded-xl border border-dashed border-amber-500/35 bg-amber-950/15 p-4 text-xs text-stone-300 space-y-1.5">
           <div class="font-semibold text-amber-200">Physical Card Tracker (${esc(selCard.code)})</div>
-          <p class="text-stone-400">No verbatim card text is ingested yet for <strong>${esc(selCard.code)}</strong>. Use your physical card at the table and mark it <strong>Drawn</strong>, <strong>Completed</strong>, or <strong>Return to Bottom</strong> below to keep your campaign synced.</p>
+          <p class="text-stone-400">No verbatim card text is ingested yet for <strong>${esc(selCard.code)}</strong>. Use your physical card at the table and mark it <strong>Completed</strong> or <strong>Return to Bottom</strong> below to keep your campaign synced.</p>
           ${isGm ? `
             <div class="flex items-center gap-1.5 pt-1">
               <span class="text-[11px] text-stone-400">Optional choice tag:</span>
@@ -789,7 +821,7 @@
               <span class="px-2.5 py-0.5 rounded bg-amber-950/70 border border-amber-500/45 text-amber-200 text-xs font-bold">${esc(selCard.code)}</span>
               ${eventStatusPill(selCard.status)}
             </div>
-            <span class="text-[11px] text-stone-400">${esc(deckLabel)} · Synced to Campaign JSON</span>
+            <span class="text-[11px] text-stone-400">${esc(deckLabel)}${isGm ? ' · Synced to Campaign JSON' : ''}</span>
           </div>
           ${cardBodyHtml}
           ${gmTrackBar}
@@ -805,14 +837,10 @@
             <button type="button" data-event-deck-switch="city" class="py-1.5 rounded-lg text-xs font-semibold border transition-colors ${deckType === 'city' ? 'bg-red-900/50 text-amber-200 border-amber-500/50' : 'text-stone-400 border-transparent hover:text-stone-200'}">City Events</button>
           </div>
 
-          <div class="grid grid-cols-3 gap-2 text-center text-xs">
+          <div class="grid grid-cols-2 gap-2 text-center text-xs">
             <div class="rounded-xl bg-[#160b0e] border border-[#3f2027] p-2">
               <div class="text-[10px] text-stone-400 uppercase">In Deck</div>
               <div class="text-base font-bold text-stone-200">${bucket.inDeck.length}</div>
-            </div>
-            <div class="rounded-xl bg-[#160b0e] border border-[#3f2027] p-2">
-              <div class="text-[10px] text-stone-400 uppercase">Drawn</div>
-              <div class="text-base font-bold text-amber-300">${bucket.drawn.length}</div>
             </div>
             <div class="rounded-xl bg-[#160b0e] border border-[#3f2027] p-2">
               <div class="text-[10px] text-stone-400 uppercase">Completed</div>
@@ -825,7 +853,7 @@
               <form id="event-add-card-form" class="flex items-center gap-1.5">
                 <input id="event-card-num-input" type="number" min="1" max="150" placeholder="Card # (e.g. 14)" class="flex-1 px-2.5 py-1.5 text-xs rounded-lg bg-[#160b0e] border border-[#3f2027] text-stone-100 placeholder-stone-500 focus:outline-none focus:border-amber-500/60" />
                 <button type="submit" class="px-2.5 py-1.5 rounded-lg border border-amber-500/45 bg-amber-950/40 hover:bg-amber-900/50 text-xs font-semibold text-amber-200">+ In Deck</button>
-                <button type="button" id="event-quick-drawn-btn" class="px-2.5 py-1.5 rounded-lg border border-amber-500/45 bg-amber-600 hover:bg-amber-500 text-xs font-semibold text-stone-950">Drawn</button>
+                <button type="button" id="event-quick-open-btn" class="px-2.5 py-1.5 rounded-lg border border-amber-500/45 bg-amber-600 hover:bg-amber-500 text-xs font-semibold text-stone-950">Open</button>
               </form>
               ${bucket.inDeck.length === 0 && bucket.drawn.length === 0 && bucket.completed.length === 0 ? `
                 <button type="button" data-event-action="seed-starting" class="w-full px-3 py-1.5 rounded-lg border border-dashed border-amber-500/40 bg-amber-950/15 hover:bg-amber-950/30 text-[11px] font-medium text-amber-200">
@@ -839,7 +867,7 @@
               </div>
             </div>
           ` : `
-            <p class="text-[11px] text-stone-400">Showing Drawn &amp; Completed ${deckLabel.toLowerCase()} (${verifiedCount} cards in reference DB).</p>
+            <p class="text-[11px] text-stone-400">Showing Completed ${deckLabel.toLowerCase()}.</p>
           `}
 
           <div class="space-y-1 max-h-60 overflow-y-auto pr-0.5">
@@ -856,11 +884,14 @@
                 `).join('')}
           </div>
 
-          ${bucket.log.length > 0 ? `
+          ${(() => {
+            const visibleLog = isGm ? bucket.log : bucket.log.filter((item) => item && item.action !== 'added');
+            const recentLog = visibleLog.slice(0, 3);
+            return recentLog.length > 0 ? `
             <div class="pt-2 border-t border-[#3f2027] space-y-1">
-              <div class="text-[10px] font-bold uppercase tracking-wider text-stone-400">Recent Activity (${bucket.log.length})</div>
-              <div class="space-y-1 max-h-36 overflow-y-auto">
-                ${bucket.log.slice(0, 10).map((item) => `
+              <div class="text-[10px] font-bold uppercase tracking-wider text-stone-400">Recent Activity</div>
+              <div class="space-y-1">
+                ${recentLog.map((item) => `
                   <div class="flex items-center justify-between gap-2 text-[11px] px-2 py-1 rounded-lg bg-[#160b0e] border border-[#3f2027]">
                     <span class="font-semibold text-amber-200">${esc(item.code)}</span>
                     <span class="text-stone-400 capitalize">${esc(item.action)}${item.option ? ` (Opt ${esc(item.option)})` : ''}</span>
@@ -868,7 +899,8 @@
                 `).join('')}
               </div>
             </div>
-          ` : ''}
+          ` : '';
+          })()}
         </div>
 
         <div class="lg:col-span-8">
@@ -996,7 +1028,9 @@
         const info = window.BooksEngine.getScenarioStatusInfo(scNum);
         uiState.subTab = 'scenarios';
         uiState.selectedScenario = scNum;
-        uiState.scenarioFilter = (info.isLocked && isGm) ? 'locked' : 'active';
+        uiState.scenarioFilter = isGm
+          ? (info.isLocked ? 'locked' : 'active')
+          : (info.isComplete ? 'complete' : 'unlocked');
         renderBooksView();
       });
     });
@@ -1004,7 +1038,7 @@
     container.querySelectorAll('[data-book-unlock-scenario]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const scNum = Number(btn.dataset.bookUnlockScenario);
-        const src = btn.dataset.bookUnlockSource || 'Unlocked from Books';
+        const src = btn.dataset.bookUnlockSource || 'Unlocked from Reference';
         window.BooksEngine.unlockScenarioInCampaign(scNum, src);
         uiState.scenarioFilter = 'active';
         uiState.selectedScenario = scNum;
@@ -1015,6 +1049,7 @@
 
     container.querySelectorAll('[data-book-jump-section]').forEach((btn) => {
       btn.addEventListener('click', () => {
+        if (!isGm) return;
         uiState.subTab = 'sections';
         uiState.selectedSection = btn.dataset.bookJumpSection;
         uiState.sectionQuery = btn.dataset.bookJumpSection;
@@ -1112,13 +1147,13 @@
       });
     }
 
-    const quickDrawnBtn = container.querySelector('#event-quick-drawn-btn');
-    if (quickDrawnBtn) {
-      quickDrawnBtn.addEventListener('click', () => {
+    const quickOpenBtn = container.querySelector('#event-quick-open-btn');
+    if (quickOpenBtn) {
+      quickOpenBtn.addEventListener('click', () => {
         const inp = container.querySelector('#event-card-num-input');
         if (inp && inp.value) {
           const key = window.BooksEngine.normalizeEventKey(inp.value);
-          window.BooksEngine.markEventDrawn(uiState.eventDeckType, inp.value);
+          uiState.eventFilter = 'all';
           uiState.selectedEventKey = key;
           uiState.selectedEventOption = null;
           renderBooksView();
@@ -1164,7 +1199,7 @@
       btn.addEventListener('click', () => {
         const action = btn.dataset.evMark;
         const key = btn.dataset.evKey;
-        if (action === 'drawn') window.BooksEngine.markEventDrawn(uiState.eventDeckType, key);
+        if (action === 'in_deck') window.BooksEngine.addCardToDeck(uiState.eventDeckType, key);
         else if (action === 'completed') window.BooksEngine.markEventCompleted(uiState.eventDeckType, key, uiState.selectedEventOption);
         else if (action === 'returned') window.BooksEngine.returnEventToBottom(uiState.eventDeckType, key, uiState.selectedEventOption);
         renderBooksView();
@@ -1183,12 +1218,15 @@
     const container = document.getElementById('books-container');
     if (!container || !window.BooksEngine) return;
     const isGm = window.BooksEngine.isGmMode();
-    if (!isGm && uiState.subTab === 'audit') uiState.subTab = 'scenarios';
+    if (!isGm && (uiState.subTab === 'audit' || uiState.subTab === 'sections')) uiState.subTab = 'scenarios';
+    if (!isGm && uiState.scenarioFilter !== 'unlocked' && uiState.scenarioFilter !== 'complete') {
+      uiState.scenarioFilter = 'unlocked';
+    }
 
     const summary = window.BooksEngine.getIngestionSummary();
     let bodyHtml = '';
     if (uiState.subTab === 'scenarios') bodyHtml = renderScenarioBookView(isGm);
-    else if (uiState.subTab === 'sections') bodyHtml = renderSectionBookView(isGm);
+    else if (uiState.subTab === 'sections' && isGm) bodyHtml = renderSectionBookView(isGm);
     else if (uiState.subTab === 'events') bodyHtml = renderEventsView(isGm);
     else if (uiState.subTab === 'audit' && isGm) bodyHtml = renderAuditView();
 
@@ -1206,7 +1244,10 @@
     const info = window.BooksEngine.getScenarioStatusInfo(num);
     uiState.subTab = 'scenarios';
     uiState.selectedScenario = num;
-    uiState.scenarioFilter = (info.isLocked && window.BooksEngine.isGmMode()) ? 'locked' : 'active';
+    const isGm = window.BooksEngine.isGmMode();
+    uiState.scenarioFilter = isGm
+      ? (info.isLocked ? 'locked' : 'active')
+      : (info.isComplete ? 'complete' : 'unlocked');
     const tabBtn = document.getElementById('tab-books');
     if (tabBtn) tabBtn.click();
     else {

@@ -139,7 +139,7 @@
           <button id="tab-campaign-sheet" type="button" class="tab-btn whitespace-nowrap px-2.5 py-1.5 rounded-md text-xs sm:text-sm font-medium transition-colors text-stone-400 hover:text-stone-200 border border-transparent" data-tab="campaign-sheet">Campaign Sheet</button>
           <button id="tab-achievements" type="button" class="tab-btn whitespace-nowrap px-2.5 py-1.5 rounded-md text-xs sm:text-sm font-medium transition-colors text-stone-400 hover:text-stone-200 border border-transparent" data-tab="achievements">Achievements &amp; Events</button>
           <button id="tab-factions" type="button" class="tab-btn whitespace-nowrap px-2.5 py-1.5 rounded-md text-xs sm:text-sm font-medium transition-colors text-stone-400 hover:text-stone-200 border border-transparent" data-tab="factions">Guilds and Factions</button>
-          <button id="tab-books" type="button" class="tab-btn whitespace-nowrap px-2.5 py-1.5 rounded-md text-xs sm:text-sm font-medium transition-colors text-stone-400 hover:text-stone-200 border border-transparent" data-tab="books">Books</button>
+          <button id="tab-books" type="button" class="tab-btn whitespace-nowrap px-2.5 py-1.5 rounded-md text-xs sm:text-sm font-medium transition-colors text-stone-400 hover:text-stone-200 border border-transparent" data-tab="books">Reference</button>
           <button id="tab-builder" type="button" class="tab-btn whitespace-nowrap px-2.5 py-1.5 rounded-md text-xs sm:text-sm font-medium transition-colors text-stone-400 hover:text-stone-200 border border-transparent" data-tab="builder">Character Builder</button>
         </nav>
 
@@ -215,7 +215,7 @@
       </section>
 
       <!-- Books & Events View (Scenario Book, Section Book & Road/City Events) -->
-      <section id="view-books" class="hidden space-y-4" aria-label="Books">
+      <section id="view-books" class="hidden space-y-4" aria-label="Reference">
         <div id="books-container"></div>
       </section>
 
@@ -318,10 +318,6 @@
               <p class="text-xs text-stone-400">Select an unlocked class, pick your active hand of ability cards, and save party builds. Card images load on demand from Gloomhaven Card Browser.</p>
             </div>
             <div class="flex flex-wrap items-center gap-2">
-              <label class="inline-flex items-center gap-1.5 text-xs text-stone-300 cursor-pointer select-none px-2.5 py-1.5 rounded-lg border border-[#3f2027] bg-[#211216]">
-                <input id="builder-show-locked" type="checkbox" class="accent-amber-500" />
-                <span>Show Locked Spoilers</span>
-              </label>
               <a id="builder-external-link" href="https://www.gloomhavencards.com/gh2/characters" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 rounded-lg border border-[#3f2027] bg-[#211216] text-xs font-medium text-amber-200 hover:border-amber-500/40 transition-colors">
                 GloomhavenCards ↗
               </a>
@@ -555,7 +551,6 @@
   <script src="./data/scenarios-book-19.js"></script>
   <script src="./data/scenarios-book-20.js"></script>
   <script src="./data/scenarios-book-21.js"></script>
-  <script src="./data/sections-db.js"></script>
   <script src="./data/events-road.js"></script>
   <script src="./data/events-road-01.js"></script>
   <script src="./data/events-road-02.js"></script>

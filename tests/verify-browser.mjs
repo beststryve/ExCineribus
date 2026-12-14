@@ -279,22 +279,74 @@ async function runTests() {
         await page.waitForTimeout(100);
       }
       
-      // 2b. Books & Events Tab (Scenario Book, Section Book, Road/City Events, Alignment Audit)
+      // 2b. Books & Events Tab (Scenario Book, Section Book [GM-only], Road/City Events, Alignment Audit [GM-only])
       await page.evaluate(() => { state.activeTab = 'books'; render(); });
       await page.waitForTimeout(180);
       if (!(await page.locator('#view-books').isVisible())) {
         throw new Error(`${entry.file}: Books & Events tab not visible`);
       }
-      const booksText = await page.locator('#books-container').innerText();
-      if (!booksText.includes('Scenario Book') || !booksText.includes('Scenario 43') || !booksText.includes('Chasing Secrets')) {
-        throw new Error(`${entry.file}: Books & Events Scenario Book failed to render Scenario 43`);
-      }
-      // Jump to Section Book and verify § 80.3 renders without leaking adjacent sections
-      await page.locator('[data-books-subtab="sections"]').click();
-      await page.waitForTimeout(120);
-      const secText = await page.locator('#books-container').innerText();
-      if (!secText.includes('80.3') || !secText.includes('The Candle Kept')) {
-        throw new Error(`${entry.file}: Section Book failed to render § 80.3`);
+      if (entry.isMaster) {
+        const booksText = await page.locator('#books-container').innerText();
+        if (!booksText.includes('Scenario Book') || !booksText.includes('Scenario 43') || !booksText.includes('Chasing Secrets')) {
+          throw new Error(`${entry.file}: Books & Events Scenario Book failed to render Scenario 43`);
+        }
+        // Jump to Section Book and verify § 80.3 renders without leaking adjacent sections
+        await page.locator('[data-books-subtab="sections"]').click();
+        await page.waitForTimeout(120);
+        const secText = await page.locator('#books-container').innerText();
+        if (!secText.includes('80.3') || !secText.includes('The Candle Kept')) {
+          throw new Error(`${entry.file}: Section Book failed to render § 80.3`);
+        }
+      } else {
+        // Player view: Scenario Book index shows only Unlocked and Complete (no Active or Locked)
+        const activeFilterCount = await page.locator('[data-book-sc-filter="active"]').count();
+        const lockedFilterCount = await page.locator('[data-book-sc-filter="locked"]').count();
+        const unlockedFilterCount = await page.locator('[data-book-sc-filter="unlocked"]').count();
+        const completeFilterCount = await page.locator('[data-book-sc-filter="complete"]').count();
+        if (activeFilterCount !== 0 || lockedFilterCount !== 0 || unlockedFilterCount !== 1 || completeFilterCount !== 1) {
+          throw new Error(`Player player.html Scenario Book filter mismatch (active=${activeFilterCount}, locked=${lockedFilterCount}, unlocked=${unlockedFilterCount}, complete=${completeFilterCount})`);
+        }
+        // Player view: Section Book sub-tab and scenario section-jump links strictly hidden
+        const secSubtabCount = await page.locator('[data-books-subtab="sections"]').count();
+        if (secSubtabCount !== 0) {
+          throw new Error('Player player.html leaked GM-only Section Book sub-tab');
+        }
+        await page.locator('[data-book-sc-filter="complete"]').click();
+        await page.waitForTimeout(120);
+        await page.locator('[data-book-select-scenario="43"]').click();
+        await page.waitForTimeout(120);
+        const booksText = await page.locator('#books-container').innerText();
+        if (!booksText.includes('Scenario Book') || !booksText.includes('Scenario 43') || !booksText.includes('Chasing Secrets')) {
+          throw new Error(`${entry.file}: Player Scenario Book failed to render Scenario 43 under Complete filter`);
+        }
+        const playerSecLinksCount = await page.locator('#books-container [data-book-jump-section]').count();
+        if (playerSecLinksCount !== 0) {
+          throw new Error(`Player player.html leaked ${playerSecLinksCount} section jump link(s) in Scenario Book`);
+        }
+        const playerVerifiedTagCount = await page.locator('#books-container .book-verified-tag').count();
+        if (playerVerifiedTagCount !== 0) {
+          throw new Error(`Player player.html leaked ${playerVerifiedTagCount} Book verified tag(s) in Scenario Book index`);
+        }
+        if (booksText.includes('Scenario Key') || booksText.includes('Special Rules') || booksText.includes('Complexity / Tiles')) {
+          throw new Error('Player player.html leaked GM setup details (Scenario Key / Special Rules / Complexity) in Scenario Book');
+        }
+        const unlockedPillText = await page.locator('[data-book-sc-filter="unlocked"]').innerText();
+        const completePillText = await page.locator('[data-book-sc-filter="complete"]').innerText();
+        if (!/Unlocked \(\d+\)/.test(unlockedPillText) || !/Complete \(\d+\)/.test(completePillText)) {
+          throw new Error(`Player Scenario Book pills missing progress counts: "${unlockedPillText}" / "${completePillText}"`);
+        }
+        const playerHasSectionsDb = await page.evaluate(() => typeof window.EX_CINERIBUS_SECTIONS_DB !== 'undefined');
+        if (playerHasSectionsDb) {
+          throw new Error('Player player.html should not load Section Book data (sections-db.js)');
+        }
+        const playerShowLockedCount = await page.locator('#builder-show-locked').count();
+        if (playerShowLockedCount !== 0) {
+          throw new Error('Player player.html leaked Show Locked Spoilers checkbox in Character Builder');
+        }
+        const playerCsheetEditCount = await page.locator('#campaign-sheet-container [data-csheet-action]').count();
+        if (playerCsheetEditCount !== 0) {
+          throw new Error(`Player player.html leaked ${playerCsheetEditCount} Campaign Sheet edit control(s)`);
+        }
       }
       // Switch to Road & City Events sub-tab
       await page.locator('[data-books-subtab="events"]').click();

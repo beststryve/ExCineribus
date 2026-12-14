@@ -301,7 +301,7 @@
         mapCoord: db.mapCoord || '',
         title: align.title,
         category: 'Scenario',
-        unlockedBy: unlockedByLabel || db.unlockedBy || 'Unlocked from Books tab',
+        unlockedBy: unlockedByLabel || db.unlockedBy || 'Unlocked from Reference tab',
         complexity: db.complexity || '',
         designer: db.designer || '',
         sourcePage: db.sourcePage || '',

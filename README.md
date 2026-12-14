@@ -11,7 +11,7 @@ A private, non-commercial Progressive Web App (PWA) built for our tabletop group
 - **GM & Player Views:**
   - `index.html` — PIN-protected GM dashboard for editing campaign progress, adding scenarios/events, and publishing `campaign.json` updates.
   - `player.html` — Unlocked, read-only Player Dashboard that auto-syncs with `campaign.json` and keeps uncompleted unlocked scenarios hidden from spoiler-sensitive tabs.
-- **Campaign Tracking:** Chronological **Timeline**, **Scenario Guide**, interactive **World Map** (with zoom/pan and *Journey So Far* route overlay), **People**, **Party**, **Locations**, **Achievements & Events**, and **Guilds & Factions** reputation tracking.
+- **Campaign Tracking:** Chronological **Timeline**, **Reference** tab (Scenario Book, GM-only Section Book & Road/City Event tracker), **Campaign Sheet**, **Story So Far**, interactive **World Map** (with zoom/pan and *Journey So Far* route overlay), **People**, **Party**, **Locations**, **Achievements & Events**, and **Guilds & Factions** reputation tracking.
 - **Character Builder:** Auto-unlocks starting classes and campaign-unlocked classes (with an optional spoiler toggle) and loads Gloomhaven 2nd Edition ability cards, character mats, and perk sheets on demand from [Gloomhaven Card Browser](https://www.gloomhavencards.com/gh2/characters).
 - **Integrated Combat Tab (Single-Device):** Built for local tabletop play without network/server sync. Includes GH2e scenario room-by-room monster spawns, visual monster/boss stat cards and ability decks, initiative turn progression with soft numpad, standee `1–10` picker, HP/Shield/condition tracking, elemental infusion decay, and Monster/Ally Attack Modifier Decks.
 - **Installable Offline PWA:** Includes `manifest.webmanifest`, `player-manifest.webmanifest`, and a Service Worker (`sw.js`) for GitHub Pages hosting and mobile/tablet installation.
@@ -53,9 +53,9 @@ Because the Combat engine, data structures, and UI components are derived from *
 - This project is completely free, contains no ads or monetization, and is not a substitute for owning the physical board game—a physical copy of *Gloomhaven: Second Edition* is still required to play.
 - If you are a rights holder and have concerns regarding any asset in this repository, please open an issue so it can be promptly addressed or removed.
 
-## Scenario Book & Books Tab Ingestion Status
-- **Active Shell Version:** `ex-cineribus-shell-v68`
-- **Ingested Scenario Book Batches (70 Full Scenarios):**
+## Scenario Book & Reference Tab Ingestion Status
+- **Active Shell Version:** `ex-cineribus-shell-v69`
+- **Ingested Scenario Book Batches (101 Full Scenarios — 100% Complete across `data/scenarios-book-01.js`–`21.js`):**
   - `data/scenarios-book-01.js`: Pages 3–7 (Intro: *Welcome to Gloomhaven* + Scenarios 1–4)
   - `data/scenarios-book-02.js`: Pages 8–12 (Scenarios 5–9)
   - `data/scenarios-book-03.js`: Pages 13–18 (Scenarios 10–14)

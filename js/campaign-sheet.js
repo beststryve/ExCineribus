@@ -22,7 +22,9 @@
   }
 
   function isGmMode() {
-    return typeof IS_GM !== 'undefined' ? Boolean(IS_GM) : (window.EX_CINERIBUS_ROLE === 'gm');
+    if (typeof window !== 'undefined' && window.EX_CINERIBUS_ROLE === 'player') return false;
+    if (typeof window !== 'undefined' && window.EX_CINERIBUS_ROLE === 'gm') return true;
+    return typeof IS_GM !== 'undefined' ? Boolean(IS_GM) : Boolean(typeof document !== 'undefined' && document.getElementById('gm-tools-btn'));
   }
 
   const FACTION_TRACK_CONFIG = [

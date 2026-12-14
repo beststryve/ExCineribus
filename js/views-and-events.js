@@ -1126,10 +1126,13 @@ function renderWorldMap() {
           ensureCardIndexLoaded();
         }
       });
-      document.getElementById('builder-show-locked').addEventListener('change', (e) => {
-        state.builderShowLocked = e.target.checked;
-        renderBuilder();
-      });
+      const builderShowLockedEl = document.getElementById('builder-show-locked');
+      if (builderShowLockedEl) {
+        builderShowLockedEl.addEventListener('change', (e) => {
+          state.builderShowLocked = e.target.checked;
+          renderBuilder();
+        });
+      }
       document.getElementById('builder-char-name').addEventListener('input', (e) => {
         state.builderCharName = e.target.value;
       });

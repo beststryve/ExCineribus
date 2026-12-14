@@ -600,7 +600,7 @@
 
       <!-- Combat Helper View (X-Haven Style) -->
       <section id="view-combat" class="hidden space-y-3" aria-label="Combat Helper">
-        <!-- X-Haven Top Bar: Scenario Controls + 6 Elements -->
+        <!-- X-Haven Top Bar: Scenario Controls -->
         <div id="combat-top-bar" class="rounded-xl border border-[#3f2027] shadow-xl overflow-hidden bg-[#160b0e]">
           <div class="px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2.5 border-b border-black/60" id="combat-xhaven-topbar-strip">
             <div class="flex flex-wrap items-center gap-2">
@@ -608,7 +608,6 @@
               <span id="combat-round-badge" class="badge-amber text-xs font-bold px-2.5 py-0.5 rounded-lg border">Round 1</span>
               <span id="combat-xhaven-status" class="text-[11px] text-stone-300/85 hidden sm:inline">Ready</span>
             </div>
-            <div id="combat-elements-bar" class="flex flex-wrap items-center gap-1.5"></div>
           </div>
 
           <div class="px-3.5 py-2.5 bg-[#190d10]/90 space-y-2">
@@ -661,7 +660,7 @@
           <div id="combat-actors-list" class="space-y-1.5"></div>
         </div>
 
-        <!-- X-Haven Sticky Bottom Bar: Draw / Next Turn / Next Round + Undo + Modifier Decks -->
+        <!-- X-Haven Sticky Bottom Bar: Draw / Next Turn / Next Round + Undo + Modifier Decks + 6 Elements -->
         <div id="combat-bottom-bar" class="sticky bottom-1.5 z-30 rounded-xl border border-[#3f2027] shadow-2xl px-2.5 py-1.5 flex flex-wrap items-center justify-between gap-2 bg-[#160b0e]/95 backdrop-blur-md">
           <div class="flex flex-wrap items-center gap-1.5">
             <button id="combat-draw-btn" type="button" class="px-3.5 py-2 rounded-lg bg-red-800 hover:bg-red-700 text-amber-100 border border-red-500/60 text-xs font-bold shadow">Draw Cards</button>
@@ -675,7 +674,10 @@
             <button id="combat-reset-btn" type="button" class="px-2.5 py-2 rounded-lg border border-[#3f2027] bg-[#211216] text-xs text-stone-400 hover:text-red-300">Reset</button>
             <button id="combat-ux-help-btn" type="button" data-combat-action="toggle-ux-help" class="px-2 py-2 rounded-lg border border-[#3f2027] bg-[#211216] text-xs font-bold text-amber-300/90 hover:text-amber-200 hover:border-amber-500/50" title="Swipe HP & Keyboard Shortcuts (?)">?</button>
           </div>
-          <div id="combat-amd-bar" class="flex flex-wrap items-center gap-2"></div>
+          <div class="flex flex-wrap items-center gap-2">
+            <div id="combat-amd-bar" class="flex flex-wrap items-center gap-2"></div>
+            <div id="combat-elements-bar" class="flex flex-wrap items-center gap-1.5 sm:border-l sm:border-[#3f2027]/90 sm:pl-2"></div>
+          </div>
         </div>
       </section>
 

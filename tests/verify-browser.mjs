@@ -401,6 +401,9 @@ async function runTests() {
         await page.waitForTimeout(300);
 
         // Draw Monster AMD (single + advantage x2)
+        if ((await page.locator('#combat-bottom-bar #combat-elements-bar').count()) !== 1) {
+          throw new Error(`${entry.file}: Expected #combat-elements-bar inside #combat-bottom-bar next to #combat-amd-bar`);
+        }
         await page.locator('#combat-amd-bar [data-combat-action="amd-draw"]').first().click();
         await page.waitForTimeout(150);
         await page.locator('#combat-amd-bar [data-combat-action="amd-adv"]').first().click();

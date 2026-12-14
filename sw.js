@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ex-cineribus-shell-v67';
+const CACHE_NAME = 'ex-cineribus-shell-v68';
 const SHELL_ASSETS = [
   './',
   './index.html',

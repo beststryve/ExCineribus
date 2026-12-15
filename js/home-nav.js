@@ -6,11 +6,9 @@
     { id: 'map', label: 'World Map', icon: 'map', group: 'chronicle', desc: 'Interactive Gloomhaven map & Journey route' },
     { id: 'flowchart', label: 'Flowchart', icon: 'git-branch', group: 'chronicle', desc: 'Spoiler-free branching progression graph' },
     { id: 'party', label: 'Party', icon: 'users', group: 'world', desc: 'Active mercenaries & retired legends' },
-    { id: 'figures', label: 'People', icon: 'user', group: 'world', desc: 'Appendix H bios for met characters' },
-    { id: 'recorded-locations', label: 'Locations', icon: 'map-pin', group: 'world', desc: 'Visited landmarks & Gloomhaven districts' },
     { id: 'campaign-sheet', label: 'Campaign Sheet', icon: 'scroll-text', group: 'world', desc: 'Prosperity, Sanctuary, Imbuement & Reputation' },
+    { id: 'lore', label: 'Lore', icon: 'book-open', group: 'world', desc: 'Guilds, People of Interest & Locations codex' },
     { id: 'achievements', label: 'Achievements & Events', icon: 'award', group: 'world', desc: 'Party/Global achievements & key events' },
-    { id: 'factions', label: 'Guilds and Factions', icon: 'shield', group: 'world', desc: 'Reputation standing across the city' },
     { id: 'books', label: 'Reference', icon: 'book-open', group: 'tools', desc: 'Scenario Book, Section Book & Road/City Event decks', playerDesc: 'Scenario Book & Road/City Event log' },
     { id: 'builder', label: 'Character Builder', icon: 'layers', group: 'tools', desc: 'Class ability decks, mats & build presets' },
     { id: 'combat', label: 'Combat', icon: 'swords', group: 'tools', desc: 'Integrated GH2e X-Haven combat tracker', masterOnly: true }

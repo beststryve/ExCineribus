@@ -133,12 +133,10 @@
           <button id="tab-story" type="button" class="tab-btn whitespace-nowrap px-2.5 py-1.5 rounded-md text-xs sm:text-sm font-medium transition-colors text-stone-400 hover:text-stone-200 border border-transparent" data-tab="story">Story So Far</button>
           <button id="tab-map" type="button" class="tab-btn whitespace-nowrap px-2.5 py-1.5 rounded-md text-xs sm:text-sm font-medium transition-colors text-stone-400 hover:text-stone-200 border border-transparent" data-tab="map">World Map</button>
           <button id="tab-flowchart" type="button" class="tab-btn whitespace-nowrap px-2.5 py-1.5 rounded-md text-xs sm:text-sm font-medium transition-colors text-stone-400 hover:text-stone-200 border border-transparent" data-tab="flowchart">Flowchart</button>
-          <button id="tab-figures" type="button" class="tab-btn whitespace-nowrap px-2.5 py-1.5 rounded-md text-xs sm:text-sm font-medium transition-colors text-stone-400 hover:text-stone-200 border border-transparent" data-tab="figures">People</button>
           <button id="tab-party" type="button" class="tab-btn whitespace-nowrap px-2.5 py-1.5 rounded-md text-xs sm:text-sm font-medium transition-colors text-stone-400 hover:text-stone-200 border border-transparent" data-tab="party">Party</button>
-          <button id="tab-recorded-locations" type="button" class="tab-btn whitespace-nowrap px-2.5 py-1.5 rounded-md text-xs sm:text-sm font-medium transition-colors text-stone-400 hover:text-stone-200 border border-transparent" data-tab="recorded-locations">Locations</button>
           <button id="tab-campaign-sheet" type="button" class="tab-btn whitespace-nowrap px-2.5 py-1.5 rounded-md text-xs sm:text-sm font-medium transition-colors text-stone-400 hover:text-stone-200 border border-transparent" data-tab="campaign-sheet">Campaign Sheet</button>
           <button id="tab-achievements" type="button" class="tab-btn whitespace-nowrap px-2.5 py-1.5 rounded-md text-xs sm:text-sm font-medium transition-colors text-stone-400 hover:text-stone-200 border border-transparent" data-tab="achievements">Achievements &amp; Events</button>
-          <button id="tab-factions" type="button" class="tab-btn whitespace-nowrap px-2.5 py-1.5 rounded-md text-xs sm:text-sm font-medium transition-colors text-stone-400 hover:text-stone-200 border border-transparent" data-tab="factions">Guilds and Factions</button>
+          <button id="tab-lore" type="button" class="tab-btn whitespace-nowrap px-2.5 py-1.5 rounded-md text-xs sm:text-sm font-medium transition-colors text-stone-400 hover:text-stone-200 border border-transparent" data-tab="lore">Lore</button>
           <button id="tab-books" type="button" class="tab-btn whitespace-nowrap px-2.5 py-1.5 rounded-md text-xs sm:text-sm font-medium transition-colors text-stone-400 hover:text-stone-200 border border-transparent" data-tab="books">Reference</button>
           <button id="tab-builder" type="button" class="tab-btn whitespace-nowrap px-2.5 py-1.5 rounded-md text-xs sm:text-sm font-medium transition-colors text-stone-400 hover:text-stone-200 border border-transparent" data-tab="builder">Character Builder</button>
         </nav>
@@ -184,14 +182,7 @@
       </section>
 
       <!-- Figures View -->
-      <section id="view-figures" class="hidden" aria-label="Known People">
-        <div id="figures-container" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
-        <div id="figures-empty" class="hidden text-center py-12 border border-dashed border-[#3f2027] rounded-xl">
-          <p class="text-stone-400 text-sm">No recorded people match your current filter.</p>
-        </div>
-      </section>
-
-      <!-- Party View -->
+<!-- Party View -->
       <section id="view-party" class="hidden space-y-8" aria-label="Adventuring Party">
         <div>
           <h2 class="text-sm font-semibold uppercase tracking-wider text-emerald-400/90 mb-3 flex items-center gap-2">
@@ -228,23 +219,11 @@
         <div id="other-unlocks-container" class="space-y-6"></div>
       </section>
 
-      <!-- Recorded Locations View -->
-      <section id="view-recorded-locations" class="hidden" aria-label="Recorded Locations">
-        <h2 class="text-sm font-semibold uppercase tracking-wider text-stone-400 mb-3 flex items-center gap-2">
-          <i data-lucide="map-pin" class="w-4 h-4"></i>
-          <span>Recorded Locations</span>
-        </h2>
-        <div id="locations-container" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+      <!-- World Lore View (Guilds & Factions, People of Interest, Locations) -->
+      <section id="view-lore" class="hidden" aria-label="World Lore">
+        <div id="lore-container"></div>
       </section>
-
-      <!-- Guilds and Factions View -->
-      <section id="view-factions" class="hidden" aria-label="Guilds and Factions">
-        <div id="factions-container" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
-        <div id="factions-empty" class="hidden text-center py-12 border border-dashed border-[#3f2027] rounded-xl">
-          <p class="text-stone-400 text-sm">No organizations match your current filter.</p>
-        </div>
-      </section>
-      <!-- World Map View -->
+<!-- World Map View -->
       <section id="view-map" class="hidden space-y-4" aria-label="World Map">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div class="flex flex-wrap items-center gap-3 text-xs">
@@ -568,6 +547,7 @@
   <script src="./js/flowchart.js"></script>
   <script src="./js/campaign-sheet.js"></script>
   <script src="./js/home-nav.js"></script>
+  <script src="./js/lore-view.js"></script>
   <script src="./js/views-and-events.js"></script>
   <script src="./js/sw-register.js"></script>
 </body>

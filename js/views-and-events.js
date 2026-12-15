@@ -276,6 +276,7 @@ function renderWorldMap() {
     function renderFigures() {
       const container = document.getElementById('figures-container');
       const empty = document.getElementById('figures-empty');
+      if (!container || !empty) return;
 
       const figureMap = new Map();
       getCompletedScenarios().forEach(sc => {
@@ -672,7 +673,7 @@ function renderWorldMap() {
         matchesSearch(`${loc} ${scs.join(' ')}`, state.search)
       );
 
-      locationsEl.innerHTML = filteredLocations.length
+      if (locationsEl) locationsEl.innerHTML = filteredLocations.length
         ? filteredLocations.map(([loc, scs]) => {
             const target = locTargetMap.get(loc) || { isGloomhavenCity: false, scenarioNumber: null };
             const canJump = target.isGloomhavenCity || target.scenarioNumber !== null;
@@ -698,6 +699,11 @@ function renderWorldMap() {
     }
 
     function updateControls() {
+      if (state.activeTab === 'figures' || state.activeTab === 'recorded-locations' || state.activeTab === 'factions') {
+        const sub = state.activeTab === 'figures' ? 'people' : state.activeTab === 'recorded-locations' ? 'locations' : 'guilds';
+        if (typeof window.setLoreSubTab === 'function') window.setLoreSubTab(sub);
+        state.activeTab = 'lore';
+      }
       document.querySelectorAll('.tab-btn').forEach(btn => {
         const active = btn.dataset.tab === state.activeTab;
         btn.className = active
@@ -708,7 +714,7 @@ function renderWorldMap() {
       const _vh = document.getElementById('view-home'); if (_vh) _vh.classList.toggle('hidden', state.activeTab !== 'home');
       document.getElementById('view-timeline').classList.toggle('hidden', state.activeTab !== 'timeline');
       const _vs = document.getElementById('view-story'); if (_vs) _vs.classList.toggle('hidden', state.activeTab !== 'story');
-      document.getElementById('view-figures').classList.toggle('hidden', state.activeTab !== 'figures');
+      const _vf = document.getElementById('view-figures'); if (_vf) _vf.classList.toggle('hidden', state.activeTab !== 'figures');
       document.getElementById('view-party').classList.toggle('hidden', state.activeTab !== 'party');
       document.getElementById('view-map').classList.toggle('hidden', state.activeTab !== 'map');
       document.getElementById('view-flowchart').classList.toggle('hidden', state.activeTab !== 'flowchart');
@@ -717,11 +723,12 @@ function renderWorldMap() {
       const _vc = document.getElementById('view-combat'); if (_vc) _vc.classList.toggle('hidden', state.activeTab !== 'combat');
       if (state.activeTab === 'locations') state.activeTab = 'books';
       const _vloc = document.getElementById('view-locations'); if (_vloc) _vloc.classList.toggle('hidden', state.activeTab !== 'locations');
-      document.getElementById('view-recorded-locations').classList.toggle('hidden', state.activeTab !== 'recorded-locations');
+      const _vrl = document.getElementById('view-recorded-locations'); if (_vrl) _vrl.classList.toggle('hidden', state.activeTab !== 'recorded-locations');
       const _vcs = document.getElementById('view-campaign-sheet'); if (_vcs) _vcs.classList.toggle('hidden', state.activeTab !== 'campaign-sheet');
       const _vb = document.getElementById('view-books'); if (_vb) _vb.classList.toggle('hidden', state.activeTab !== 'books');
       document.getElementById('view-achievements').classList.toggle('hidden', state.activeTab !== 'achievements');
-      document.getElementById('view-factions').classList.toggle('hidden', state.activeTab !== 'factions');
+      const _vfac = document.getElementById('view-factions'); if (_vfac) _vfac.classList.toggle('hidden', state.activeTab !== 'factions');
+      const _vlore = document.getElementById('view-lore'); if (_vlore) _vlore.classList.toggle('hidden', state.activeTab !== 'lore');
 
       const pinBtn = document.getElementById('toggle-pinned-only');
       pinBtn.className = state.pinnedOnly
@@ -737,6 +744,7 @@ function renderWorldMap() {
     function renderFactions() {
       const container = document.getElementById('factions-container');
       const empty = document.getElementById('factions-empty');
+      if (!container || !empty) return;
 
       const repTotals = new Map();
       const repSources = new Map();
@@ -851,6 +859,7 @@ function renderWorldMap() {
       renderFactions();
       if (state.activeTab === 'home' && typeof window.renderHomeView === 'function') window.renderHomeView();
       if (state.activeTab === 'campaign-sheet' && typeof window.renderCampaignSheet === 'function') window.renderCampaignSheet();
+      if (state.activeTab === 'lore' && typeof window.renderLoreView === 'function') window.renderLoreView();
       if (state.activeTab === 'books' && typeof window.renderBooksView === 'function') window.renderBooksView();
       if (state.activeTab === 'builder') renderBuilder();
       if (state.activeTab === 'flowchart') renderFlowchart();

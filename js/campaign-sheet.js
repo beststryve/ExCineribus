@@ -131,7 +131,6 @@
     }
     if (typeof saveUiState === 'function') saveUiState();
     renderCampaignSheet();
-    if (typeof renderFactions === 'function') renderFactions();
     if (window.lucide && typeof window.lucide.createIcons === 'function') window.lucide.createIcons();
   }
 

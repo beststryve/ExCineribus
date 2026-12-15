@@ -208,24 +208,30 @@ async function runTests() {
       if (fcSvgNodes < 5 || fcHeaders < 1 || !fcCodexFrame || !fcCodexDetail) {
         throw new Error(`${entry.file}: Milestone 13 Illuminated Codex Flowchart check failed (nodes=${fcSvgNodes}, headers=${fcHeaders}, frame=${fcCodexFrame}, detail=${fcCodexDetail})`);
       }
-      await openTab(page, 'figures');
-      const figCards = await page.locator('#figures-container > div').count();
-      if (figCards < 5) {
-        throw new Error(`${entry.file}: People tab rendered too few cards (${figCards})`);
+      await openTab(page, 'lore');
+      const guildCards = await page.locator('[data-lore-guild]').count();
+      if (guildCards < 3) {
+        throw new Error(`${entry.file}: Lore > Guilds & Factions expected >= 3 cards, found ${guildCards}`);
       }
-      await openTab(page, 'recorded-locations');
-      const locCards = await page.locator('#locations-container > *').count();
+      const loreGuildsText = await page.locator('#lore-content').innerText();
+      if (/\bReputation\b/i.test(loreGuildsText)) {
+        throw new Error(`${entry.file}: Lore > Guilds & Factions must not display Reputation tracking`);
+      }
+      await page.locator('[data-lore-action="subtab"][data-subtab="people"]').click();
+      await page.waitForTimeout(120);
+      const figCards = await page.locator('[data-lore-person]').count();
+      if (figCards < 5) {
+        throw new Error(`${entry.file}: Lore > People of Interest rendered too few cards (${figCards})`);
+      }
+      await page.locator('[data-lore-action="subtab"][data-subtab="locations"]').click();
+      await page.waitForTimeout(120);
+      const locCards = await page.locator('[data-lore-location]').count();
       if (locCards < 5) {
-        throw new Error(`${entry.file}: Locations tab rendered too few cards (${locCards})`);
+        throw new Error(`${entry.file}: Lore > Locations rendered too few cards (${locCards})`);
       }
       await openTab(page, 'achievements');
       if (!(await page.locator('#view-achievements').isVisible())) {
         throw new Error(`${entry.file}: Achievements & Events tab not visible`);
-      }
-      await openTab(page, 'factions');
-      const facCards = await page.locator('#factions-container > div').count();
-      if (facCards < 3) {
-        throw new Error(`${entry.file}: Guilds and Factions tab expected >= 3 cards, found ${facCards}`);
       }
       await openTab(page, 'story');
       await page.waitForTimeout(300);
@@ -264,16 +270,11 @@ async function runTests() {
         }
         await page.locator('[data-csheet-action="oak-step"][data-delta="1"]').click();
         await page.waitForTimeout(100);
-        await page.evaluate(() => { state.activeTab = 'factions'; render(); });
-        await page.waitForTimeout(150);
-        const milCard = await page.locator('[data-faction-card="The Military"]').innerText();
-        const oakCard = await page.locator('[data-faction-card="Temple of the Great Oak"]').innerText();
-        if (!milCard.includes(`${milExpectedStr} Reputation`) || !oakCard.includes(`${oakExpected} Donations`)) {
-          throw new Error(`Factions tab did not live-sync with Campaign Sheet: expected ${milExpectedStr} / ${oakExpected}, got mil="${milCard.slice(0,80)}", oak="${oakCard.slice(0,80)}"`);
+        const sheetAfterOak = await page.locator('#campaign-sheet-container').innerText();
+        if (!sheetAfterOak.includes(`${oakExpected} (`) && !sheetAfterOak.includes(`${oakExpected} Donations`)) {
+          throw new Error(`GM Great Oak +1 stepper did not update Campaign Sheet (expected ${oakExpected})`);
         }
         // Revert back to original values cleanly
-        await page.evaluate(() => { state.activeTab = 'campaign-sheet'; render(); });
-        await page.waitForTimeout(100);
         await page.locator(`[data-csheet-action="rep-step"][data-faction="The Military"][data-delta="${-milDelta}"]`).click();
         await page.locator('[data-csheet-action="oak-step"][data-delta="-1"]').click();
         await page.waitForTimeout(100);

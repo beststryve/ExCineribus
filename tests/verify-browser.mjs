@@ -374,7 +374,7 @@ async function runTests() {
       }
       console.log('  [PASS] Books & Events tab sweep passed (Scenario Book, Section Book, Road/City Events, Spoiler Gating)');
 
-      console.log(`  [PASS] Full-app tab sweep passed (Flowchart ${fcSvgNodes} nodes, People ${figCards}, Locations ${locCards}, Achievements, Factions ${facCards}, Story artwork, Builder)`);
+      console.log(`  [PASS] Full-app tab sweep passed (Flowchart ${fcSvgNodes} nodes, Lore: Guilds ${guildCards} / People ${figCards} / Locations ${locCards}, Achievements, Story artwork, Builder)`);
 
       // 3. Combat Tab (Master dashboard, or Player if enabled)
       const combatTab = page.locator('button[data-tab="combat"]');

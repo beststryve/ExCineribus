@@ -372,23 +372,29 @@ async function runTests() {
           throw new Error('GM Alignment Audit table did not render expected rows');
         }
       }
-      // Rulebook sub-tab verification (player spoiler-gating + GM spoiler access)
+      // Rulebook sub-tab verification (v73 book-first UI + player spoiler-gating)
       await page.locator('[data-books-subtab="rulebook"]').click();
       await page.waitForTimeout(150);
-      const rbText = await page.locator('#books-container').innerText();
-      if (!rbText.includes('Safeguard') || !rbText.includes('Ward') || !rbText.includes('Scenario Level')) {
-        throw new Error(`${entry.file}: Reference > Rulebook missing expected Conditions or Scenario Level quick reference`);
+      const rbSelText = (await page.locator('#rulebook-section-select').textContent()) || '';
+      if (!rbSelText.includes('Conditions') || !rbSelText.includes('Scenario Level')) {
+        throw new Error(`${entry.file}: Reference > Rulebook chapter dropdown missing Conditions or Scenario Level`);
       }
-      if (!entry.isMaster && (rbText.includes('Appendix E: Treasure Index') || rbText.includes('Appendix F: Monster Imbuement'))) {
+      if (!(await page.locator('[data-rulebook-viewer="1"] img').isVisible())) {
+        throw new Error(`${entry.file}: Reference > Rulebook intact page viewer image not visible`);
+      }
+      if (!entry.isMaster && (rbSelText.includes('Appendix E: Treasure Index') || rbSelText.includes('Appendix F: Monster Imbuement'))) {
         throw new Error('Player player.html leaked GM-only Rulebook spoiler appendices (E/F)');
       }
       if (entry.isMaster) {
-        await page.locator('[data-rb-action="category"][data-category="spoilers"]').click();
-        await page.waitForTimeout(100);
-        const gmRbText = await page.locator('#books-container').innerText();
-        if (!gmRbText.includes('Appendix E: Treasure Index') || !gmRbText.includes('Appendix F: Monster Imbuement')) {
-          throw new Error('Master index.html missing GM Spoiler appendices E/F in Rulebook');
+        if (!rbSelText.includes('Appendix E: Treasure Index') || !rbSelText.includes('Appendix F: Monster Imbuement')) {
+          throw new Error('Master index.html missing GM Spoiler appendices E/F in Rulebook dropdown');
         }
+      }
+      await page.locator('[data-rb-action="toggle-tables"]').click();
+      await page.waitForTimeout(100);
+      const rbTablesText = await page.locator('[data-rulebook-tables="1"]').innerText();
+      if (!rbTablesText.includes('Safeguard') || !rbTablesText.includes('Ward')) {
+        throw new Error(`${entry.file}: Reference > Rulebook Quick Table drawer missing Safeguard/Ward`);
       }
       console.log('  [PASS] Reference tab sweep passed (Scenario Book, Section Book, Road/City Events, Rulebook, Spoiler Gating)');
 

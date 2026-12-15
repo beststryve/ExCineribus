@@ -1,13 +1,13 @@
 /**
- * Ex Cineribus — Official GH2e Rulebook Reader & Combat Quick-Rules Modal
+ * Ex Cineribus — Official GH2e Rulebook Reader & Combat Quick-Rules Modal (v73 Clean Book-First Pass)
  *
  * Powers:
  *  1. The "Rulebook" sub-tab inside Reference (#view-books) for both GM and Player views:
- *     - Full-text search across all 74 pages (using extracted text as search index only)
- *     - Verified structured quick-reference tables (Scenario Level, Conditions, Prosperity, Enhancements)
- *     - Intact Official Rulebook Page Viewer (./assets/rulebook/p01.webp–p74.webp) with
- *       cover-to-cover page navigation, section page pills, zoom lightbox, and strict
- *       GM-only spoiler gating on pages 66–67 (Appendix E Treasure Index & Appendix F Imbuement).
+ *     - Ultra-clean, book-first layout: compact Chapter dropdown + instant 74-page full-text search
+ *       + single-line Page Navigation bar right above the hero intact official Rulebook page.
+ *     - Optional on-demand Quick Tables panel (Scenario Level, Conditions, Prosperity, Enhancements)
+ *       and collapsible Table of Contents so nothing clutters the reading surface.
+ *     - Strict GM-only spoiler gating on pages 66–67 (Appendix E Treasure Index & Appendix F Imbuement).
  *  2. The Combat Quick-Rules overlay modal (window.openCombatRulesModal) triggered from
  *     the Combat tab header without leaving active combat or losing turn state.
  */
@@ -16,11 +16,11 @@
   const GM_ONLY_PAGES = new Set([66, 67]);
 
   const rbState = {
-    category: 'all',
     query: '',
     selectedId: 'conditions-heal-damage',
     activePage: 26,
-    zoomPage: null
+    showTables: false,
+    _manualPage: false
   };
 
   function esc(str) {
@@ -56,6 +56,11 @@
       return sec.pagesText.map((pt) => Number(pt.page)).filter((n) => Number.isFinite(n));
     }
     return [];
+  }
+
+  function findSectionForPage(pageNum, isGm) {
+    const sections = getSections(isGm);
+    return sections.find((sec) => getSectionPages(sec).includes(pageNum)) || null;
   }
 
   function sectionMatchesQuery(sec, query) {
@@ -113,228 +118,177 @@
     `).join('');
   }
 
-  function renderPageViewerHtml(pageNum, sectionPages, matchedPages, isGm) {
-    const p = Math.max(1, Math.min(TOTAL_RULEBOOK_PAGES, Number(pageNum) || 1));
+  function renderRulebookSubTab(isGm) {
+    const allSections = getSections(isGm);
+    const q = String(rbState.query || '').trim();
+
+    // Ensure active section & page stay valid for current role
+    let currentSec = allSections.find((s) => s.id === rbState.selectedId) || findSectionForPage(rbState.activePage, isGm) || allSections[0] || null;
+    if (currentSec) {
+      rbState.selectedId = currentSec.id;
+      const secPages = getSectionPages(currentSec);
+      if (!rbState._manualPage && secPages.length && !secPages.includes(rbState.activePage)) {
+        rbState.activePage = secPages[0];
+      }
+    }
+    if (!isGm && GM_ONLY_PAGES.has(rbState.activePage)) {
+      rbState.activePage = 26;
+      const fallback = findSectionForPage(26, isGm);
+      if (fallback) {
+        currentSec = fallback;
+        rbState.selectedId = fallback.id;
+      }
+    }
+    rbState._manualPage = false;
+
+    const p = Math.max(1, Math.min(TOTAL_RULEBOOK_PAGES, Number(rbState.activePage) || 1));
     const isLocked = !isGm && GM_ONLY_PAGES.has(p);
     const hasPrev = p > 1;
     const hasNext = p < TOTAL_RULEBOOK_PAGES;
+    const secPages = getSectionPages(currentSec);
+    const hasTables = Boolean(currentSec && Array.isArray(currentSec.tables) && currentSec.tables.length);
 
-    const sectionPills = sectionPages.length > 1
+    // Search results only appear when a search query is active
+    const searchMatches = q
+      ? allSections.map((sec) => ({ sec, ...sectionMatchesQuery(sec, q) })).filter((e) => e.matched)
+      : [];
+
+    // Group sections cleanly for the compact Chapter <select>
+    const GROUP_ORDER = [
+      { key: 'setup', label: 'Setup & Scenario Flow' },
+      { key: 'combat', label: 'Combat, Abilities & Conditions' },
+      { key: 'monsters', label: 'Monsters & AI' },
+      { key: 'campaign', label: 'Campaign & City Phase' },
+      { key: 'appendices', label: 'Appendices' }
+    ];
+    if (isGm) GROUP_ORDER.push({ key: 'spoilers', label: 'GM Spoilers (Appendices E & F)' });
+
+    const selectOptionsHtml = GROUP_ORDER.map((grp) => {
+      const items = allSections.filter((s) => s.category === grp.key);
+      if (!items.length) return '';
+      return `
+        <optgroup label="${esc(grp.label)}">
+          ${items.map((s) => `<option value="${esc(s.id)}" ${currentSec && currentSec.id === s.id ? 'selected' : ''}>${esc(s.title)} (${esc(s.pages)})</option>`).join('')}
+        </optgroup>`;
+    }).join('');
+
+    const sectionPillsHtml = secPages.length > 1
       ? `<div class="flex flex-wrap items-center gap-1">
-          ${sectionPages.map((sp) => {
-            const lockedPill = !isGm && GM_ONLY_PAGES.has(sp);
-            if (lockedPill) return '';
+          ${secPages.map((sp) => {
+            if (!isGm && GM_ONLY_PAGES.has(sp)) return '';
             const active = sp === p;
-            const isHit = matchedPages && matchedPages.includes(sp);
-            return `
-              <button type="button" data-rb-action="goto-page" data-page="${sp}" class="text-[11px] px-2 py-0.5 rounded border transition-colors cursor-pointer ${active ? 'bg-amber-950/75 border-amber-400/70 text-amber-200 font-bold' : isHit ? 'bg-emerald-950/45 border-emerald-500/50 text-emerald-200 font-semibold' : 'bg-[#160b0e] border-[#3f2027] text-stone-400 hover:text-stone-200 hover:border-amber-500/40'}">
-                p. ${sp}${isHit ? ' •' : ''}
-              </button>`;
+            return `<button type="button" data-rb-action="goto-page" data-page="${sp}" class="text-[11px] px-2 py-0.5 rounded border transition-colors cursor-pointer ${active ? 'bg-amber-950/75 border-amber-400/70 text-amber-200 font-bold' : 'bg-[#160b0e] border-[#3f2027] text-stone-400 hover:text-stone-200 hover:border-amber-500/40'}">p. ${sp}</button>`;
           }).join('')}
         </div>`
       : '';
 
     return `
-      <div class="rounded-xl border border-[#3f2027] bg-[#160b0e]/90 overflow-hidden space-y-0" data-rulebook-viewer="1">
-        <div class="px-3.5 py-2.5 bg-[#211216] border-b border-[#3f2027] flex flex-wrap items-center justify-between gap-2">
-          <div class="flex items-center gap-2">
-            <i data-lucide="book-open" class="w-4 h-4 text-amber-300"></i>
-            <span class="text-xs font-bold text-amber-200">Official Rulebook Page ${p} / ${TOTAL_RULEBOOK_PAGES}</span>
-          </div>
-          <div class="flex flex-wrap items-center gap-1.5">
-            <button type="button" data-rb-action="prev-page" ${hasPrev ? '' : 'disabled'} class="text-xs px-2.5 py-1 rounded-lg border border-[#3f2027] bg-[#160b0e] text-stone-200 hover:border-amber-500/50 disabled:opacity-40 cursor-pointer">◀ Prev</button>
-            <div class="inline-flex items-center gap-1 text-xs text-stone-400">
-              <span>Go to</span>
-              <input id="rulebook-page-jump" type="number" min="1" max="${TOTAL_RULEBOOK_PAGES}" value="${p}" class="w-14 text-center text-xs px-1.5 py-1 rounded-lg bg-[#160b0e] border border-[#3f2027] text-stone-100 focus:outline-none focus:border-amber-500/50" aria-label="Jump to rulebook page" />
-            </div>
-            <button type="button" data-rb-action="next-page" ${hasNext ? '' : 'disabled'} class="text-xs px-2.5 py-1 rounded-lg border border-[#3f2027] bg-[#160b0e] text-stone-200 hover:border-amber-500/50 disabled:opacity-40 cursor-pointer">Next ▶</button>
-            ${!isLocked ? `<button type="button" data-rb-action="zoom-page" data-page="${p}" class="text-xs px-2.5 py-1 rounded-lg border border-amber-500/40 bg-amber-950/35 text-amber-200 hover:border-amber-400 cursor-pointer inline-flex items-center gap-1" title="Open full-size zoom"><i data-lucide="maximize-2" class="w-3.5 h-3.5"></i><span>Zoom</span></button>` : ''}
-          </div>
-        </div>
+      <div class="space-y-3" data-rulebook-root="1">
+        <!-- Sleek 2-Row Reader Toolbar -->
+        <div class="card-surface border border-[#3f2027] rounded-xl p-3 space-y-2.5">
+          <!-- Row 1: Chapter Jump + Search -->
+          <div class="flex flex-wrap items-center gap-2">
+            <select
+              id="rulebook-section-select"
+              aria-label="Select rulebook chapter"
+              class="flex-1 min-w-[210px] text-xs sm:text-sm px-2.5 py-1.5 rounded-lg bg-[#160b0e] border border-[#3f2027] text-stone-100 focus:outline-none focus:border-amber-500/50"
+            >
+              ${selectOptionsHtml}
+            </select>
 
-        ${sectionPills ? `<div class="px-3.5 py-2 bg-[#1a0d11] border-b border-[#3f2027]/70 flex flex-wrap items-center gap-2"><span class="text-[10px] uppercase tracking-wider text-stone-400 font-semibold">Section Pages:</span>${sectionPills}</div>` : ''}
-
-        <div class="p-3 sm:p-4 flex justify-center bg-[#0f080a]">
-          ${isLocked ? `
-            <div class="py-12 px-6 text-center space-y-2 max-w-md">
-              <div class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-red-950/60 border border-red-500/45 text-red-300">
-                <i data-lucide="lock" class="w-5 h-5"></i>
-              </div>
-              <div class="text-sm font-bold text-stone-100">GM-Only Spoiler Page (p. ${p})</div>
-              <p class="text-xs text-stone-400">Appendix E (Treasure Index) and Appendix F (Monster Imbuement) are spoiler-protected in Player View.</p>
-            </div>
-          ` : `
-            <img
-              src="${esc(getPageImageSrc(p))}"
-              alt="Official Gloomhaven Second Edition Rulebook — Page ${p}"
-              data-rb-action="zoom-page"
-              data-page="${p}"
-              loading="lazy"
-              class="w-full max-w-[760px] rounded-lg border border-[#3f2027] shadow-2xl cursor-pointer bg-[#160b0e]"
-            />
-          `}
-        </div>
-      </div>
-    `;
-  }
-
-  function renderSectionDetail(sec, query, matchedPages, isGm, options) {
-    const opts = options || {};
-    if (!sec) {
-      return `
-        <div class="card-surface border border-[#3f2027] rounded-xl p-8 text-center text-sm text-stone-400">
-          Select a rulebook section on the left to read its rules and official pages.
-        </div>`;
-    }
-
-    const secPages = getSectionPages(sec);
-    const activePage = opts.pageOverride || (secPages.includes(rbState.activePage) ? rbState.activePage : (matchedPages && matchedPages.length ? matchedPages[0] : (secPages[0] || 1)));
-
-    return `
-      <div class="card-surface border border-[#3f2027] rounded-xl p-4 sm:p-5 space-y-4" data-rulebook-detail="${esc(sec.id)}">
-        <div class="flex flex-wrap items-start justify-between gap-2 pb-3 border-b border-[#3f2027]/80">
-          <div class="space-y-1">
-            <div class="flex flex-wrap items-center gap-2">
-              <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded border ${sec.gmOnly ? 'border-red-500/45 bg-red-950/50 text-red-200' : 'border-amber-500/40 bg-amber-950/35 text-amber-200'}">${sec.gmOnly ? 'GM Spoiler' : esc(sec.quickTag || sec.category)}</span>
-              <span class="text-xs font-semibold text-stone-400">${esc(sec.pages)}</span>
-              ${matchedPages && matchedPages.length ? `<span class="text-[11px] px-2 py-0.5 rounded border border-emerald-500/40 bg-emerald-950/35 text-emerald-200 font-medium">Search hit: ${matchedPages.slice(0, 5).map((p) => `p. ${p}`).join(', ')}</span>` : ''}
-            </div>
-            <h3 class="text-lg font-bold text-stone-100 leading-snug">${esc(sec.title)}</h3>
-          </div>
-        </div>
-
-        <p class="text-sm text-stone-300 leading-relaxed">${esc(sec.summary)}</p>
-
-        ${renderTablesHtml(sec.tables)}
-
-        ${opts.compactModal ? `
-          ${secPages.length ? `
-            <details class="rounded-xl border border-[#3f2027] bg-[#160b0e]/75 p-3">
-              <summary class="text-xs font-semibold text-amber-200/90 hover:text-amber-200 cursor-pointer select-none flex items-center justify-between gap-2 list-none">
-                <span>View Intact Official Rulebook Page (${esc(sec.pages)})</span>
-                <span class="text-[11px] text-stone-400">Toggle Image</span>
-              </summary>
-              <div class="mt-3 flex flex-col items-center gap-3">
-                ${secPages.slice(0, 2).map((p) => (!isGm && GM_ONLY_PAGES.has(p)) ? '' : `
-                  <div class="w-full space-y-1">
-                    <div class="text-[10px] uppercase tracking-wider text-stone-400 font-semibold">Page ${p}</div>
-                    <img src="${esc(getPageImageSrc(p))}" alt="GH2e Rulebook Page ${p}" loading="lazy" class="w-full rounded-lg border border-[#3f2027]" />
-                  </div>
-                `).join('')}
-              </div>
-            </details>
-          ` : ''}
-        ` : renderPageViewerHtml(activePage, secPages, matchedPages, isGm)}
-      </div>
-    `;
-  }
-
-  function renderRulebookSubTab(isGm) {
-    const allSections = getSections(isGm);
-    const CATEGORIES = [
-      { id: 'all', label: 'All' },
-      { id: 'setup', label: 'Setup & Flow' },
-      { id: 'combat', label: 'Combat & Conditions' },
-      { id: 'monsters', label: 'Monsters & AI' },
-      { id: 'campaign', label: 'Campaign & City' },
-      { id: 'appendices', label: 'Appendices' }
-    ];
-    if (isGm) {
-      CATEGORIES.push({ id: 'spoilers', label: 'GM Spoilers' });
-    } else if (rbState.category === 'spoilers') {
-      rbState.category = 'all';
-    }
-
-    const QUICK_JUMPS = [
-      { id: 'scenario-level-battle-goals', label: 'Scenario Level (p. 15)', page: 15 },
-      { id: 'conditions-heal-damage', label: 'Conditions (pp. 26–27)', page: 26 },
-      { id: 'monster-turns-focus-ai', label: 'Monster Focus (p. 39)', page: 39 },
-      { id: 'character-turns-resting', label: 'Resting & Exhaustion (p. 36)', page: 36 },
-      { id: 'campaign-overview-prosperity', label: 'Prosperity Items (p. 52)', page: 52 },
-      { id: 'appendix-d-enhancements', label: 'Enhancement Costs (p. 65)', page: 65 }
-    ];
-    if (isGm) {
-      QUICK_JUMPS.push({ id: 'appendix-e-treasure-index', label: 'Treasures 01–79 (GM)', page: 66 });
-      QUICK_JUMPS.push({ id: 'appendix-f-monster-imbuement', label: 'Imbuement (GM)', page: 67 });
-    }
-
-    const filteredEntries = allSections
-      .filter((sec) => rbState.category === 'all' || sec.category === rbState.category)
-      .map((sec) => ({ sec, ...sectionMatchesQuery(sec, rbState.query) }))
-      .filter((entry) => entry.matched);
-
-    let selectedEntry = filteredEntries.find((e) => e.sec.id === rbState.selectedId) || filteredEntries[0] || null;
-    if (selectedEntry) {
-      rbState.selectedId = selectedEntry.sec.id;
-      const secPages = getSectionPages(selectedEntry.sec);
-      if (secPages.length && !secPages.includes(rbState.activePage) && !(rbState.activePage >= 1 && rbState.activePage <= TOTAL_RULEBOOK_PAGES && rbState._manualPage)) {
-        rbState.activePage = (selectedEntry.matchedPages && selectedEntry.matchedPages.length)
-          ? selectedEntry.matchedPages[0]
-          : secPages[0];
-      }
-      rbState._manualPage = false;
-    }
-
-    return `
-      <div class="space-y-4" data-rulebook-root="1">
-        <!-- Search, Quick Jumps & Category Filter Card -->
-        <div class="card-surface border border-[#3f2027] rounded-xl p-4 space-y-3">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div class="relative flex-1 min-w-[220px]">
+            <div class="flex items-center gap-1.5 flex-1 min-w-[200px]">
               <input
                 id="rulebook-search-input"
                 type="search"
                 value="${esc(rbState.query)}"
-                placeholder="Search all 74 pages (e.g. Ward, Focus, Short Rest, Pierce, Prosperity)..."
-                class="w-full text-xs sm:text-sm px-3 py-2 rounded-lg bg-[#160b0e] border border-[#3f2027] text-stone-100 placeholder-stone-500 focus:outline-none focus:border-amber-500/50"
+                placeholder="Search 74 pages (Ward, Focus, Rest)..."
+                class="w-full text-xs sm:text-sm px-2.5 py-1.5 rounded-lg bg-[#160b0e] border border-[#3f2027] text-stone-100 placeholder-stone-500 focus:outline-none focus:border-amber-500/50"
               />
+              ${q ? `<button type="button" data-rb-action="clear-search" class="text-xs px-2 py-1.5 rounded-lg border border-[#3f2027] bg-[#211216] text-stone-300 hover:text-amber-200 cursor-pointer shrink-0">Clear</button>` : ''}
             </div>
-            ${rbState.query ? `<button type="button" data-rb-action="clear-search" class="text-xs px-2.5 py-2 rounded-lg border border-[#3f2027] bg-[#211216] text-stone-300 hover:text-amber-200 cursor-pointer">Clear</button>` : ''}
-            <span class="text-xs text-stone-400 shrink-0">${filteredEntries.length} / ${allSections.length} sections · 74 intact pages</span>
           </div>
 
-          <div class="flex flex-wrap items-center gap-1.5">
-            ${CATEGORIES.map((cat) => {
-              const active = rbState.category === cat.id;
-              return `
-                <button type="button" data-rb-action="category" data-category="${esc(cat.id)}" class="text-xs px-2.5 py-1 rounded-lg border transition-colors cursor-pointer ${active ? 'bg-red-900/45 text-amber-200 border-amber-500/50 font-semibold' : 'bg-[#160b0e] text-stone-300 border-[#3f2027] hover:border-amber-500/40'}">
-                  ${esc(cat.label)}
-                </button>`;
-            }).join('')}
+          <!-- Row 2: Page Flip + Page Jump + Zoom + Optional Quick Table Toggle -->
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#3f2027]/70">
+            <div class="flex items-center gap-1.5">
+              <button type="button" data-rb-action="prev-page" ${hasPrev ? '' : 'disabled'} class="text-xs px-2.5 py-1 rounded-lg border border-[#3f2027] bg-[#160b0e] text-stone-200 hover:border-amber-500/50 disabled:opacity-40 cursor-pointer">◀ Prev</button>
+              <div class="inline-flex items-center gap-1 text-xs text-stone-400">
+                <span>Page</span>
+                <input id="rulebook-page-jump" type="number" min="1" max="${TOTAL_RULEBOOK_PAGES}" value="${p}" class="w-14 text-center text-xs px-1.5 py-1 rounded-lg bg-[#160b0e] border border-[#3f2027] text-stone-100 focus:outline-none focus:border-amber-500/50" aria-label="Jump to rulebook page" />
+                <span>/ ${TOTAL_RULEBOOK_PAGES}</span>
+              </div>
+              <button type="button" data-rb-action="next-page" ${hasNext ? '' : 'disabled'} class="text-xs px-2.5 py-1 rounded-lg border border-[#3f2027] bg-[#160b0e] text-stone-200 hover:border-amber-500/50 disabled:opacity-40 cursor-pointer">Next ▶</button>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button type="button" data-rb-action="goto-page" data-page="2" class="text-xs px-2.5 py-1 rounded-lg border border-[#3f2027] bg-[#160b0e] text-stone-300 hover:text-amber-200 hover:border-amber-500/40 cursor-pointer">ToC (p. 2)</button>
+              ${hasTables ? `
+                <button type="button" data-rb-action="toggle-tables" class="text-xs px-2.5 py-1 rounded-lg border transition-colors cursor-pointer ${rbState.showTables ? 'bg-red-900/45 border-amber-500/50 text-amber-200 font-semibold' : 'bg-[#160b0e] border-[#3f2027] text-stone-300 hover:text-amber-200 hover:border-amber-500/40'}">
+                  ${rbState.showTables ? 'Hide Quick Table' : 'Quick Table'}
+                </button>` : ''}
+              ${!isLocked ? `
+                <button type="button" data-rb-action="zoom-page" data-page="${p}" class="text-xs px-2.5 py-1 rounded-lg border border-amber-500/40 bg-amber-950/35 text-amber-200 hover:border-amber-400 cursor-pointer inline-flex items-center gap-1" title="Full-screen zoom">
+                  <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i>
+                  <span>Zoom</span>
+                </button>` : ''}
+            </div>
           </div>
 
-          <div class="flex flex-wrap items-center gap-1.5 pt-1 border-t border-[#3f2027]/70">
-            <span class="text-[10px] uppercase tracking-wider text-stone-400 font-semibold mr-1">Quick Reference:</span>
-            ${QUICK_JUMPS.map((q) => `
-              <button type="button" data-rb-action="quick-jump" data-id="${esc(q.id)}" data-page="${q.page}" class="text-[11px] px-2 py-0.5 rounded border border-[#3f2027] bg-[#211216] text-amber-200/90 hover:border-amber-500/50 transition-colors cursor-pointer">
-                ${esc(q.label)}
-              </button>
-            `).join('')}
-          </div>
+          <!-- Dynamic Search Matches Strip (Only visible while searching) -->
+          ${q ? `
+            <div class="pt-2 border-t border-[#3f2027]/70 space-y-1.5">
+              <div class="text-[11px] text-stone-400">${searchMatches.length} matching ${searchMatches.length === 1 ? 'section' : 'sections'} for <span class="text-amber-200 font-semibold">"${esc(q)}"</span>:</div>
+              ${searchMatches.length ? `
+                <div class="flex flex-wrap items-center gap-1.5">
+                  ${searchMatches.map(({ sec, matchedPages }) => {
+                    const hitPage = (matchedPages && matchedPages.length) ? matchedPages[0] : (getSectionPages(sec)[0] || 1);
+                    const active = currentSec && currentSec.id === sec.id;
+                    return `
+                      <button type="button" data-rb-action="search-jump" data-id="${esc(sec.id)}" data-page="${hitPage}" class="text-xs px-2.5 py-1 rounded-lg border transition-colors cursor-pointer ${active ? 'bg-amber-950/60 border-amber-400/70 text-amber-200 font-semibold' : 'bg-[#160b0e] border-[#3f2027] text-stone-300 hover:border-amber-500/45'}">
+                        ${esc(sec.quickTag || sec.title)} <span class="text-[10px] text-emerald-300 ml-1">${matchedPages && matchedPages.length ? matchedPages.slice(0, 3).map((mp) => `p.${mp}`).join(', ') : esc(sec.pages)}</span>
+                      </button>`;
+                  }).join('')}
+                </div>
+              ` : `<div class="text-xs text-stone-500">No matches found. Try another keyword.</div>`}
+            </div>
+          ` : ''}
         </div>
 
-        <!-- Two-Pane Rulebook Reader -->
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-          <div class="lg:col-span-4 space-y-1.5 max-h-[720px] overflow-y-auto pr-1" data-rulebook-list="1">
-            ${filteredEntries.length ? filteredEntries.map(({ sec, matchedPages }) => {
-              const active = selectedEntry && selectedEntry.sec.id === sec.id;
-              return `
-                <button type="button" data-rb-action="select" data-id="${esc(sec.id)}" class="w-full text-left rounded-xl border p-3 transition-colors cursor-pointer ${active ? 'bg-red-900/35 border-amber-500/55 text-amber-100' : 'card-surface border-[#3f2027] hover:border-amber-500/40 text-stone-300'}">
-                  <div class="flex items-center justify-between gap-2">
-                    <span class="text-[10px] font-bold uppercase tracking-wider ${sec.gmOnly ? 'text-red-300' : 'text-amber-400/85'}">${sec.gmOnly ? 'GM Spoiler' : esc(sec.quickTag || sec.category)}</span>
-                    <span class="text-[11px] text-stone-400 shrink-0">${esc(sec.pages)}</span>
-                  </div>
-                  <div class="text-xs sm:text-sm font-semibold mt-1 leading-snug ${active ? 'text-stone-100' : 'text-stone-200'}">${esc(sec.title)}</div>
-                  ${matchedPages && matchedPages.length ? `<div class="text-[10px] text-emerald-300 mt-1">Matches: ${matchedPages.slice(0, 4).map((p) => `p. ${p}`).join(', ')}</div>` : ''}
-                </button>`;
-            }).join('') : `
-              <div class="rounded-xl border border-dashed border-[#3f2027] p-6 text-center text-xs text-stone-400">
-                No rulebook sections match "${esc(rbState.query)}".
-              </div>`}
+        <!-- Optional Quick Table Drawer (only shown when toggled) -->
+        ${hasTables && rbState.showTables ? `
+          <div class="space-y-3" data-rulebook-tables="1">
+            ${renderTablesHtml(currentSec.tables)}
           </div>
+        ` : ''}
 
-          <div class="lg:col-span-8">
-            ${renderSectionDetail(selectedEntry ? selectedEntry.sec : null, rbState.query, selectedEntry ? selectedEntry.matchedPages : [], isGm, { pageOverride: rbState.activePage })}
+        <!-- Hero Intact Official Rulebook Page -->
+        <div class="rounded-xl border border-[#3f2027] bg-[#0f080a] overflow-hidden" data-rulebook-viewer="1">
+          ${sectionPillsHtml ? `
+            <div class="px-3.5 py-2 bg-[#1a0d11] border-b border-[#3f2027]/70 flex flex-wrap items-center justify-between gap-2">
+              <span class="text-xs font-semibold text-stone-200 truncate">${esc(currentSec ? currentSec.title : `Page ${p}`)}</span>
+              ${sectionPillsHtml}
+            </div>
+          ` : ''}
+
+          <div class="p-2 sm:p-4 flex justify-center">
+            ${isLocked ? `
+              <div class="py-12 px-6 text-center space-y-2 max-w-md">
+                <div class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-red-950/60 border border-red-500/45 text-red-300">
+                  <i data-lucide="lock" class="w-5 h-5"></i>
+                </div>
+                <div class="text-sm font-bold text-stone-100">GM-Only Spoiler Page (p. ${p})</div>
+                <p class="text-xs text-stone-400">Appendix E (Treasure Index) and Appendix F (Monster Imbuement) are spoiler-protected in Player View.</p>
+              </div>
+            ` : `
+              <img
+                src="${esc(getPageImageSrc(p))}"
+                alt="Official Gloomhaven Second Edition Rulebook — Page ${p}"
+                data-rb-action="zoom-page"
+                data-page="${p}"
+                loading="lazy"
+                class="w-full max-w-[820px] rounded-lg border border-[#3f2027] shadow-2xl cursor-pointer bg-[#160b0e]"
+              />
+            `}
           </div>
         </div>
       </div>
@@ -356,7 +310,7 @@
             <button type="button" id="rulebook-zoom-close" class="px-2.5 py-1 rounded-lg border border-[#3f2027] bg-[#160b0e] text-xs text-stone-200 hover:text-amber-200 cursor-pointer">Close ✕</button>
           </div>
           <div class="overflow-y-auto max-h-[84vh] w-full flex justify-center">
-            <img id="rulebook-zoom-img" src="" alt="" class="w-full max-w-[960px] rounded-xl border border-[#3f2027] shadow-2xl" />
+            <img id="rulebook-zoom-img" src="" alt="" class="w-full max-w-[980px] rounded-xl border border-[#3f2027] shadow-2xl" />
           </div>
         </div>
       `;
@@ -379,11 +333,6 @@
     lb.classList.add('flex');
   }
 
-  function findSectionForPage(pageNum, isGm) {
-    const sections = getSections(isGm);
-    return sections.find((sec) => getSectionPages(sec).includes(pageNum)) || null;
-  }
-
   function bindRulebookEvents(container, isGm) {
     if (!container) return;
     const root = container.querySelector('[data-rulebook-root="1"]');
@@ -393,26 +342,16 @@
       const btn = e.target.closest('[data-rb-action]');
       if (!btn) return;
       const action = btn.dataset.rbAction;
-      if (action === 'category') {
-        rbState.category = btn.dataset.category || 'all';
-        if (typeof window.renderBooksView === 'function') window.renderBooksView();
-      } else if (action === 'select') {
-        rbState.selectedId = btn.dataset.id;
-        const sec = getSections(isGm).find((s) => s.id === rbState.selectedId);
-        const pages = getSectionPages(sec);
-        const matchInfo = sectionMatchesQuery(sec, rbState.query);
-        rbState.activePage = (matchInfo.matchedPages && matchInfo.matchedPages.length) ? matchInfo.matchedPages[0] : (pages[0] || rbState.activePage);
-        rbState._manualPage = true;
-        if (typeof window.renderBooksView === 'function') window.renderBooksView();
-      } else if (action === 'quick-jump') {
-        rbState.category = 'all';
+      if (action === 'clear-search') {
         rbState.query = '';
+        if (typeof window.renderBooksView === 'function') window.renderBooksView();
+      } else if (action === 'toggle-tables') {
+        rbState.showTables = !rbState.showTables;
+        if (typeof window.renderBooksView === 'function') window.renderBooksView();
+      } else if (action === 'search-jump') {
         rbState.selectedId = btn.dataset.id;
         rbState.activePage = Number(btn.dataset.page) || 1;
         rbState._manualPage = true;
-        if (typeof window.renderBooksView === 'function') window.renderBooksView();
-      } else if (action === 'clear-search') {
-        rbState.query = '';
         if (typeof window.renderBooksView === 'function') window.renderBooksView();
       } else if (action === 'goto-page') {
         const p = Math.max(1, Math.min(TOTAL_RULEBOOK_PAGES, Number(btn.dataset.page) || 1));
@@ -430,15 +369,24 @@
         rbState.activePage = nextP;
         rbState._manualPage = true;
         const sec = findSectionForPage(nextP, isGm);
-        if (sec) {
-          rbState.category = 'all';
-          rbState.selectedId = sec.id;
-        }
+        if (sec) rbState.selectedId = sec.id;
         if (typeof window.renderBooksView === 'function') window.renderBooksView();
       } else if (action === 'zoom-page') {
         openZoomLightbox(Number(btn.dataset.page) || rbState.activePage, isGm);
       }
     });
+
+    const sel = root.querySelector('#rulebook-section-select');
+    if (sel) {
+      sel.addEventListener('change', (e) => {
+        rbState.selectedId = e.target.value;
+        const sec = getSections(isGm).find((s) => s.id === rbState.selectedId);
+        const pages = getSectionPages(sec);
+        if (pages.length) rbState.activePage = pages[0];
+        rbState._manualPage = true;
+        if (typeof window.renderBooksView === 'function') window.renderBooksView();
+      });
+    }
 
     const inp = root.querySelector('#rulebook-search-input');
     if (inp) {
@@ -461,10 +409,7 @@
         rbState.activePage = p;
         rbState._manualPage = true;
         const sec = findSectionForPage(p, isGm);
-        if (sec) {
-          rbState.category = 'all';
-          rbState.selectedId = sec.id;
-        }
+        if (sec) rbState.selectedId = sec.id;
         if (typeof window.renderBooksView === 'function') window.renderBooksView();
       });
     }
@@ -482,6 +427,48 @@
     if (typeof window !== 'undefined' && window.EX_CINERIBUS_ROLE === 'player') return false;
     if (typeof window !== 'undefined' && window.EX_CINERIBUS_ROLE === 'gm') return true;
     return typeof IS_GM !== 'undefined' ? Boolean(IS_GM) : Boolean(document.getElementById('gm-tools-btn'));
+  }
+
+  function renderModalDetail(sec, matchedPages, isGm) {
+    if (!sec) {
+      return `<div class="card-surface border border-[#3f2027] rounded-xl p-6 text-center text-sm text-stone-400">No matching rulebook section found.</div>`;
+    }
+    const secPages = getSectionPages(sec);
+    return `
+      <div class="card-surface border border-[#3f2027] rounded-xl p-4 sm:p-5 space-y-4">
+        <div class="flex flex-wrap items-start justify-between gap-2 pb-2.5 border-b border-[#3f2027]/80">
+          <div class="space-y-1">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded border ${sec.gmOnly ? 'border-red-500/45 bg-red-950/50 text-red-200' : 'border-amber-500/40 bg-amber-950/35 text-amber-200'}">${sec.gmOnly ? 'GM Spoiler' : esc(sec.quickTag || sec.category)}</span>
+              <span class="text-xs font-semibold text-stone-400">${esc(sec.pages)}</span>
+              ${matchedPages && matchedPages.length ? `<span class="text-[11px] px-2 py-0.5 rounded border border-emerald-500/40 bg-emerald-950/35 text-emerald-200 font-medium">Matches: ${matchedPages.slice(0, 5).map((p) => `p. ${p}`).join(', ')}</span>` : ''}
+            </div>
+            <h3 class="text-base sm:text-lg font-bold text-stone-100 leading-snug">${esc(sec.title)}</h3>
+          </div>
+        </div>
+
+        <p class="text-sm text-stone-300 leading-relaxed">${esc(sec.summary)}</p>
+
+        ${renderTablesHtml(sec.tables)}
+
+        ${secPages.length ? `
+          <details class="rounded-xl border border-[#3f2027] bg-[#160b0e]/75 p-3">
+            <summary class="text-xs font-semibold text-amber-200/90 hover:text-amber-200 cursor-pointer select-none flex items-center justify-between gap-2 list-none">
+              <span>View Intact Official Rulebook Page (${esc(sec.pages)})</span>
+              <span class="text-[11px] text-stone-400">Toggle Image</span>
+            </summary>
+            <div class="mt-3 flex flex-col items-center gap-3">
+              ${secPages.slice(0, 2).map((p) => (!isGm && GM_ONLY_PAGES.has(p)) ? '' : `
+                <div class="w-full space-y-1">
+                  <div class="text-[10px] uppercase tracking-wider text-stone-400 font-semibold">Page ${p}</div>
+                  <img src="${esc(getPageImageSrc(p))}" alt="GH2e Rulebook Page ${p}" loading="lazy" class="w-full rounded-lg border border-[#3f2027]" />
+                </div>
+              `).join('')}
+            </div>
+          </details>
+        ` : ''}
+      </div>
+    `;
   }
 
   function renderCombatRulesModalContent(modal) {
@@ -541,7 +528,7 @@
         ` : ''}
 
         <div class="max-h-[60vh] overflow-y-auto pr-1">
-          ${renderSectionDetail(active ? active.sec : null, modalState.query, active ? active.matchedPages : [], isGm, { compactModal: true })}
+          ${renderModalDetail(active ? active.sec : null, active ? active.matchedPages : [], isGm)}
         </div>
       </div>
     `;
@@ -635,7 +622,6 @@
     if (inp) inp.focus();
   }
 
-  // Wire Combat header Quick Rules button cleanly via document delegation
   document.addEventListener('click', (e) => {
     const btn = e.target.closest('#combat-quick-rules-btn');
     if (!btn) return;

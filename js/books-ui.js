@@ -54,6 +54,7 @@
       tabs.push({ id: 'sections', label: 'Section Book', icon: 'scroll-text' });
     }
     tabs.push({ id: 'events', label: 'Road & City Events', icon: 'layers' });
+    tabs.push({ id: 'rulebook', label: 'Rulebook', icon: 'book-open' });
     if (isGm) {
       tabs.push({ id: 'audit', label: 'Alignment Audit', icon: 'shield' });
     }
@@ -1228,10 +1229,12 @@
     if (uiState.subTab === 'scenarios') bodyHtml = renderScenarioBookView(isGm);
     else if (uiState.subTab === 'sections' && isGm) bodyHtml = renderSectionBookView(isGm);
     else if (uiState.subTab === 'events') bodyHtml = renderEventsView(isGm);
+    else if (uiState.subTab === 'rulebook' && typeof window.renderRulebookSubTab === 'function') bodyHtml = window.renderRulebookSubTab(isGm);
     else if (uiState.subTab === 'audit' && isGm) bodyHtml = renderAuditView();
 
     container.innerHTML = `<div class="space-y-4">${renderHeader(summary, isGm)}${bodyHtml}</div>`;
     bindBooksEvents(container, isGm);
+    if (uiState.subTab === 'rulebook' && typeof window.bindRulebookEvents === 'function') window.bindRulebookEvents(container, isGm);
 
     if (window.lucide && typeof window.lucide.createIcons === 'function') {
       window.lucide.createIcons();

@@ -372,7 +372,25 @@ async function runTests() {
           throw new Error('GM Alignment Audit table did not render expected rows');
         }
       }
-      console.log('  [PASS] Books & Events tab sweep passed (Scenario Book, Section Book, Road/City Events, Spoiler Gating)');
+      // Rulebook sub-tab verification (player spoiler-gating + GM spoiler access)
+      await page.locator('[data-books-subtab="rulebook"]').click();
+      await page.waitForTimeout(150);
+      const rbText = await page.locator('#books-container').innerText();
+      if (!rbText.includes('Safeguard') || !rbText.includes('Ward') || !rbText.includes('Scenario Level')) {
+        throw new Error(`${entry.file}: Reference > Rulebook missing expected Conditions or Scenario Level quick reference`);
+      }
+      if (!entry.isMaster && (rbText.includes('Appendix E: Treasure Index') || rbText.includes('Appendix F: Monster Imbuement'))) {
+        throw new Error('Player player.html leaked GM-only Rulebook spoiler appendices (E/F)');
+      }
+      if (entry.isMaster) {
+        await page.locator('[data-rb-action="category"][data-category="spoilers"]').click();
+        await page.waitForTimeout(100);
+        const gmRbText = await page.locator('#books-container').innerText();
+        if (!gmRbText.includes('Appendix E: Treasure Index') || !gmRbText.includes('Appendix F: Monster Imbuement')) {
+          throw new Error('Master index.html missing GM Spoiler appendices E/F in Rulebook');
+        }
+      }
+      console.log('  [PASS] Reference tab sweep passed (Scenario Book, Section Book, Road/City Events, Rulebook, Spoiler Gating)');
 
       console.log(`  [PASS] Full-app tab sweep passed (Flowchart ${fcSvgNodes} nodes, Lore: Guilds ${guildCards} / People ${figCards} / Locations ${locCards}, Achievements, Story artwork, Builder)`);
 
@@ -385,6 +403,18 @@ async function runTests() {
       if (hasCombat) {
         await openTab(page, 'combat');
         await page.waitForTimeout(300);
+        // Combat Quick-Rules overlay modal check
+        const rulesBtn = page.locator('#combat-quick-rules-btn');
+        if (await rulesBtn.count()) {
+          await rulesBtn.click();
+          await page.waitForTimeout(120);
+          const modalText = await page.locator('#combat-rules-modal').innerText();
+          if (!modalText.includes('GH2e Quick Rules Lookup') || !modalText.includes('Safeguard')) {
+            throw new Error('Combat Quick-Rules modal did not render expected GH2e rules');
+          }
+          await page.locator('#combat-rules-modal-close').click();
+          await page.waitForTimeout(80);
+        }
         await page.selectOption('#combat-scenario-select', '43');
         await page.waitForTimeout(400);
 

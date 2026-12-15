@@ -2,17 +2,19 @@
 
 > **Source of Truth for `#roadmap`:** This file in `main` holds the canonical, always-current milestone checklist so `#roadmap` stays accurate in any chat or environment. Update `ROADMAP.md` alongside `README.md` on every milestone or release patch.
 
-- **Live Branch / Commit:** `main` (`ExC-v72-official-rulebook-patch` pending push over `b7c2708`)
+- **Live Branch / Commit:** `main` @ `32f87e4` (`ExC-v72-official-rulebook-patch`)
 - **Active Shell Version:** `ex-cineribus-shell-v72` (`sw.js`)
 - **Last Updated:** 2026-12-15
 
 ## Next Up — Playtesting QoL & UX Milestones (Ordered Least → Heaviest Workload)
 
-- [ ] **1. Achievements Tab — Redundancy Audit & Narrow Scope** *(Light–Medium)*
+- [ ] **1. Rulebook Pages & Combat Quick-Rules — Fine-Tune & Cleanup** *(Light)*
+  - Fine-tune the Reference > Rulebook 74-page viewer UX (page readability, zoom/navigation polish, section-to-page alignment, and search-hit presentation) and polish the Combat Quick-Rules overlay modal based on table playtesting.
+- [ ] **2. Achievements Tab — Redundancy Audit & Narrow Scope** *(Light–Medium)*
   - Audit `view-achievements` against the **Reference** tab, remove duplicate Road/City Event feeds, and focus the tab strictly on **Achievements** and **Character Milestones** (including tab label and `tests/verify-browser.mjs` updates).
-- [ ] **2. World Map Tab — Touchscreen Functionality** *(Medium–Heavy)*
+- [ ] **3. World Map Tab — Touchscreen Functionality** *(Medium–Heavy)*
   - Add mobile/tablet touch gestures (1-finger pan, 2-finger pinch-to-zoom, tap-vs-drag pin disambiguation, proper `touch-action` handling) to `renderWorldMap()` without breaking desktop mouse controls.
-- [ ] **3. Combat Tab — Imbuement Functionality** *(Heaviest)*
+- [ ] **4. Combat Tab — Imbuement Functionality** *(Heaviest)*
   - Add GH2e Imbuement mechanics and UI (referencing Rulebook Appendix F, p. 67) to the Combat engine (`js/combat.js`, `js/combat-ux.js`, `js/views-and-events.js`) with full undo/redo, persistence, round/reset handling, and Playwright E2E coverage.
 
 ## Content Ingestion & Long-Term Milestones
@@ -27,8 +29,8 @@
 
 ## Completed & Live Milestones
 
-- [x] **`v72` — Official 74-Page GH2e Rulebook & Combat Quick-Rules:** Added searchable **Rulebook** sub-tab inside **Reference** (`js/rulebook-ui.js` + `data/rulebook-core.js`, `data/rulebook-campaign.js`, and GM-only `data/rulebook-gm-spoilers.js`) paired with all 74 intact rendered official WebP pages (`assets/rulebook/p01.webp`–`p74.webp`), zoom lightbox, verified quick-reference tables (Scenario Level, Conditions, Prosperity Items, Enhancement Costs), strict Player spoiler-gating on Appendices E & F (pp. 66–67), and a **Combat Quick-Rules** overlay button (`#combat-quick-rules-btn`) in the Combat top bar.
-- [x] **`v71` — Unified Lore Tab (Guilds & Factions · People of Interest · Locations):** Consolidated three separate tabs into one modular `js/lore-view.js` codex strictly scoped to rulebook background and scenario-timeline context (zero reputation tracking — Campaign Sheet is the sole mechanical source of truth). Added custom thematic SVGs for Sin-Ra Syndicate (Black Card), Temple of the Great Oak (Oak Tree), and The Vigil (Watchful Eye), affiliation/region filters, guild-to-person cross-links, legacy tab auto-migration, and updated E2E checks.
+- [x] **`v72` (`32f87e4`) — Official 74-Page GH2e Rulebook & Combat Quick-Rules:** Added searchable **Rulebook** sub-tab inside **Reference** (`js/rulebook-ui.js` + `data/rulebook-core.js`, `data/rulebook-campaign.js`, and GM-only `data/rulebook-gm-spoilers.js`) paired with all 74 intact rendered official WebP pages (`assets/rulebook/p01.webp`–`p74.webp`), zoom lightbox, verified quick-reference tables (Scenario Level, Conditions, Prosperity Items, Enhancement Costs), strict Player spoiler-gating on Appendices E & F (pp. 66–67), and a **Combat Quick-Rules** overlay button (`#combat-quick-rules-btn`) in the Combat top bar.
+- [x] **`v71` (`21c2dd8` / `b7c2708`) — Unified Lore Tab (Guilds & Factions · People of Interest · Locations):** Consolidated three separate tabs into one modular `js/lore-view.js` codex strictly scoped to rulebook background and scenario-timeline context (zero reputation tracking — Campaign Sheet is the sole mechanical source of truth). Added custom thematic SVGs for Sin-Ra Syndicate (Black Card), Temple of the Great Oak (Oak Tree), and The Vigil (Watchful Eye), affiliation/region filters, guild-to-person cross-links, legacy tab auto-migration, and updated E2E checks.
 - [x] **`v70` (`4a9b2f6`) — Combat Bottom-Bar Element Tracker:** Moved `#combat-elements-bar` into the sticky `#combat-bottom-bar` directly to the right of `#combat-amd-bar`, with E2E placement coverage in `tests/verify-browser.mjs`.
 - [x] **`v69` (`a11feef`) — Reference Tab UX & Player Spoiler-Gating:** Renamed Books → Reference; removed `Drawn` event state; added GM `Add to Deck` button; capped `Recent Activity` to last 3; stripped spoiler setup/section data from `player.html`; locked Player Campaign Sheet read-only and removed `#builder-show-locked`.
 - [x] **`v67`–`v68` — Road & City Events + Auto-Sync:** Full 100/100 City Events and 77/77 Road Events (including `RE-12` fix) with one-click Campaign Sheet & Deck auto-sync.

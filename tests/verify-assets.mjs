@@ -326,6 +326,18 @@ console.log('8. Checking Scenario Book, Section Book, Event Decks & X-Haven Comb
       }
     }
   }
+  let checkedChoiceLinks = 0;
+  for (const secKey of Object.keys(allSecs)) {
+    const sec = allSecs[secKey];
+    for (const ch of (sec.choices || [])) {
+      if (!ch || !ch.targetSection) continue;
+      checkedChoiceLinks++;
+      const target = booksCtx.window.ExCineribusBooks.normalizeSectionCode(ch.targetSection);
+      if (!allSecs[target]) {
+        fail(`Section Book link: § ${secKey} choice "${ch.label || ''}" points to missing section "${target}"`);
+      }
+    }
+  }
   for (const [deckLabel, dbObj] of [['Road', roadDb], ['City', cityDb]]) {
     for (const k of Object.keys(dbObj)) {
       const card = dbObj[k];
@@ -335,7 +347,7 @@ console.log('8. Checking Scenario Book, Section Book, Event Decks & X-Haven Comb
       }
     }
   }
-  ok(`Books & Combat alignment verified (${scVerified} full scenarios across ${scenarioBatchFiles.length} batch file(s), ${Object.keys(allSecs).length} verified sections, ${pendingSectionLinks} pending section links, ${Object.keys(roadDb).length} road + ${Object.keys(cityDb).length} city cards)`);
+  ok(`Books & Combat alignment verified (${scVerified} full scenarios across ${scenarioBatchFiles.length} batch file(s), ${Object.keys(allSecs).length} verified sections, ${pendingSectionLinks} pending section links, ${checkedChoiceLinks} cross-section choice links verified, ${Object.keys(roadDb).length} road + ${Object.keys(cityDb).length} city cards)`);
 }
 
 if (failures > 0) {

@@ -74,7 +74,7 @@
       eventsAdded: [],
       eventsRemoved: [],
       choices: [
-        { label: 'Secret scenario (Challenger’s Rift)', targetSection: '100.1' }
+        { label: 'Secret scenario (Challenger’s Rift — § 100.1)', targetSection: 'S' }
       ]
     },
     '119.4': {

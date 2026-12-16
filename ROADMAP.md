@@ -2,8 +2,8 @@
 
 > **Source of Truth for `#roadmap`:** This file in `main` holds the canonical, always-current milestone checklist so `#roadmap` stays accurate in any chat or environment. Update `ROADMAP.md` alongside `README.md` on every milestone or release patch.
 
-- **Live Branch / Commit:** `main` (`ExC-v73-rulebook-ux-patch`)
-- **Active Shell Version:** `ex-cineribus-shell-v73` (`sw.js`)
+- **Live Branch / Commit:** `main` (`ExC-v74-section-book-complete`)
+- **Active Shell Version:** `ex-cineribus-shell-v74` (`sw.js`)
 - **Last Updated:** 2026-12-15
 
 ## Next Up — Playtesting QoL & UX Milestones (Ordered Least → Heaviest Workload)
@@ -19,8 +19,8 @@
 
 ## Content Ingestion & Long-Term Milestones
 
-- [ ] **Verbatim Section Book Ingestion (`Reference` Tab — GM-Only)**
-  - Waiting on scanned physical GH2e Section Book PDF; ingest into GM-only `data/sections-book-01.js`+ (`data/sections-db.js`), cross-checked against `Lurkars/gloomhavensecretariat` (358 main campaign sections). Wire into `index.html` only (excluded from `player.html`), `sw.js`, `README.md`, and `ROADMAP.md`.
+- [x] **Verbatim Section Book Ingestion (`Reference` Tab — GM-Only)** *(Completed in `v74`)*
+  - All 137 pages of the official GH2e Section Book ingested verbatim across 13 modular GM-only batch files (`data/sections-book-01.js`–`13.js`, **583 verified sections**, `§§ 2.1–136.5`; p. 137 blank), wired into `index.html` only (strictly excluded from `player.html`) and cached in `sw.js`.
 - [ ] **Optional Puzzle Book Visual Viewer (`Reference` Tab)**
   - Spoiler-gated visual page viewer if physical Puzzle Book pages are scanned.
 - [ ] **Milestone 9 — Character Build & Level-Up Planner**
@@ -29,6 +29,7 @@
 
 ## Completed & Live Milestones
 
+- [x] **`v74` — Complete GM-Only Verbatim Section Book (pp. 1–137, 583 Sections):** Ingested the entire official Gloomhaven 2nd Edition Section Book verbatim across 13 modular GM-only data files (`data/sections-book-01.js`–`13.js`, covering `§§ 2.1–136.5` with visually verified GH2e condition, element, faction, item, and class icons). Wired into `index.html` only (strictly excluded from `player.html`), cached in `sw.js` (`ex-cineribus-shell-v74`), and verified with `node --check`, `tests/verify-assets.mjs`, and `tests/verify-browser.mjs`.
 - [x] **`v73` — Clean Book-First Rulebook Viewing Optimization:** Refactored `js/rulebook-ui.js` to remove the stacked 21-card section wall in favor of a compact 2-row book-first toolbar (grouped Chapter `<select>` dropdown + full-text Search input on Row 1; `Prev`, `Page [N] / 74` jump, `Next`, `ToC (p. 2)`, collapsible `Quick Table` toggle, and `Zoom` lightbox on Row 2) with the intact official rulebook page rendered immediately below. Preserved GM/Player spoiler gating on Appendices E & F (pp. 66–67) and updated `tests/verify-browser.mjs` E2E assertions.
 - [x] **`v72` (`32f87e4`) — Official 74-Page GH2e Rulebook & Combat Quick-Rules:** Added searchable **Rulebook** sub-tab inside **Reference** (`js/rulebook-ui.js` + `data/rulebook-core.js`, `data/rulebook-campaign.js`, and GM-only `data/rulebook-gm-spoilers.js`) paired with all 74 intact rendered official WebP pages (`assets/rulebook/p01.webp`–`p74.webp`), zoom lightbox, verified quick-reference tables (Scenario Level, Conditions, Prosperity Items, Enhancement Costs), strict Player spoiler-gating on Appendices E & F (pp. 66–67), and a **Combat Quick-Rules** overlay button (`#combat-quick-rules-btn`) in the Combat top bar.
 - [x] **`v71` (`21c2dd8` / `b7c2708`) — Unified Lore Tab (Guilds & Factions · People of Interest · Locations):** Consolidated three separate tabs into one modular `js/lore-view.js` codex strictly scoped to rulebook background and scenario-timeline context (zero reputation tracking — Campaign Sheet is the sole mechanical source of truth). Added custom thematic SVGs for Sin-Ra Syndicate (Black Card), Temple of the Great Oak (Oak Tree), and The Vigil (Watchful Eye), affiliation/region filters, guild-to-person cross-links, legacy tab auto-migration, and updated E2E checks.

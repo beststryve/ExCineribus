@@ -54,7 +54,7 @@ Because the Combat engine, data structures, and UI components are derived from *
 - If you are a rights holder and have concerns regarding any asset in this repository, please open an issue so it can be promptly addressed or removed.
 
 ## Scenario Book & Reference Tab Ingestion Status
-- **Active Shell Version:** `ex-cineribus-shell-v73`
+- **Active Shell Version:** `ex-cineribus-shell-v74`
 - **Development Roadmap:** See [`ROADMAP.md`](./ROADMAP.md) for the live milestone checklist and release queue.
 - **Ingested Scenario Book Batches (101 Full Scenarios — 100% Complete across `data/scenarios-book-01.js`–`21.js`):**
   - `data/scenarios-book-01.js`: Pages 3–7 (Intro: *Welcome to Gloomhaven* + Scenarios 1–4)
@@ -72,7 +72,21 @@ Because the Combat engine, data structures, and UI components are derived from *
   - `data/scenarios-book-13.js`: Pages 67–72 (Scenarios 55–59)
   - `data/scenarios-book-14.js`: Pages 73–79 (Scenarios 60–64)
   - Plus core `js/scenario-db.js` full branching entries: Scenarios 43 & 69 (10 verified sections)
-- **Next Upload Starting Point:** Complete (Section Book & Event Decks next) -> `data/scenarios-book-21.js`
+- **Ingested Section Book Batches (583 Verified Verbatim Sections across `data/sections-book-01.js`–`13.js` — 100% COMPLETE, GM-Only):**
+  - `data/sections-book-01.js`: Pages 1–8 (`§§ 2.1–8.4`, 24 sections)
+  - `data/sections-book-02.js`: Pages 9–18 (`§§ 9.1–18.5`, 44 sections)
+  - `data/sections-book-03.js`: Pages 19–28 (`§§ 19.1–28.4`, 41 sections)
+  - `data/sections-book-04.js`: Pages 29–38 (`§§ 29.1–38.4`, 42 sections)
+  - `data/sections-book-05.js`: Pages 39–48 (`§§ 39.1–48.5`, 46 sections)
+  - `data/sections-book-06.js`: Pages 49–58 (`§§ 49.1–58.4`, 39 sections)
+  - `data/sections-book-07.js`: Pages 59–68 (`§§ 59.1–68.5`, 40 sections)
+  - `data/sections-book-08.js`: Pages 69–78 (`§§ 69.1–78.4`, 47 sections)
+  - `data/sections-book-09.js`: Pages 79–88 (`§§ 79.1–88.5`, 41 sections)
+  - `data/sections-book-10.js`: Pages 89–98 (`§§ 89.1–98.4`, 38 sections)
+  - `data/sections-book-11.js`: Pages 99–108 (`§§ 99.1–108.6`, 43 sections)
+  - `data/sections-book-12.js`: Pages 109–118 (`§§ 109.1–118.5`, 51 sections)
+  - `data/sections-book-13.js`: Pages 119–137 (`§§ 119.1–136.5`, 87 sections; p. 137 intentionally blank)
+  - Loaded in `index.html` only (strictly excluded from `player.html`).
 - **Ingested City Event Card Batches (100 / 100 Cards — 100% COMPLETE):**
   - `data/events-city-01.js`: City Events `CE-01`–`CE-20` (Starting City Event Deck)
   - `data/events-city-02.js`: City Events `CE-21`–`CE-40`

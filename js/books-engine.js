@@ -382,9 +382,120 @@
     return triggered;
   }
 
+  const UNREAD_OVERRIDE_STORAGE_KEY = 'exCineribusSectionUnreadOverrides';
+
+  function getUnreadOverridesSet() {
+    if (window.__EX_SECTION_UNREAD_OVERRIDES instanceof Set) {
+      return window.__EX_SECTION_UNREAD_OVERRIDES;
+    }
+    const set = new Set();
+    try {
+      const raw = localStorage.getItem(UNREAD_OVERRIDE_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) parsed.forEach((c) => {
+          const clean = normalizeSectionCode(c);
+          if (clean) set.add(clean);
+        });
+      }
+    } catch (_err) {
+      // ignore storage errors
+    }
+    window.__EX_SECTION_UNREAD_OVERRIDES = set;
+    return set;
+  }
+
+  function saveUnreadOverridesSet(set) {
+    window.__EX_SECTION_UNREAD_OVERRIDES = set;
+    try {
+      localStorage.setItem(UNREAD_OVERRIDE_STORAGE_KEY, JSON.stringify(Array.from(set)));
+    } catch (_err) {
+      // ignore storage errors
+    }
+  }
+
+  function getAutoReadSectionCodes() {
+    const autoSet = new Set();
+    const allSections = getAllSectionsMap();
+    const byScenario = new Map();
+    Object.values(allSections).forEach((entry) => {
+      if (entry && entry.scenarioNumber != null) {
+        const num = Number(entry.scenarioNumber);
+        if (!byScenario.has(num)) byScenario.set(num, []);
+        byScenario.get(num).push(entry);
+      }
+    });
+
+    // 1. Automatically mark sections from completed active-campaign scenarios as read
+    getCampaignScenarioList().forEach((sc) => {
+      if (!sc || sc.status !== 'complete' || sc.number == null) return;
+      const num = Number(sc.number);
+      const linked = byScenario.get(num) || [];
+      const conclusions = linked.filter((e) => e.isConclusion);
+
+      // All non-conclusion room/mid-scenario sections for a completed scenario are read
+      linked.forEach((e) => {
+        if (!e.isConclusion) autoSet.add(normalizeSectionCode(e.code));
+      });
+
+      // Recorded conclusion section(s) from campaign.json
+      const recordedConcs = new Set();
+      if (sc.conclusion && sc.conclusion.section) {
+        extractSectionNumbersFromText(sc.conclusion.section).forEach((c) => recordedConcs.add(c));
+      }
+      if (sc.conclusion && Array.isArray(sc.conclusion.events)) {
+        sc.conclusion.events.forEach((ev) => {
+          extractSectionNumbersFromText(ev).forEach((c) => recordedConcs.add(c));
+        });
+      }
+      if (Array.isArray(sc.rewards)) {
+        sc.rewards.forEach((r) => {
+          extractSectionNumbersFromText(r && typeof r === 'object' ? r.label : r).forEach((c) => recordedConcs.add(c));
+        });
+      }
+      recordedConcs.forEach((c) => autoSet.add(c));
+
+      // If only one conclusion exists (or none recorded explicitly), mark scenario conclusion read
+      if (conclusions.length === 1 || recordedConcs.size === 0) {
+        conclusions.forEach((e) => autoSet.add(normalizeSectionCode(e.code)));
+      }
+    });
+
+    // 2. Automatically mark Campaign Sheet milestone sections that have already triggered
+    const sheet = (typeof CAMPAIGN_SHEET !== 'undefined' && CAMPAIGN_SHEET) ? CAMPAIGN_SHEET : (window.CAMPAIGN_SHEET || null);
+    if (sheet && typeof sheet === 'object') {
+      if (sheet.firstRetirementTriggered && sheet.firstRetirementSection) {
+        autoSet.add(normalizeSectionCode(sheet.firstRetirementSection));
+      }
+      if (sheet.prosperity && sheet.prosperity.sectionUnlocked) {
+        autoSet.add(normalizeSectionCode(sheet.prosperity.sectionUnlocked));
+      }
+      if (Array.isArray(sheet.additionalReputationSections)) {
+        sheet.additionalReputationSections.forEach((c) => {
+          const clean = normalizeSectionCode(c);
+          if (clean) autoSet.add(clean);
+        });
+      }
+      if (sheet.reputationMilestonesTriggered && typeof sheet.reputationMilestonesTriggered === 'object') {
+        Object.values(sheet.reputationMilestonesTriggered).forEach((val) => {
+          if (typeof val === 'string') extractSectionNumbersFromText(val).forEach((c) => autoSet.add(c));
+          else if (Array.isArray(val)) val.forEach((v) => {
+            const clean = normalizeSectionCode(v);
+            if (clean) autoSet.add(clean);
+          });
+        });
+      }
+    }
+
+    return autoSet;
+  }
+
   function isSectionMarkedRead(secCode) {
     const code = normalizeSectionCode(secCode);
-    return ensureReadSectionsArray().includes(code);
+    if (!code) return false;
+    if (getUnreadOverridesSet().has(code)) return false;
+    if (ensureReadSectionsArray().includes(code)) return true;
+    return getAutoReadSectionCodes().has(code);
   }
 
   function toggleSectionRead(secCode) {
@@ -392,11 +503,30 @@
     const code = normalizeSectionCode(secCode);
     if (!code) return false;
     const arr = ensureReadSectionsArray();
-    const idx = arr.indexOf(code);
-    if (idx >= 0) arr.splice(idx, 1);
-    else arr.push(code);
-    persistCampaignBooksState(false);
-    return idx < 0;
+    const overrides = getUnreadOverridesSet();
+    const isAuto = getAutoReadSectionCodes().has(code);
+    const currentlyRead = isSectionMarkedRead(code);
+
+    if (currentlyRead) {
+      const idx = arr.indexOf(code);
+      if (idx >= 0) arr.splice(idx, 1);
+      if (isAuto) {
+        overrides.add(code);
+        saveUnreadOverridesSet(overrides);
+      }
+      persistCampaignBooksState(false);
+      return false;
+    } else {
+      if (overrides.has(code)) {
+        overrides.delete(code);
+        saveUnreadOverridesSet(overrides);
+      }
+      if (!isAuto && !arr.includes(code)) {
+        arr.push(code);
+      }
+      persistCampaignBooksState(false);
+      return true;
+    }
   }
 
   function getSectionAccess(secCode, options) {
@@ -891,6 +1021,7 @@
     listScenarios,
     unlockScenarioInCampaign,
     getCampaignTriggeredSections,
+    getAutoReadSectionCodes,
     isSectionMarkedRead,
     toggleSectionRead,
     getSectionAccess,

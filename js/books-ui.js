@@ -14,6 +14,8 @@
     scenarioSearch: '',
     selectedScenario: 43,
     sectionQuery: '',
+    sectionFilter: 'campaign',  // 'campaign' | 'active' | 'read' | 'standalone' | 'all'
+    sectionSearch: '',
     selectedSection: '80.3',
     showSectionSpoilers: false,
     eventDeckType: 'road',      // 'road' | 'city'
@@ -582,15 +584,157 @@
       `;
     }
 
-    const trigEntries = Array.from(triggeredMap.entries()).sort((a, b) => a[0].localeCompare(b[0], undefined, { numeric: true }));
+    const classifyStandaloneGroup = (s) => {
+      const cat = String(s.category || '').toLowerCase();
+      const t = String(s.title || '');
+      if (cat === 'event' || /^[CR]-\d+/i.test(t) || /Resolution$/i.test(t)) return 'Event Resolutions';
+      if (/Imbuement|Puzzle Book/i.test(t)) return 'Imbuement & Puzzle Book';
+      if (cat === 'retirement' || /Retires|Personal Quest/i.test(t)) return 'Retirements & Quests';
+      if (cat === 'reputation' || cat === 'town' || /Reputation|Prosperity/i.test(t)) return 'Reputation & Town';
+      if (/Random Scenario|Challenger/i.test(t) || s.code === 'S') return 'Random & Secret Scenarios';
+      return 'Other Standalone';
+    };
+
+    const enriched = accessible.map((s) => {
+      const isRead = engine.isSectionMarkedRead(s.code);
+      const isTriggered = triggeredMap.has(s.code);
+      const scInfo = s.scenarioNumber != null ? engine.getScenarioStatusInfo(s.scenarioNumber) : null;
+      const isActiveScen = Boolean(scInfo && scInfo.isUnlocked && !scInfo.isComplete);
+      const isCompleteScen = Boolean(scInfo && scInfo.isComplete);
+      const inCampaign = Boolean(isActiveScen || isCompleteScen || isTriggered || isRead);
+      return { sec: s, isRead, isTriggered, scInfo, isActiveScen, isCompleteScen, inCampaign };
+    });
+
+    const secCounts = {
+      campaign: enriched.filter((x) => x.inCampaign).length,
+      active: enriched.filter((x) => x.isActiveScen).length,
+      read: enriched.filter((x) => x.isRead).length,
+      standalone: enriched.filter((x) => x.sec.scenarioNumber == null).length,
+      all: enriched.length
+    };
+
+    const secFilterTabs = [
+      { id: 'campaign', label: `Campaign (${secCounts.campaign})` },
+      { id: 'active', label: `Active (${secCounts.active})` },
+      { id: 'read', label: `Read (${secCounts.read})` },
+      { id: 'standalone', label: `Standalone (${secCounts.standalone})` },
+      { id: 'all', label: `All (${secCounts.all})` }
+    ];
+
+    const q = (uiState.sectionSearch || '').trim().toLowerCase();
+    const filtered = enriched.filter((x) => {
+      if (uiState.sectionFilter === 'campaign' && !x.inCampaign) return false;
+      if (uiState.sectionFilter === 'active' && !x.isActiveScen) return false;
+      if (uiState.sectionFilter === 'read' && !x.isRead) return false;
+      if (uiState.sectionFilter === 'standalone' && x.sec.scenarioNumber != null) return false;
+      if (q) {
+        const hay = `${x.sec.code} ${x.sec.title || ''} ${x.sec.scenarioNumber != null ? `scenario ${x.sec.scenarioNumber}` : 'standalone'} ${x.sec.category || ''} ${classifyStandaloneGroup(x.sec)}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+
+    // Group sections cleanly by Scenario (Active first, then Completed, then Locked) or Standalone Type
+    const groupMap = new Map();
+    filtered.forEach((item) => {
+      const s = item.sec;
+      let gKey, gLabel, gOrder, gBadge = '';
+      if (s.scenarioNumber != null) {
+        const num = Number(s.scenarioNumber);
+        gKey = `sc-${num}`;
+        const scName = s.scenarioTitle || (item.scInfo && item.scInfo.title) || s.title || `Scenario ${num}`;
+        gLabel = `Scenario ${num} · ${scName}`;
+        if (item.isActiveScen) {
+          gOrder = 1000 + num;
+          gBadge = 'Active';
+        } else if (item.isCompleteScen) {
+          gOrder = 2000 + num;
+          gBadge = 'Complete';
+        } else {
+          gOrder = 3000 + num;
+          gBadge = 'Locked';
+        }
+      } else {
+        const catLabel = classifyStandaloneGroup(s);
+        gKey = `st-${catLabel}`;
+        gLabel = catLabel;
+        gOrder = 4000 + ['Event Resolutions', 'Retirements & Quests', 'Reputation & Town', 'Imbuement & Puzzle Book', 'Random & Secret Scenarios', 'Other Standalone'].indexOf(catLabel);
+      }
+      if (!groupMap.has(gKey)) {
+        groupMap.set(gKey, { key: gKey, label: gLabel, order: gOrder, badge: gBadge, items: [] });
+      }
+      groupMap.get(gKey).items.push(item);
+    });
+
+    const groups = Array.from(groupMap.values()).sort((a, b) => a.order - b.order);
+    const hasSelectedGroup = groups.some((g) => g.items.some((x) => x.sec.code === targetCode));
+
+    const groupedListHtml = groups.length === 0
+      ? '<div class="text-xs text-stone-500 py-4 text-center">No sections match this filter.</div>'
+      : groups.map((g, idx) => {
+          const containsSel = g.items.some((x) => x.sec.code === targetCode);
+          const readInGroup = g.items.filter((x) => x.isRead).length;
+          const allRead = readInGroup === g.items.length && g.items.length > 0;
+          const openAttr = (q.length > 0 || containsSel || (!hasSelectedGroup && idx === 0)) ? 'open' : '';
+          const badgeClass = g.badge === 'Active'
+            ? 'bg-amber-950/70 text-amber-300 border-amber-500/40'
+            : g.badge === 'Complete'
+              ? 'bg-emerald-950/60 text-emerald-300 border-emerald-500/35'
+              : 'bg-[#1c1014] text-stone-400 border-[#3f2027]';
+
+          return `
+            <details ${openAttr} class="rounded-xl border border-[#3f2027] bg-[#160b0e]/90 overflow-hidden">
+              <summary class="cursor-pointer select-none px-2.5 py-2 flex items-center justify-between gap-2 hover:bg-[#221116] transition-colors list-none">
+                <div class="min-w-0 flex items-center gap-1.5">
+                  <span class="text-[10px] text-amber-400/80">▸</span>
+                  <span class="text-[11px] font-semibold text-stone-100 truncate">${esc(g.label)}</span>
+                </div>
+                <div class="flex items-center gap-1 shrink-0">
+                  ${g.badge ? `<span class="px-1.5 py-0.5 rounded border text-[9px] font-semibold ${badgeClass}">${esc(g.badge)}</span>` : ''}
+                  <span class="px-1.5 py-0.5 rounded text-[10px] font-medium ${allRead ? 'bg-emerald-950/60 text-emerald-300' : 'bg-[#221116] text-stone-400'}">${readInGroup}/${g.items.length}${allRead ? ' ✓' : ''}</span>
+                </div>
+              </summary>
+              <div class="border-t border-[#3f2027]/70 divide-y divide-[#3f2027]/40">
+                ${g.items.map(({ sec: s, isRead, isTriggered }) => {
+                  const isSel = s.code === targetCode;
+                  return `
+                    <button type="button" data-book-jump-section="${esc(s.code)}" class="w-full text-left px-2.5 py-1.5 transition-colors flex items-center justify-between gap-2 ${isSel ? 'bg-red-950/70 text-amber-100' : 'hover:bg-[#211116] text-stone-200'}">
+                      <div class="min-w-0 flex items-center gap-1.5">
+                        <span class="text-[11px] font-bold shrink-0 ${isSel ? 'text-amber-300' : 'text-amber-400/90'}">§ ${esc(s.code)}</span>
+                        <span class="text-[11px] truncate ${isRead && !isSel ? 'text-stone-400' : 'text-stone-200'}">${esc(s.title || 'Section')}</span>
+                      </div>
+                      <div class="flex items-center gap-1 shrink-0">
+                        ${s.isConclusion ? '<span class="px-1 py-0.2 rounded bg-emerald-950/50 border border-emerald-500/30 text-emerald-300 text-[9px] font-semibold">Concl</span>' : ''}
+                        ${isTriggered && !isRead ? '<span class="w-1.5 h-1.5 rounded-full bg-sky-400" title="Triggered in campaign"></span>' : ''}
+                        ${isRead ? '<span class="text-[10px] font-bold text-emerald-400" title="Marked Read">✓</span>' : ''}
+                      </div>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            </details>
+          `;
+        }).join('');
 
     return `
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-        <div class="lg:col-span-4 card-surface border rounded-2xl p-3.5 space-y-3">
+        <div class="lg:col-span-4 card-surface border rounded-2xl p-3.5 space-y-2.5">
           <form id="book-section-lookup-form" class="flex items-center gap-1.5">
             <input id="book-section-input" type="text" value="${esc(uiState.sectionQuery || uiState.selectedSection)}" placeholder="Jump to § (e.g. 80.3)" class="flex-1 px-3 py-1.5 text-xs rounded-lg bg-[#160b0e] border border-[#3f2027] text-stone-100 placeholder-stone-500 focus:outline-none focus:border-amber-500/60" />
             <button type="submit" class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-stone-950 text-xs font-semibold">Open</button>
           </form>
+
+          <div class="flex flex-wrap gap-1">
+            ${secFilterTabs.map((b) => {
+              const active = uiState.sectionFilter === b.id;
+              return `<button type="button" data-book-sec-filter="${b.id}" class="px-2 py-1 rounded-lg text-[10px] font-semibold border transition-colors ${active ? 'bg-red-900/45 text-amber-200 border-amber-500/50' : 'bg-[#160b0e] text-stone-400 border-[#3f2027] hover:text-stone-200'}">${esc(b.label)}</button>`;
+            }).join('')}
+          </div>
+
+          <div class="relative">
+            <i data-lucide="search" class="w-3.5 h-3.5 text-stone-500 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+            <input id="book-section-search" type="text" value="${esc(uiState.sectionSearch)}" placeholder="Filter §, title, scenario, or type..." class="w-full pl-8 pr-3 py-1.5 text-xs rounded-lg bg-[#160b0e] border border-[#3f2027] text-stone-100 placeholder-stone-500 focus:outline-none focus:border-amber-500/60" />
+          </div>
 
           ${isGm ? `
             <label class="inline-flex items-center gap-2 text-[11px] text-stone-300 cursor-pointer select-none">
@@ -599,35 +743,14 @@
             </label>
           ` : ''}
 
-          <div class="text-[10px] font-bold uppercase tracking-wider text-stone-400">Accessible Verified Sections (${accessible.length})</div>
-          <div class="space-y-1.5 max-h-[260px] overflow-y-auto pr-0.5">
-            ${accessible.length === 0
-              ? '<div class="text-xs text-stone-500 py-3 text-center">No unlocked verified sections yet.</div>'
-              : accessible.map((s) => {
-                  const isSel = s.code === targetCode;
-                  return `
-                    <button type="button" data-book-jump-section="${esc(s.code)}" class="w-full text-left px-3 py-2 rounded-xl border transition-colors flex items-center justify-between gap-2 ${isSel ? 'bg-red-950/60 border-amber-500/60 text-amber-100' : 'bg-[#190d10]/80 border-[#3f2027] text-stone-200 hover:border-amber-500/35'}">
-                      <div class="min-w-0">
-                        <div class="text-xs font-semibold truncate">§ ${esc(s.code)} — ${esc(s.title || 'Section')}</div>
-                        <div class="text-[10px] text-stone-400 truncate">${s.scenarioNumber != null ? `Scenario ${s.scenarioNumber}` : 'Standalone'}${s.isConclusion ? ' · Conclusion' : ''}</div>
-                      </div>
-                    </button>
-                  `;
-                }).join('')}
+          <div class="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-stone-400">
+            <span>${filtered.length} Section${filtered.length === 1 ? '' : 's'} · ${groups.length} Group${groups.length === 1 ? '' : 's'}</span>
+            <span class="text-emerald-400/90">${secCounts.read} Read ✓</span>
           </div>
 
-          ${trigEntries.length > 0 ? `
-            <div class="pt-2 border-t border-[#3f2027] space-y-1.5">
-              <div class="text-[10px] font-bold uppercase tracking-wider text-sky-400/90">Campaign-Triggered Sections (${trigEntries.length})</div>
-              <div class="flex flex-wrap gap-1.5 max-h-36 overflow-y-auto">
-                ${trigEntries.map(([code, src]) => `
-                  <button type="button" data-book-jump-section="${esc(code)}" title="${esc(src)}" class="px-2 py-0.5 rounded-md border text-[11px] font-medium transition-colors ${code === targetCode ? 'bg-amber-950/70 border-amber-400 text-amber-200' : 'bg-[#160b0e] border-[#3f2027] text-stone-300 hover:border-amber-500/45'}">
-                    § ${esc(code)}
-                  </button>
-                `).join('')}
-              </div>
-            </div>
-          ` : ''}
+          <div class="space-y-1.5 max-h-[420px] overflow-y-auto pr-0.5">
+            ${groupedListHtml}
+          </div>
         </div>
         <div class="lg:col-span-8">
           ${readerHtml}
@@ -1081,6 +1204,26 @@
         uiState.sectionQuery = inp ? inp.value.trim() : '';
         uiState.selectedSection = uiState.sectionQuery;
         renderBooksView();
+      });
+    }
+
+    container.querySelectorAll('[data-book-sec-filter]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        uiState.sectionFilter = btn.dataset.bookSecFilter;
+        renderBooksView();
+      });
+    });
+
+    const secSearch = container.querySelector('#book-section-search');
+    if (secSearch) {
+      secSearch.addEventListener('input', (e) => {
+        uiState.sectionSearch = e.target.value;
+        renderBooksView();
+        const re = document.getElementById('book-section-search');
+        if (re) {
+          re.focus();
+          re.setSelectionRange(re.value.length, re.value.length);
+        }
       });
     }
 

@@ -2,8 +2,8 @@
 
 > **Source of Truth for `#roadmap`:** This file in `main` holds the canonical, always-current milestone checklist so `#roadmap` stays accurate in any chat or environment. Update `ROADMAP.md` alongside `README.md` on every milestone or release patch.
 
-- **Live Branch / Commit:** `main` (`ExC-v75-section-link-validation`)
-- **Active Shell Version:** `ex-cineribus-shell-v75` (`sw.js`)
+- **Live Branch / Commit:** `main` (`ExC-v76-section-book-ux-and-auto-read`)
+- **Active Shell Version:** `ex-cineribus-shell-v76` (`sw.js`)
 - **Last Updated:** 2026-12-15
 
 ## Next Up — Playtesting QoL & UX Milestones (Ordered Least → Heaviest Workload)
@@ -29,6 +29,7 @@
 
 ## Completed & Live Milestones
 
+- [x] **`v76` — Compact Grouped Section Book Sidebar & Auto-Read Completed Scenarios:** Reorganized the GM Section Book sidebar (`js/books-ui.js`) from a 277-card flat list into compact filter tabs (`Campaign` default, `Active`, `Read`, `Standalone`, `All`), live search, and collapsible `<details>` accordions grouped by Scenario and Standalone category; added automatic campaign-derived Read status in `js/books-engine.js` so all completed campaign scenario sections and triggered Campaign Sheet milestones are automatically marked `Read ✓` (with manual GM toggle override) without modifying `campaign.json`.
 - [x] **`v75` — Section Link Fix & Cross-Section Validation:** Fixed `§ 119.3` (*Imbuement 60*) choice link in `data/sections-book-13.js` to resolve *Challenger’s Rift* (`'S'`, § 100.1), added automated cross-section `choices[].targetSection` validation (186 choice links verified) to `tests/verify-assets.mjs`, and bumped `sw.js` (`ex-cineribus-shell-v75`).
 - [x] **`v74` — Complete GM-Only Verbatim Section Book (pp. 1–137, 583 Sections):** Ingested the entire official Gloomhaven 2nd Edition Section Book verbatim across 13 modular GM-only data files (`data/sections-book-01.js`–`13.js`, covering `§§ 2.1–136.5` with visually verified GH2e condition, element, faction, item, and class icons). Wired into `index.html` only (strictly excluded from `player.html`), cached in `sw.js` (`ex-cineribus-shell-v74`), and verified with `node --check`, `tests/verify-assets.mjs`, and `tests/verify-browser.mjs`.
 - [x] **`v73` — Clean Book-First Rulebook Viewing Optimization:** Refactored `js/rulebook-ui.js` to remove the stacked 21-card section wall in favor of a compact 2-row book-first toolbar (grouped Chapter `<select>` dropdown + full-text Search input on Row 1; `Prev`, `Page [N] / 74` jump, `Next`, `ToC (p. 2)`, collapsible `Quick Table` toggle, and `Zoom` lightbox on Row 2) with the intact official rulebook page rendered immediately below. Preserved GM/Player spoiler gating on Appendices E & F (pp. 66–67) and updated `tests/verify-browser.mjs` E2E assertions.

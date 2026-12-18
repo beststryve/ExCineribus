@@ -923,6 +923,38 @@ async function runTests() {
       if (forbiddenCdnReqs.length > 0) {
         throw new Error(`${entry.file} made forbidden external CDN request(s): ${forbiddenCdnReqs.join(' | ')}`);
       }
+      // v81 Commercial Polish: Modal ARIA, Escape-to-Close, Tabletop Utility Modal & Wake Lock
+      await page.locator('#nav-menu-toggle').click();
+      await page.waitForTimeout(150);
+      await page.locator('#tabletop-utility-btn').click();
+      await page.waitForTimeout(180);
+      const utilModalAttrs = await page.evaluate(() => {
+        const m = document.getElementById('tabletop-utility-modal');
+        return {
+          visible: Boolean(m && !m.classList.contains('hidden')),
+          role: m ? m.getAttribute('role') : null,
+          ariaModal: m ? m.getAttribute('aria-modal') : null,
+          hasOfflineBtn: Boolean(document.getElementById('offline-pack-btn')),
+          hasExportBtn: Boolean(document.getElementById('local-backup-export-btn'))
+        };
+      });
+      if (!utilModalAttrs.visible || utilModalAttrs.role !== 'dialog' || utilModalAttrs.ariaModal !== 'true' || !utilModalAttrs.hasOfflineBtn || !utilModalAttrs.hasExportBtn) {
+        throw new Error(`${entry.file}: v81 Tabletop Utility modal check failed: ${JSON.stringify(utilModalAttrs)}`);
+      }
+      await page.keyboard.press('Escape');
+      await page.waitForTimeout(150);
+      if (await page.locator('#tabletop-utility-modal').isVisible()) {
+        throw new Error(`${entry.file}: v81 Escape key did not close #tabletop-utility-modal`);
+      }
+      if (entry.isMaster) {
+        await openTab(page, 'combat');
+        await page.waitForTimeout(150);
+        if (!(await page.locator('#combat-wakelock-btn').isVisible())) {
+          throw new Error('Master index.html missing #combat-wakelock-btn in Combat top bar');
+        }
+      }
+      console.log(`  [PASS] v81 Commercial Polish (ARIA dialogs, Escape-to-close, Offline Pack, Local Backup, Wake Lock) verified`);
+
       // Milestone 10 (v80): Mobile Viewport Pass (390x844 phone, touch enabled)
       const mobileCtx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
       const mPage = await mobileCtx.newPage();

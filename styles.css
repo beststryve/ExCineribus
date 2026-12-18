@@ -1528,3 +1528,18 @@ label,
     min-height: 40px;
   }
 }
+
+/* === v81 Commercial Polish: Keyboard Focus Rings & Safe-Area Update Banner === */
+button:focus-visible,
+[role="button"]:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid rgba(251, 191, 36, 0.85);
+  outline-offset: 2px;
+}
+
+#sw-update-banner {
+  bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+}

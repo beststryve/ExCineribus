@@ -1286,12 +1286,17 @@ function initCombatEvents() {
             if (sm.hp === 0) {
               actor.summons.splice(sIdx2, 1);
               showToast(`${sm.name} defeated`);
+              saveCombatState(); renderCombat(); return;
             }
-            saveCombatState(); renderCombat(); return;
+            saveCombatState();
+            if (typeof patchCombatHp !== 'function' || !patchCombatHp('summon', actor.id, sIdx2, sm.hp, sm.maxHp)) renderCombat();
+            return;
           }
           if (act === 'summon-shield-delta') {
             sm.shield = Math.max(0, (sm.shield || 0) + Number(btn.dataset.delta || 0));
-            saveCombatState(); renderCombat(); return;
+            saveCombatState();
+            if (typeof patchCombatShield !== 'function' || !patchCombatShield('summon', actor.id, sIdx2, sm.shield)) renderCombat();
+            return;
           }
           if (act === 'summon-toggle-cond') {
             const c = btn.dataset.cond;
@@ -1350,19 +1355,25 @@ function initCombatEvents() {
           const prevHp = st.hp;
           st.hp = Math.max(0, Math.min(st.maxHp, st.hp + delta));
           if (window.CombatUX && st.hp !== prevHp) window.CombatUX.markHpFlash('st:' + actor.id + ':' + idx, st.hp - prevHp);
-          saveCombatState(); renderCombat(); return;
+          saveCombatState();
+          if (typeof patchCombatHp !== 'function' || !patchCombatHp('standee', actor.id, idx, st.hp, st.maxHp)) renderCombat();
+          return;
         }
         if (act === 'shield-delta') {
           pushCombatUndo();
           const delta = Number(btn.dataset.delta);
           st.shield = Math.max(0, (st.shield || 0) + delta);
-          saveCombatState(); renderCombat(); return;
+          saveCombatState();
+          if (typeof patchCombatShield !== 'function' || !patchCombatShield('standee', actor.id, idx, st.shield)) renderCombat();
+          return;
         }
         if (act === 'plague-delta') {
           pushCombatUndo();
           const delta = Number(btn.dataset.delta);
           st.plague = Math.max(0, Math.min(3, (st.plague || 0) + delta));
-          saveCombatState(); renderCombat(); return;
+          saveCombatState();
+          if (typeof patchCombatPlague !== 'function' || !patchCombatPlague(actor.id, idx, st.plague)) renderCombat();
+          return;
         }
         if (act === 'toggle-cond') {
           pushCombatUndo();
@@ -1400,8 +1411,11 @@ function initCombatEvents() {
               if (sm.hp === 0) {
                 actor.summons.splice(idx, 1);
                 showToast(`${sm.name} defeated`);
+                saveCombatState(); renderCombat();
+              } else {
+                saveCombatState();
+                if (typeof patchCombatHp !== 'function' || !patchCombatHp('summon', actor.id, idx, sm.hp, sm.maxHp)) renderCombat();
               }
-              saveCombatState(); renderCombat();
             } else {
               const st = actor.standees && actor.standees[idx];
               if (!st) return;
@@ -1410,7 +1424,8 @@ function initCombatEvents() {
               pushCombatUndo();
               st.hp = nextHp;
               window.CombatUX.markHpFlash('st:' + actor.id + ':' + idx, delta);
-              saveCombatState(); renderCombat();
+              saveCombatState();
+              if (typeof patchCombatHp !== 'function' || !patchCombatHp('standee', actor.id, idx, st.hp, st.maxHp)) renderCombat();
             }
           },
           setElementHotkey: (elemId, waning) => {

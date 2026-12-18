@@ -315,6 +315,7 @@ async function runTests() {
       
       // 2b. Books & Events Tab (Scenario Book, Section Book [GM-only], Road/City Events, Alignment Audit [GM-only])
       await page.evaluate(() => { state.activeTab = 'books'; render(); });
+      await page.waitForFunction(() => !window.ExLazyLoader || window.ExLazyLoader.isPackLoaded('scenarios'), { timeout: 10000 });
       await page.waitForTimeout(180);
       if (!(await page.locator('#view-books').isVisible())) {
         throw new Error(`${entry.file}: Books & Events tab not visible`);
@@ -326,6 +327,7 @@ async function runTests() {
         }
         // Jump to Section Book and verify § 80.3 renders without leaking adjacent sections
         await page.locator('[data-books-subtab="sections"]').click();
+        await page.waitForFunction(() => !window.ExLazyLoader || window.ExLazyLoader.isPackLoaded('sections'), { timeout: 10000 });
         await page.waitForTimeout(120);
         const secText = await page.locator('#books-container').innerText();
         if (!secText.includes('80.3') || !secText.includes('The Candle Kept')) {
@@ -384,6 +386,7 @@ async function runTests() {
       }
       // Switch to Road & City Events sub-tab
       await page.locator('[data-books-subtab="events"]').click();
+      await page.waitForFunction(() => !window.ExLazyLoader || window.ExLazyLoader.isPackLoaded('events'), { timeout: 10000 });
       await page.waitForTimeout(120);
       const evText = await page.locator('#books-container').innerText();
       if (!evText.includes('Road Events') || !evText.includes('City Events')) {
@@ -399,6 +402,7 @@ async function runTests() {
       }
       if (entry.isMaster) {
         await page.locator('[data-books-subtab="audit"]').click();
+        await page.waitForFunction(() => !window.ExLazyLoader || (window.ExLazyLoader.isPackLoaded('scenarios') && window.ExLazyLoader.isPackLoaded('sections') && window.ExLazyLoader.isPackLoaded('combat')), { timeout: 10000 });
         await page.waitForTimeout(120);
         const auditText = await page.locator('#books-container').innerText();
         if (!auditText.includes('Alignment Audit') || !auditText.includes('Complete')) {
@@ -407,6 +411,7 @@ async function runTests() {
       }
       // Rulebook sub-tab verification (v73 book-first UI + player spoiler-gating)
       await page.locator('[data-books-subtab="rulebook"]').click();
+      await page.waitForFunction(() => !window.ExLazyLoader || window.ExLazyLoader.isPackLoaded('rulebook'), { timeout: 10000 });
       await page.waitForTimeout(150);
       const rbSelText = (await page.locator('#rulebook-section-select').textContent()) || '';
       if (!rbSelText.includes('Conditions') || !rbSelText.includes('Scenario Level')) {

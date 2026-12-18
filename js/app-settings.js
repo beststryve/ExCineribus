@@ -7,7 +7,7 @@
 
   const WAKELOCK_PREF_KEY = 'ex_cineribus_wakelock_pref';
   const HAPTICS_PREF_KEY = 'ex_cineribus_haptics_pref';
-  const OFFLINE_CACHE_NAME = 'ex-cineribus-shell-v83';
+  const OFFLINE_CACHE_NAME = 'ex-cineribus-shell-v84';
   const GM_ONLY_RULEBOOK_PAGES = new Set([66, 67]);
 
   const isGmRole = () => (window.EX_CINERIBUS_ROLE === 'gm' || (typeof IS_GM !== 'undefined' && Boolean(IS_GM)));

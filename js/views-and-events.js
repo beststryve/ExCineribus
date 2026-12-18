@@ -71,11 +71,24 @@
           render();
         }
       } else if (action === 'open-in-combat') {
-        combatState.scenarioNumber = num;
-        saveCombatState();
-        state.activeTab = 'combat';
-        render();
-        renderCombat();
+        const launchCombat = () => {
+          if (typeof combatState !== 'undefined') {
+            combatState.scenarioNumber = num;
+            if (typeof saveCombatState === 'function') saveCombatState();
+          }
+          state.activeTab = 'combat';
+          render();
+          if (typeof renderCombat === 'function') renderCombat();
+        };
+        if (typeof renderCombat === 'function') {
+          launchCombat();
+        } else if (window.ExLazyLoader && typeof window.ExLazyLoader.ensureCombatReady === 'function') {
+          state.activeTab = 'combat';
+          render();
+          window.ExLazyLoader.ensureCombatReady().then((ok) => {
+            if (ok) launchCombat();
+          });
+        }
       }
     };
     const _uel = document.getElementById('unlocks-container'); if (_uel) _uel.addEventListener('click', handleScenarioCardClick);

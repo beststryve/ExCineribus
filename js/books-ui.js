@@ -1358,6 +1358,15 @@
     });
   }
 
+  function getRequiredPacksForSubTab(subTab, isGm) {
+    if (subTab === 'scenarios') return ['scenarios'];
+    if (subTab === 'sections') return isGm ? ['sections'] : [];
+    if (subTab === 'events') return ['events'];
+    if (subTab === 'rulebook') return ['rulebook'];
+    if (subTab === 'audit') return isGm ? ['scenarios', 'sections', 'combat'] : [];
+    return [];
+  }
+
   function renderBooksView() {
     const container = document.getElementById('books-container');
     if (!container || !window.BooksEngine) return;
@@ -1365,6 +1374,20 @@
     if (!isGm && (uiState.subTab === 'audit' || uiState.subTab === 'sections')) uiState.subTab = 'scenarios';
     if (!isGm && uiState.scenarioFilter !== 'unlocked' && uiState.scenarioFilter !== 'complete') {
       uiState.scenarioFilter = 'unlocked';
+    }
+
+    const reqPacks = getRequiredPacksForSubTab(uiState.subTab, isGm);
+    if (window.ExLazyLoader && reqPacks.some((p) => !window.ExLazyLoader.isPackLoaded(p))) {
+      const label = reqPacks.map((p) => window.ExLazyLoader.getPackLabel(p)).join(' & ');
+      container.innerHTML = `<div class="book-folio card-surface border rounded-2xl p-6 text-center space-y-2">
+        <div class="gh-display text-lg text-amber-200 tracking-wide">Loading ${esc(label)}…</div>
+        <p class="text-xs text-stone-400">Preparing offline reference pack on demand.</p>
+      </div>`;
+      const targetTab = uiState.subTab;
+      window.ExLazyLoader.loadPacks(reqPacks).then(() => {
+        if (uiState.subTab === targetTab) renderBooksView();
+      });
+      return;
     }
 
     const summary = window.BooksEngine.getIngestionSummary();
@@ -1387,6 +1410,15 @@
   function openScenarioInBooks(scNum) {
     const num = Number(scNum);
     if (!Number.isFinite(num) || !window.BooksEngine) return;
+    if (window.ExLazyLoader && !window.ExLazyLoader.isPackLoaded('scenarios')) {
+      uiState.subTab = 'scenarios';
+      uiState.selectedScenario = num;
+      const tabBtn = document.getElementById('tab-books');
+      if (tabBtn) tabBtn.click();
+      else if (typeof state !== 'undefined') { state.activeTab = 'books'; if (typeof render === 'function') render(); }
+      window.ExLazyLoader.loadPack('scenarios').then(() => openScenarioInBooks(num));
+      return;
+    }
     const info = window.BooksEngine.getScenarioStatusInfo(num);
     uiState.subTab = 'scenarios';
     uiState.selectedScenario = num;

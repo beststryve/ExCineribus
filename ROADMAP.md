@@ -2,8 +2,8 @@
 
 > **Source of Truth for `#roadmap`:** This file in `main` holds the canonical, always-current milestone checklist so `#roadmap` stays accurate in any chat or environment. Update `ROADMAP.md` alongside `README.md` on every milestone or release patch.
 
-- **Live Branch / Commit:** `main` (`ExC-v83-app-settings-haptics`)
-- **Active Shell Version:** `ex-cineribus-shell-v83` (`sw.js`)
+- **Live Branch / Commit:** `main` (`ExC-v84-lazy-packs-fast-combat`)
+- **Active Shell Version:** `ex-cineribus-shell-v84` (`sw.js`)
 - **Last Updated:** 2026-12-18
 
 ## Next Up — Playtesting QoL & UX Milestones (Ordered Least → Heaviest Workload)
@@ -22,6 +22,8 @@
 - [ ] **Milestone 11 — Campaign Profiles (Multi-Campaign Switcher)**
 
 ## Completed & Live Milestones
+
+- [x] **`v84` — On-Demand Lazy Script Packs, Surgical Combat DOM Patching & `app-settings.js` Rename:** Added zero-bundler on-demand pack loader (`js/lazy-loader.js`) deferring `55` heavy data/combat scripts (`2.69 MB`) on GM `index.html` (`75 → 21` sync boot scripts, `~80%` startup JS reduction) and `34` book/rulebook scripts (`1.43 MB`) on Player `player.html` (`52 → 19` sync boot scripts, `~70%` reduction) across 5 packs (`scenarios`, GM-only `sections`, `events`, `rulebook`, GM-only `combat`) while keeping all deferred files precached in `sw.js` (`ex-cineribus-shell-v84`) for 100% offline-first table play; added targeted Combat DOM patching (`patchCombatHp`, `patchCombatShield`, `patchCombatPlague`) in `js/combat.js` and `js/combat-events.js` so rapid HP/Shield/Plague taps and HP swipes update in place without rebuilding `#combat-actors-list` via `innerHTML`; renamed `js/commercial-polish.js` → `js/app-settings.js` (synced `OFFLINE_CACHE_NAME` to `ex-cineribus-shell-v84`); and added Suite 9 lazy-pack + cache-sync checks in `tests/verify-assets.mjs` plus lazy-pack waits in `tests/verify-browser.mjs`.
 
 - [x] **`v83` — App Settings Menu, Haptics Reliability & Player View Adaptation:** Renamed the `Offline & Backup` button and modal to **`App Settings`** (with `sliders-horizontal` icon) across `index.html`, `player.html`, and `js/commercial-polish.js`; upgraded Combat haptic feedback from `10ms` to a crisp perceptible `25ms` pulse (`[20, 30, 20]` on Next Round) across HP, Shield, AMD, Imbuement, Undo/Redo, Numpad, and Turn controls with explicit browser-support detection (`Unsupported` badge on iOS Safari/desktop where `navigator.vibrate` is absent); hid the Combat-only Haptic Tap Feedback row and tailored Wake Lock, Offline Pack (72 spoiler-free Rulebook pages), and Local Backup copy on Player View (`player.html`); aligned `OFFLINE_CACHE_NAME` with `sw.js` (`ex-cineribus-shell-v83`); and updated `tests/verify-browser.mjs` assertions.
 

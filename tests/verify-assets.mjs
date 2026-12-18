@@ -365,6 +365,81 @@ console.log('8. Checking Scenario Book, Section Book, Event Decks & X-Haven Comb
   ok(`Books & Combat alignment verified (${scVerified} full scenarios across ${scenarioBatchFiles.length} batch file(s), ${Object.keys(allSecs).length} verified sections, ${pendingSectionLinks} pending section links, ${checkedChoiceLinks} cross-section choice links verified, ${Object.keys(roadDb).length} road + ${Object.keys(cityDb).length} city cards)`);
 }
 
+console.log('9. Checking v84 Lazy Pack integrity, thin HTML shells, and SW cache sync...');
+{
+  const lazyPath = path.join(ROOT, 'js', 'lazy-loader.js');
+  if (!fs.existsSync(lazyPath)) {
+    fail('Missing js/lazy-loader.js');
+  } else {
+    const lazyCode = fs.readFileSync(lazyPath, 'utf8');
+    const lazyCtx = vm.createContext({
+      window: { EX_CINERIBUS_ROLE: 'gm' },
+      document: { scripts: [], getElementById: () => null },
+      console
+    });
+    vm.runInContext(lazyCode, lazyCtx, { filename: 'js/lazy-loader.js' });
+    const loader = lazyCtx.window.ExLazyLoader;
+    if (!loader || !loader.PACKS) {
+      fail('js/lazy-loader.js did not export window.ExLazyLoader.PACKS');
+    } else {
+      const swText = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
+      const idxHtml = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+      const plHtml = fs.readFileSync(path.join(ROOT, 'player.html'), 'utf8');
+      const allDeferred = new Set([
+        ...loader.PACKS.scenarios,
+        ...loader.PACKS.sections,
+        ...loader.PACKS.events,
+        ...loader.PACKS.rulebookGm,
+        ...loader.PACKS.combat
+      ]);
+      let deferredOk = 0;
+      for (const rel of allDeferred) {
+        if (!assertFileExists(rel, 'Deferred lazy pack file')) continue;
+        const clean = rel.replace(/^\.\//, '');
+        try {
+          new vm.Script(fs.readFileSync(path.join(ROOT, clean), 'utf8'), { filename: clean });
+        } catch (err) {
+          fail(`Deferred script syntax error in ${clean}: ${err.message}`);
+          continue;
+        }
+        if (!swText.includes(`'${rel}'`) && !swText.includes(`"${rel}"`)) {
+          fail(`sw.js SHELL_ASSETS missing deferred lazy pack script: ${rel}`);
+        }
+        if (idxHtml.includes(`src="${rel}"`) || plHtml.includes(`src="${rel}"`)) {
+          fail(`Deferred script ${rel} is still eagerly loaded in HTML shell`);
+        }
+        deferredOk++;
+      }
+      // Verify Player role never resolves GM-only packs
+      const plCtx = vm.createContext({
+        window: { EX_CINERIBUS_ROLE: 'player' },
+        document: { scripts: [], getElementById: () => null },
+        console
+      });
+      vm.runInContext(lazyCode, plCtx, { filename: 'js/lazy-loader.js:player' });
+      const plLoader = plCtx.window.ExLazyLoader;
+      if (plLoader.getPackFiles('combat').length !== 0 || plLoader.getPackFiles('sections').length !== 0) {
+        fail('ExLazyLoader leaked GM-only packs in Player role');
+      }
+      if (plLoader.getPackFiles('rulebook').some((f) => f.includes('gm-spoilers'))) {
+        fail('ExLazyLoader leaked rulebook-gm-spoilers.js in Player role');
+      }
+      ok(`Lazy pack integrity verified (${deferredOk} deferred scripts parsed, precached in sw.js, and excluded from eager HTML boot)`);
+    }
+  }
+
+  // Verify sw.js CACHE_NAME matches js/app-settings.js OFFLINE_CACHE_NAME
+  const swTxt = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
+  const appSetTxt = fs.readFileSync(path.join(ROOT, 'js', 'app-settings.js'), 'utf8');
+  const mSw = swTxt.match(/CACHE_NAME\s*=\s*['"]([^'"]+)['"]/);
+  const mApp = appSetTxt.match(/OFFLINE_CACHE_NAME\s*=\s*['"]([^'"]+)['"]/);
+  if (!mSw || !mApp || mSw[1] !== mApp[1]) {
+    fail(`Cache version mismatch: sw.js=${mSw ? mSw[1] : 'missing'} vs js/app-settings.js=${mApp ? mApp[1] : 'missing'}`);
+  } else {
+    ok(`SW CACHE_NAME synced with js/app-settings.js (${mSw[1]})`);
+  }
+}
+
 if (failures > 0) {
   console.error(`\nAsset verification FAILED with ${failures} error(s).`);
   process.exit(1);

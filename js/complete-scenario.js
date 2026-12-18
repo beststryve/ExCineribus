@@ -1041,6 +1041,10 @@
   }
 
   function openCompleteScenarioModal(scenarioNumber = null, branchCode = null) {
+    if (window.ExLazyLoader && (!window.ExLazyLoader.isPackLoaded('scenarios') || !window.ExLazyLoader.isPackLoaded('sections'))) {
+      window.ExLazyLoader.loadPacks(['scenarios', 'sections']).then(() => openCompleteScenarioModal(scenarioNumber, branchCode));
+      return;
+    }
     bindModalEvents();
     wizardState = buildInitialWizardState(scenarioNumber, branchCode);
     renderModal();

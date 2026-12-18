@@ -1538,7 +1538,7 @@ const COMBAT_STORAGE_KEY = 'gh2e_combat_state_v2';
                   <div class="flex items-center gap-1 bg-black/55 border border-sky-700/60 rounded px-1.5 py-0.5">
                     <img src="${getAbilityIconUrl('shield.png')}" alt="Shield" class="w-3.5 h-3.5 imbue-skull-icon object-contain" />
                     <button type="button" data-combat-action="shield-delta" data-actor="${escapeHtml(actor.id)}" data-idx="0" data-delta="-1" class="w-6 h-6 rounded bg-stone-900 hover:bg-stone-800 text-stone-200 font-bold text-xs">−</button>
-                    <span class="min-w-[1rem] text-center text-xs font-bold text-sky-200">${st.shield || 0}</span>
+                    <span data-shield-val="${escapeHtml(actor.id)}:0" class="min-w-[1rem] text-center text-xs font-bold text-sky-200">${st.shield || 0}</span>
                     <button type="button" data-combat-action="shield-delta" data-actor="${escapeHtml(actor.id)}" data-idx="0" data-delta="1" class="w-6 h-6 rounded bg-sky-950/90 hover:bg-sky-800 text-sky-100 font-bold text-xs">+</button>
                   </div>
 
@@ -1614,7 +1614,7 @@ const COMBAT_STORAGE_KEY = 'gh2e_combat_state_v2';
                             <div class="flex items-center gap-1 bg-black/55 border border-sky-700/60 rounded px-1.5 py-0.5">
                               <img src="${getAbilityIconUrl('shield.png')}" alt="Shield" class="w-3.5 h-3.5 imbue-skull-icon object-contain" />
                               <button type="button" data-combat-action="summon-shield-delta" data-actor="${escapeHtml(actor.id)}" data-sidx="${smIdx}" data-delta="-1" class="w-6 h-6 rounded bg-stone-900 hover:bg-stone-800 text-stone-200 font-bold text-xs">−</button>
-                              <span class="min-w-[1rem] text-center text-xs font-bold text-sky-200">${sm.shield || 0}</span>
+                              <span data-summon-shield-val="${escapeHtml(actor.id)}:${smIdx}" class="min-w-[1rem] text-center text-xs font-bold text-sky-200">${sm.shield || 0}</span>
                               <button type="button" data-combat-action="summon-shield-delta" data-actor="${escapeHtml(actor.id)}" data-sidx="${smIdx}" data-delta="1" class="w-6 h-6 rounded bg-sky-950/90 hover:bg-sky-800 text-sky-100 font-bold text-xs">+</button>
                             </div>
 
@@ -1878,14 +1878,14 @@ const COMBAT_STORAGE_KEY = 'gh2e_combat_state_v2';
                         <div class="flex items-center gap-1 bg-black/55 border border-sky-800/55 rounded px-1.5 py-0.5">
                           <img src="${getAbilityIconUrl('shield.png')}" alt="Shield" class="w-3.5 h-3.5 imbue-skull-icon object-contain" />
                           <button type="button" data-combat-action="shield-delta" data-actor="${escapeHtml(actor.id)}" data-idx="${sIdx}" data-delta="-1" class="w-6 h-6 rounded bg-stone-900 hover:bg-stone-800 text-stone-200 font-bold text-xs">−</button>
-                          <span class="min-w-[1rem] text-center text-xs font-bold text-sky-200">${st.shield || 0}</span>
+                          <span data-shield-val="${escapeHtml(actor.id)}:${sIdx}" class="min-w-[1rem] text-center text-xs font-bold text-sky-200">${st.shield || 0}</span>
                           <button type="button" data-combat-action="shield-delta" data-actor="${escapeHtml(actor.id)}" data-idx="${sIdx}" data-delta="1" class="w-6 h-6 rounded bg-sky-950/90 hover:bg-sky-800 text-sky-100 font-bold text-xs">+</button>
                         </div>
                         ${hasPlagueherald ? `
-                        <div class="flex items-center gap-1 bg-black/55 border ${(st.plague || 0) > 0 ? 'border-lime-400/75 bg-lime-950/35' : 'border-lime-900/55'} rounded px-1.5 py-0.5" title="Plagueherald Plague (0–3)">
+                        <div data-plague-box="${escapeHtml(actor.id)}:${sIdx}" class="flex items-center gap-1 bg-black/55 border ${(st.plague || 0) > 0 ? 'border-lime-400/75 bg-lime-950/35' : 'border-lime-900/55'} rounded px-1.5 py-0.5" title="Plagueherald Plague (0–3)">
                           <img src="${getAbilityIconUrl('plague.png')}" alt="Plague" class="w-3.5 h-3.5 imbue-skull-icon object-contain" />
                           <button type="button" data-combat-action="plague-delta" data-actor="${escapeHtml(actor.id)}" data-idx="${sIdx}" data-delta="-1" class="w-6 h-6 rounded bg-stone-900 hover:bg-stone-800 text-stone-200 font-bold text-xs">−</button>
-                          <span class="min-w-[1rem] text-center text-xs font-bold ${(st.plague || 0) > 0 ? 'text-lime-300' : 'text-stone-400'}">${st.plague || 0}</span>
+                          <span data-plague-val="${escapeHtml(actor.id)}:${sIdx}" class="min-w-[1rem] text-center text-xs font-bold ${(st.plague || 0) > 0 ? 'text-lime-300' : 'text-stone-400'}">${st.plague || 0}</span>
                           <button type="button" data-combat-action="plague-delta" data-actor="${escapeHtml(actor.id)}" data-idx="${sIdx}" data-delta="1" class="w-6 h-6 rounded bg-lime-950/90 hover:bg-lime-800 text-lime-200 font-bold text-xs">+</button>
                         </div>
                         ` : ''}
@@ -1927,4 +1927,77 @@ const COMBAT_STORAGE_KEY = 'gh2e_combat_state_v2';
       }).join('');
       syncCombatScaleWrapHeight();
       if (typeof requestAnimationFrame === 'function') requestAnimationFrame(syncCombatScaleWrapHeight);
+    }
+
+    // === v84 TARGETED COMBAT DOM PATCHING (avoids full innerHTML rebuild on rapid HP/Shield/Plague taps) ===
+    function patchCombatUndoBadge() {
+      if (window.CombatUX && typeof window.CombatUX.syncUndoBadge === 'function') {
+        const uLen = typeof combatUndoStack !== 'undefined' ? combatUndoStack.length : 0;
+        const rLen = typeof combatRedoStack !== 'undefined' ? combatRedoStack.length : 0;
+        window.CombatUX.syncUndoBadge(uLen, rLen);
+      }
+    }
+
+    function applyHpFlashToEl(numEl, flashKey) {
+      if (!numEl || !window.CombatUX || typeof window.CombatUX.consumeHpFlashClass !== 'function') return;
+      const cls = window.CombatUX.consumeHpFlashClass(flashKey);
+      if (!cls) return;
+      numEl.classList.remove('combat-hp-flash-dmg', 'combat-hp-flash-heal');
+      // Force reflow so rapid consecutive taps re-trigger the keyframe animation
+      void numEl.offsetWidth;
+      numEl.classList.add(cls);
+    }
+
+    function patchCombatHp(kind, actorId, idx, hp, maxHp) {
+      const container = document.getElementById('combat-actors-list');
+      if (!container) return false;
+      const attr = kind === 'summon' ? 'data-sidx' : 'data-idx';
+      const escId = (typeof CSS !== 'undefined' && CSS.escape) ? CSS.escape(String(actorId)) : String(actorId).replace(/"/g, '\"');
+      const box = container.querySelector(`[data-hp-swipe="${kind}"][data-actor="${escId}"][${attr}="${idx}"]`);
+      if (!box) return false;
+      const pct = Math.max(0, Math.min(100, Math.round((hp / Math.max(1, maxHp)) * 100)));
+      box.dataset.hpCurrent = String(hp);
+      const numEl = box.querySelector('.combat-hp-num');
+      if (numEl) {
+        numEl.textContent = String(hp);
+        applyHpFlashToEl(numEl, (kind === 'summon' ? 'sm:' : 'st:') + actorId + ':' + idx);
+      }
+      const barEl = box.querySelector('.combat-hp-bar');
+      if (barEl) barEl.style.width = `${pct}%`;
+      patchCombatUndoBadge();
+      return true;
+    }
+
+    function patchCombatShield(kind, actorId, idx, shield) {
+      const container = document.getElementById('combat-actors-list');
+      if (!container) return false;
+      const attr = kind === 'summon' ? 'data-summon-shield-val' : 'data-shield-val';
+      const key = `${actorId}:${idx}`;
+      const escKey = (typeof CSS !== 'undefined' && CSS.escape) ? CSS.escape(key) : key.replace(/"/g, '\"');
+      const el = container.querySelector(`[${attr}="${escKey}"]`);
+      if (!el) return false;
+      el.textContent = String(shield || 0);
+      patchCombatUndoBadge();
+      return true;
+    }
+
+    function patchCombatPlague(actorId, idx, plague) {
+      const container = document.getElementById('combat-actors-list');
+      if (!container) return false;
+      const key = `${actorId}:${idx}`;
+      const escKey = (typeof CSS !== 'undefined' && CSS.escape) ? CSS.escape(key) : key.replace(/"/g, '\"');
+      const valEl = container.querySelector(`[data-plague-val="${escKey}"]`);
+      const boxEl = container.querySelector(`[data-plague-box="${escKey}"]`);
+      if (!valEl) return false;
+      const v = Number(plague || 0);
+      valEl.textContent = String(v);
+      valEl.classList.toggle('text-lime-300', v > 0);
+      valEl.classList.toggle('text-stone-400', v <= 0);
+      if (boxEl) {
+        boxEl.classList.toggle('border-lime-400/75', v > 0);
+        boxEl.classList.toggle('bg-lime-950/35', v > 0);
+        boxEl.classList.toggle('border-lime-900/55', v <= 0);
+      }
+      patchCombatUndoBadge();
+      return true;
     }

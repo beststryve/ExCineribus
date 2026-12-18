@@ -774,6 +774,10 @@
   }
 
   function openCombatRulesModal(initialQuery) {
+    if (window.ExLazyLoader && !window.ExLazyLoader.isPackLoaded('rulebook')) {
+      window.ExLazyLoader.loadPack('rulebook').then(() => openCombatRulesModal(initialQuery));
+      return;
+    }
     const modal = ensureCombatRulesModal();
     if (typeof initialQuery === 'string') modalState.query = initialQuery;
     renderCombatRulesModalContent(modal);

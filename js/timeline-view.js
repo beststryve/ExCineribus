@@ -792,7 +792,24 @@
       if (state.activeTab === 'builder') renderBuilder();
       if (state.activeTab === 'flowchart') renderFlowchart();
       if (state.activeTab === 'story' && typeof renderStory === 'function') renderStory();
-      if (state.activeTab === 'combat' && typeof renderCombat === 'function') renderCombat();
+      if (state.activeTab === 'combat') {
+        if (typeof renderCombat === 'function') {
+          renderCombat();
+        } else if (window.ExLazyLoader && typeof window.ExLazyLoader.ensureCombatReady === 'function') {
+          const listEl = document.getElementById('combat-actors-list');
+          if (listEl && !listEl.dataset.lazyLoading) {
+            listEl.dataset.lazyLoading = '1';
+            listEl.innerHTML = '<div class="card-surface border border-[#3f2027] rounded-xl p-6 text-center text-sm text-amber-200/90">Loading Combat Tracker &amp; X-Haven data…</div>';
+          }
+          window.ExLazyLoader.ensureCombatReady().then((ok) => {
+            if (listEl) delete listEl.dataset.lazyLoading;
+            if (ok && state.activeTab === 'combat' && typeof renderCombat === 'function') {
+              renderCombat();
+              if (window.lucide && typeof window.lucide.createIcons === 'function') window.lucide.createIcons();
+            }
+          });
+        }
+      }
       if (window.lucide && typeof window.lucide.createIcons === 'function') {
         window.lucide.createIcons();
       }

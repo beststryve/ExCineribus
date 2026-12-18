@@ -273,16 +273,24 @@ async function runTests() {
       if (!(await page.locator('#view-builder').isVisible())) {
         throw new Error(`${entry.file}: Character Builder tab not visible`);
       }
+      const guidesSubtabBtn = page.locator('#builder-subtab-guides');
+      if (!(await guidesSubtabBtn.isVisible()) || !(await guidesSubtabBtn.innerText()).includes('Class Deck Guides')) {
+        throw new Error(`${entry.file}: Class Deck Guides sub-tab button missing or hidden`);
+      }
+      await guidesSubtabBtn.click();
       await page.waitForFunction(
         () => typeof window.renderBuilderGuides === 'function' && Boolean(window.GH2E_CLASS_DECK_GUIDES),
         null,
         { timeout: 10000 }
       );
+      await page.waitForSelector('#builder-guides-panel:not(.hidden)', { timeout: 5000 });
       await page.waitForTimeout(120);
       const guidesPanelText = await page.locator('#builder-guides-panel').innerText();
-      if (!guidesPanelText.includes('Class Deck Guides') || !guidesPanelText.includes('GH2e Wiki')) {
-        throw new Error(`${entry.file}: Class Deck Guides panel did not render expected community guide content`);
+      if (!guidesPanelText.includes('r/Gloomhaven Wiki') || !guidesPanelText.includes('Recommended Deck') || !guidesPanelText.includes('Level-Up Path')) {
+        throw new Error(`${entry.file}: Class Deck Guides panel did not render expected 2-column full-deck content`);
       }
+      await page.locator('#builder-subtab-cards').click();
+      await page.waitForTimeout(80);
       if (entry.file === 'player.html') {
         const classBtnText = await page.locator('#builder-class-list').innerText();
         if (classBtnText.includes('Sunkeeper') || classBtnText.includes('Bladeswarm') || classBtnText.includes('Elementalist')) {

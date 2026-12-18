@@ -2,15 +2,13 @@
 
 > **Source of Truth for `#roadmap`:** This file in `main` holds the canonical, always-current milestone checklist so `#roadmap` stays accurate in any chat or environment. Update `ROADMAP.md` alongside `README.md` on every milestone or release patch.
 
-- **Live Branch / Commit:** `main` (`ExC-v78-dual-map-and-touchscreen`)
-- **Active Shell Version:** `ex-cineribus-shell-v78` (`sw.js`)
+- **Live Branch / Commit:** `main` (`ExC-v79-combat-imbuement`)
+- **Active Shell Version:** `ex-cineribus-shell-v79` (`sw.js`)
 - **Last Updated:** 2026-12-17
 
 ## Next Up — Playtesting QoL & UX Milestones (Ordered Least → Heaviest Workload)
 
-- [ ] **1. Combat Tab — Imbuement Functionality** *(Heaviest)*
-  - Add GH2e Imbuement mechanics and UI (referencing Rulebook Appendix F, p. 67) to the Combat engine (`js/combat.js`, `js/combat-ux.js`, `js/views-and-events.js`) with full undo/redo, persistence, round/reset handling, and Playwright E2E coverage.
-- [ ] **2. Combat Quick-Rules — Table Playtesting Polish** *(Ongoing / Optional)*
+- [ ] **1. Combat Quick-Rules — Table Playtesting Polish** *(Ongoing / Optional)*
   - Continue fine-tuning the Combat Quick-Rules overlay modal (`#combat-rules-modal`) based on live table playtesting feedback.
 
 ## Content Ingestion & Long-Term Milestones
@@ -24,6 +22,8 @@
 - [ ] **Milestone 11 — Campaign Profiles (Multi-Campaign Switcher)**
 
 ## Completed & Live Milestones
+
+- [x] **`v79` — Combat Tab Monster Imbuement & Campaign Sheet Auto-Sync:** Added official GH2e Appendix F (p. 67) Monster Imbuement mechanics to the GM Combat Tab with a clean `Imbued` checkbox (and conditional `+ Advanced` checkbox when enabled), exact X-Haven Assistant Monster AMD deck swaps (Base `20` → Imbued `22`: `-3× -1`, `+3× +1`, `+1× +2 Muddle`, `+1× +0 Poison` → Advanced Imbued `24`: `-1× -2`, `-2× +0`, `+1× +3`, `+2× +1 Heal 1`, `+1× +1 Curse`, `+1× +0 Wound`), authentic X-Haven card faces & skull corner badges (`assets/attack/imbue.png`, `advancedImbue.png`, `plus2muddle.png`, `plus0poison.png`, `plus3.png`, `plus1heal1.png`, `plus1curse.png`, `plus0wound.png`), full Undo/Redo, `localStorage` persistence, and automatic Campaign Sheet Imbuement Track updates (`+1` / `+2` boxes + automatic `+1 Prosperity` on 4th-box row milestones & Section alerts on 8th-box row milestones) in the `✓ Complete` Scenario Wizard (`js/complete-scenario.js` & `js/campaign-sheet.js`).
 
 - [x] **`v78` — Dual Map (High-Res GH2e World Map + Official Gloomhaven City Map) & Touchscreen Gestures:** Upgraded the World Map to a sharper `2000×2000` WebP (`assets/world_map.webp`, 1:1 grid framing with the `2500×2500` GH2e board), integrated the official *Jaws of the Lion* Gloomhaven City Map (`assets/city_map.webp`, `1865×1429`) with a modular `js/world-map.js` controller, mapped all 13 campaign Gloomhaven City locations from `campaign.json` to verified coordinates (with transparent `Approx. canon location` labeling for *The Sleeping Lion Inn*) plus toggleable official GH2e District Labels (17 districts), wired `Lore > Locations` `City Inset →` buttons and cross-links between World & City pins, and added full mobile/tablet touchscreen gestures (1-finger pan, 2-finger midpoint-anchored pinch-to-zoom up to `3×`, double-tap zoom, `8px` tap-vs-drag pin disambiguation, and expanded touch hit targets) while keeping desktop cursor-anchored wheel zoom & drag intact.
 

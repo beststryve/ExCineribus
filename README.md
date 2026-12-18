@@ -13,7 +13,7 @@ A private, non-commercial Progressive Web App (PWA) built for our tabletop group
   - `player.html` — Unlocked, read-only Player Dashboard that auto-syncs with `campaign.json` and keeps uncompleted unlocked scenarios hidden from spoiler-sensitive tabs.
 - **Campaign Tracking:** Chronological **Timeline**, **Reference** tab (Scenario Book, GM-only Section Book, Road/City Event tracker & Official 74-Page GH2e Rulebook), **Campaign Sheet**, **Story So Far**, interactive **World Map & Gloomhaven City Map** (high-res GH2e World Map + *Jaws of the Lion* City Map with 13 mapped campaign locations, official GH2e district labels, *Journey So Far* route overlay, and full mobile pinch/pan/double-tap touchscreen controls), **Party**, **Lore** (unified Guilds & Factions, People of Interest & Locations codex), and **Achievements** (Global/Party achievements, class unlocks & character milestones).
 - **Character Builder:** Auto-unlocks starting classes and campaign-unlocked classes (with an optional spoiler toggle) and loads Gloomhaven 2nd Edition ability cards, character mats, and perk sheets on demand from [Gloomhaven Card Browser](https://www.gloomhavencards.com/gh2/characters).
-- **Integrated Combat Tab (Single-Device):** Built for local tabletop play without network/server sync. Includes GH2e scenario room-by-room monster spawns, visual monster/boss stat cards and ability decks, initiative turn progression with soft numpad, standee `1–10` picker, HP/Shield/condition tracking, Monster/Ally Attack Modifier Decks, and a sticky bottom-bar element tracker docked beside the Enemy AMD.
+- **Integrated Combat Tab (Single-Device):** Built for local tabletop play without network/server sync. Includes GH2e scenario room-by-room monster spawns, visual monster/boss stat cards and ability decks, initiative turn progression with soft numpad, standee `1–10` picker, HP/Shield/condition tracking, Monster/Ally Attack Modifier Decks with full **GH2e Monster Imbuement & Advanced Imbuement** support (Appendix F deck swaps, X-Haven skull corner badges, and automatic Campaign Sheet Imbuement Track completion rewards), and a sticky bottom-bar element tracker docked beside the Enemy AMD.
 - **Installable Offline PWA:** Includes `manifest.webmanifest`, `player-manifest.webmanifest`, and a Service Worker (`sw.js`) for GitHub Pages hosting and mobile/tablet installation.
 
 ---
@@ -54,7 +54,7 @@ Because the Combat engine, data structures, and UI components are derived from *
 - If you are a rights holder and have concerns regarding any asset in this repository, please open an issue so it can be promptly addressed or removed.
 
 ## Scenario Book & Reference Tab Ingestion Status
-- **Active Shell Version:** `ex-cineribus-shell-v77`
+- **Active Shell Version:** `ex-cineribus-shell-v79`
 - **Development Roadmap:** See [`ROADMAP.md`](./ROADMAP.md) for the live milestone checklist and release queue.
 - **Ingested Scenario Book Batches (101 Full Scenarios — 100% Complete across `data/scenarios-book-01.js`–`21.js`):**
   - `data/scenarios-book-01.js`: Pages 3–7 (Intro: *Welcome to Gloomhaven* + Scenarios 1–4)

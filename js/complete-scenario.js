@@ -198,9 +198,13 @@
     const useAlternate = false;
     const conc = sc && sc.conclusion ? sc.conclusion : null;
 
+    const combatImbue = (typeof combatState !== 'undefined' && combatState && Number(combatState.imbuement || 0) > 0 && sc && String(combatState.scenarioNumber) === String(sc.number))
+      ? Math.max(0, Math.min(2, Number(combatState.imbuement || 0)))
+      : 0;
     const st = {
       step: 'form', // 'form' | 'receipt'
       scenarioNumber: sc ? Number(sc.number) : null,
+      imbuementTier: combatImbue,
       useAlternate,
       selectedBranchCode: '',
       conditionalUnlockNotes: [],
@@ -412,6 +416,22 @@
       }
     });
 
+    // 3b. Apply Monster Imbuement Campaign Sheet checks (GH2e Appendix F)
+    let imbuementResult = null;
+    const imbTier = Math.max(0, Math.min(2, Number(wizardState.imbuementTier || 0)));
+    if (imbTier > 0) {
+      const boxes = imbTier >= 2 ? 2 : 1;
+      const tierLabel = imbTier >= 2 ? 'Advanced Imbuement' : 'Monster Imbuement';
+      if (window.CampaignSheetApi && typeof window.CampaignSheetApi.adjustImbuement === 'function') {
+        imbuementResult = window.CampaignSheetApi.adjustImbuement(boxes, true);
+      }
+      nextRewards.push({
+        type: 'Imbuement',
+        label: `${tierLabel} (+${boxes} Campaign Sheet box${boxes > 1 ? 'es' : ''})`
+      });
+      sc.rewards = nextRewards;
+    }
+
     // 4. Mark target scenario Complete & persist cleanly
     sc.status = 'complete';
     delete sc.blocked;
@@ -455,7 +475,9 @@
       achievementsList,
       blockedList,
       repChanges,
-      treasuresList
+      treasuresList,
+      imbuementTier: imbTier,
+      imbuementResult
     };
   }
 
@@ -489,6 +511,20 @@
                   ? `<ul class="space-y-1 text-stone-200">${r.unlockedList.map((u) => `<li>#${safeEscape(u.scenarioNumber)} ${safeEscape(u.title)}${u.forceLinked ? ' <span class="text-red-300 font-semibold">(Force Linked)</span>' : ''}</li>`).join('')}</ul>`
                   : '<p class="text-stone-500">None added</p>'}
               </div>
+              ${r.imbuementTier > 0 ? `
+                <div class="sm:col-span-2 p-3 rounded-lg bg-purple-950/35 border border-purple-500/50 space-y-1">
+                  <div class="text-[10px] uppercase tracking-wider text-purple-300 font-semibold flex items-center gap-1.5">
+                    <img src="./assets/attack/${r.imbuementTier >= 2 ? 'advancedImbue.png' : 'imbue.png'}" alt="" class="w-3.5 h-3.5 imbue-skull-icon object-contain" />
+                    <span>Campaign Sheet Imbuement Updated</span>
+                  </div>
+                  <p class="text-stone-200">
+                    ${r.imbuementTier >= 2 ? 'Advanced Imbuement (+2 boxes)' : 'Monster Imbuement (+1 box)'}
+                    ${r.imbuementResult ? ` — Imbuement Track: <strong>${r.imbuementResult.prevChecks} → ${r.imbuementResult.nextChecks}</strong> checks` : ''}
+                  </p>
+                  ${r.imbuementResult && r.imbuementResult.prosperityGained > 0 ? `<p class="text-amber-300 font-semibold">★ Milestone reached: +${r.imbuementResult.prosperityGained} Prosperity applied automatically!</p>` : ''}
+                  ${r.imbuementResult && r.imbuementResult.unlockedSections && r.imbuementResult.unlockedSections.length ? `<p class="text-sky-300 font-semibold">📖 Section milestone reached: Read § ${r.imbuementResult.unlockedSections.join(', § ')}</p>` : ''}
+                </div>
+              ` : ''}
               <div class="p-3 rounded-lg bg-[#211216] border border-[#3f2027]">
                 <div class="text-[10px] uppercase tracking-wider text-amber-400/90 font-semibold mb-1">Achievements &amp; Reputation</div>
                 ${(r.achievementsList.length || r.repChanges.length)
@@ -623,6 +659,40 @@
                   <label for="cs-conc-events" class="block text-[11px] text-stone-400 mb-1">Conclusion Events (one per line)</label>
                   <textarea id="cs-conc-events" rows="3" placeholder="Summarize what happened upon completing the scenario..." class="w-full px-2.5 py-1.5 rounded-lg bg-[#211216] border border-[#3f2027] text-stone-100 text-xs leading-relaxed focus:outline-none focus:border-amber-500/60">${safeEscape(wizardState.conclusionText)}</textarea>
                 </div>
+              </div>
+            </div>
+
+            <!-- 2b. Monster Imbuement (Campaign Sheet) -->
+            <div class="cs-section space-y-2">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="text-[11px] font-semibold uppercase tracking-wider text-purple-300">Monster Imbuement (Campaign Sheet)</span>
+                ${(() => {
+                  const curImb = (typeof CAMPAIGN_SHEET !== 'undefined' && CAMPAIGN_SHEET && CAMPAIGN_SHEET.imbuement) ? Number(CAMPAIGN_SHEET.imbuement.checks || 0) : 0;
+                  const addBoxes = wizardState.imbuementTier >= 2 ? 2 : (wizardState.imbuementTier === 1 ? 1 : 0);
+                  const nextImb = Math.min(64, curImb + addBoxes);
+                  return `<span class="text-[11px] text-stone-400">Track: ${curImb} → <strong class="${addBoxes > 0 ? 'text-purple-200' : 'text-stone-300'}">${nextImb}</strong> / 64 checks</span>`;
+                })()}
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                ${[
+                  { tier: 0, label: 'Not Imbued', sub: '+0 boxes', icon: '' },
+                  { tier: 1, label: 'Imbued', sub: '+1 Campaign Sheet box', icon: './assets/attack/imbue.png' },
+                  { tier: 2, label: 'Advanced Imbuement', sub: '+2 Campaign Sheet boxes', icon: './assets/attack/advancedImbue.png' }
+                ].map((opt) => {
+                  const active = Number(wizardState.imbuementTier || 0) === opt.tier;
+                  const cls = active
+                    ? (opt.tier === 2 ? 'border-fuchsia-400/75 bg-fuchsia-950/45 text-fuchsia-100' : (opt.tier === 1 ? 'border-purple-400/75 bg-purple-950/45 text-purple-100' : 'border-amber-500/60 bg-amber-950/30 text-amber-100'))
+                    : 'border-[#3f2027] bg-[#211216] text-stone-300 hover:border-purple-500/40';
+                  return `
+                    <button type="button" data-cs-action="set-imbuement" data-tier="${opt.tier}" class="p-2 rounded-lg border text-left flex items-center gap-2 transition-colors ${cls}">
+                      ${opt.icon ? `<img src="${opt.icon}" alt="" class="w-4 h-4 invert opacity-90 shrink-0 object-contain" />` : '<span class="w-4 h-4 rounded-full border border-stone-500/70 inline-block shrink-0"></span>'}
+                      <div class="min-w-0">
+                        <div class="text-xs font-semibold truncate">${opt.label}</div>
+                        <div class="text-[10px] opacity-80">${opt.sub}</div>
+                      </div>
+                    </button>
+                  `;
+                }).join('')}
               </div>
             </div>
 
@@ -862,6 +932,9 @@
             showToast(`Completed Scenario ${receipt.number}: ${receipt.title}`);
           }
         }
+      } else if (action === 'set-imbuement') {
+        wizardState.imbuementTier = Math.max(0, Math.min(2, Number(btn.dataset.tier) || 0));
+        renderModal();
       } else if (action === 'select-branch') {
         const bCode = btn.dataset.branchCode;
         if (bCode) {

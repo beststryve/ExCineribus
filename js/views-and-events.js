@@ -1229,6 +1229,18 @@
         const scNum = document.getElementById('combat-scenario-select').value;
         startScenarioInCombat(scNum);
       });
+      const imbueCbEl = document.getElementById('combat-imbue-checkbox');
+      const imbueAdvCbEl = document.getElementById('combat-imbue-adv-checkbox');
+      if (imbueCbEl) {
+        imbueCbEl.addEventListener('change', (e) => {
+          setMonsterImbuement(e.target.checked ? 1 : 0);
+        });
+      }
+      if (imbueAdvCbEl) {
+        imbueAdvCbEl.addEventListener('change', (e) => {
+          setMonsterImbuement(e.target.checked ? 2 : 1);
+        });
+      }
       const completeScBtnEl = document.getElementById('combat-complete-scenario-btn');
       if (completeScBtnEl) {
         completeScBtnEl.addEventListener('click', () => {
@@ -2013,6 +2025,7 @@
         combatState.manualLevelOverride = false;
         combatState.level = getPartyLevelSummary().recLevel;
         combatState.elements = { fire: 0, ice: 0, air: 0, earth: 0, light: 0, dark: 0 };
+        combatState.imbuement = 0;
         combatState.monsterDeck = { draw: shuffleArr(STD_AMD_CARDS), discard: [], lastDrawn: [], needsShuffle: false };
         combatState.allyDeck = { draw: shuffleArr(STD_AMD_CARDS), discard: [], lastDrawn: [], needsShuffle: false };
         combatState.showAllyDeck = false;

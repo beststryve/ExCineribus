@@ -375,10 +375,12 @@
     }
   }
 
-  function adjustImbuement(delta) {
+  function adjustImbuement(delta, silent = false) {
     const sheet = ensureSheetObject();
     const imb = sheet.imbuement;
-    const nextChecks = Math.max(0, Math.min(64, Number(imb.checks || 0) + delta));
+    const prevChecks = Math.max(0, Number(imb.checks || 0));
+    const nextChecks = Math.max(0, Math.min(64, prevChecks + Number(delta || 0)));
+    const added = nextChecks - prevChecks;
     imb.checks = nextChecks;
     imb.checksPerMilestone = 4;
     imb.checksTowardNext = nextChecks % 4;
@@ -391,8 +393,30 @@
       : `§ ${IMBUEMENT_SECTIONS[rowIdx]} (at ${nextSecAt} checks)`;
     imb.nextSection = `${IMBUEMENT_SECTIONS[rowIdx]} (at ${nextSecAt} checks)`;
 
+    let prosperityGained = 0;
+    const unlockedSections = [];
+    if (added > 0) {
+      for (let c = prevChecks + 1; c <= nextChecks; c++) {
+        if (c % 8 === 4) {
+          prosperityGained += 1;
+        } else if (c % 8 === 0) {
+          const secIdx = Math.floor(c / 8) - 1;
+          if (IMBUEMENT_SECTIONS[secIdx]) unlockedSections.push(IMBUEMENT_SECTIONS[secIdx]);
+        }
+      }
+      if (prosperityGained > 0 && typeof adjustProsperity === 'function') {
+        adjustProsperity(prosperityGained);
+      }
+    }
+
     persistSheetChange();
-    if (typeof showToast === 'function') showToast(`Imbuement: ${nextChecks} checks`);
+    if (!silent && typeof showToast === 'function') {
+      const extras = [];
+      if (prosperityGained > 0) extras.push(`+${prosperityGained} Prosperity!`);
+      if (unlockedSections.length) extras.push(`Read § ${unlockedSections.join(', § ')}!`);
+      showToast(`Imbuement: ${nextChecks} checks${extras.length ? ' — ' + extras.join(' · ') : ''}`);
+    }
+    return { prevChecks, nextChecks, added, prosperityGained, unlockedSections };
   }
 
   function toggleAdditionalSection(secCode) {
@@ -809,5 +833,5 @@
 
   window.renderCampaignSheet = renderCampaignSheet;
   window.renderReputationMeter = renderReputationMeter;
-  window.CampaignSheetApi = { adjustReputation, adjustProsperity };
+  window.CampaignSheetApi = { adjustReputation, adjustProsperity, adjustImbuement };
 })();

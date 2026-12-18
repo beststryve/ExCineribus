@@ -15,8 +15,8 @@
     let curse = 0;
     draw.forEach((c) => {
       const s = String(c || '');
-      if (s.includes('Bless')) bless++;
-      else if (s.includes('Curse')) curse++;
+      if (/^Bless\b/i.test(s)) bless++;
+      else if (/^Curse\b/i.test(s)) curse++;
     });
     return { remaining: draw.length, discardCount: discard.length, bless, curse };
   }

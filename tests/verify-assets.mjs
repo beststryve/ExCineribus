@@ -169,6 +169,8 @@ if (!amdMatch) {
 } else {
   const files = new Set([...amdMatch[1].matchAll(/:\s*['"]([^'"]+\.png)['"]/g)].map(x => x[1]));
   files.add('back.png');
+  files.add('imbue.png');
+  files.add('advancedImbue.png');
   let count = 0;
   for (const fn of files) {
     if (assertFileExists(`assets/attack/${fn}`, 'AMD card')) count++;

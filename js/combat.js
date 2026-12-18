@@ -10,6 +10,8 @@ const COMBAT_STORAGE_KEY = 'gh2e_combat_state_v2';
     const COMBAT_CONDITIONS = ['Poison', 'Wound', 'Muddle', 'Immobilize', 'Disarm', 'Stun', 'Strengthen', 'Invisible', 'Ward', 'Safeguard', 'Regenerate', 'Brittle', 'Bane'];
     const ROUND_END_CONDITIONS = new Set(['Muddle', 'Immobilize', 'Disarm', 'Stun', 'Strengthen', 'Invisible']);
     const STD_AMD_CARDS = ['+0','+0','+0','+0','+0','+0','+1','+1','+1','+1','+1','-1','-1','-1','-1','-1','+2','-2','×2 (Shuffle)','Null (Shuffle)'];
+    const IMBUE_TIER1_CARDS = ['Imbue: +1','Imbue: +1','Imbue: +1','Imbue: +2 Muddle','Imbue: +0 Poison'];
+    const IMBUE_TIER2_CARDS = ['Adv Imbue: +3','Adv Imbue: +1 Heal 1','Adv Imbue: +1 Heal 1','Adv Imbue: +1 Curse','Adv Imbue: +0 Wound'];
 
     let xhavenDb = XHAVEN_GH2;
     let xhavenLoadStatus = 'ready';
@@ -22,6 +24,7 @@ const COMBAT_STORAGE_KEY = 'gh2e_combat_state_v2';
       level: 2,
       difficulty: 0,
       soloMode: false,
+      imbuement: 0,
       openedRooms: [],
       openedSections: [],
       elements: { fire: 0, ice: 0, air: 0, earth: 0, light: 0, dark: 0 },
@@ -34,7 +37,8 @@ const COMBAT_STORAGE_KEY = 'gh2e_combat_state_v2';
       const savedC = localStorage.getItem(COMBAT_STORAGE_KEY);
       if (savedC) combatState = Object.assign(combatState, JSON.parse(savedC));
       if (!combatState.monsterDeck || !Array.isArray(combatState.monsterDeck.draw)) {
-        combatState.monsterDeck = { draw: shuffleArr(STD_AMD_CARDS), discard: [], lastDrawn: [], needsShuffle: false };
+        combatState.imbuement = 0;
+      combatState.monsterDeck = { draw: shuffleArr(STD_AMD_CARDS), discard: [], lastDrawn: [], needsShuffle: false };
       }
       if (!combatState.allyDeck || !Array.isArray(combatState.allyDeck.draw)) {
         combatState.allyDeck = { draw: shuffleArr(STD_AMD_CARDS), discard: [], lastDrawn: [], needsShuffle: false };
@@ -859,6 +863,59 @@ const COMBAT_STORAGE_KEY = 'gh2e_combat_state_v2';
       showToast('Loaded active party into Combat');
     }
 
+    function buildMonsterAmdCardsForTier(tier, existingDeck) {
+      const lvl = Math.max(0, Math.min(2, Number(tier) || 0));
+      const base = STD_AMD_CARDS.slice();
+      const removeOne = (arr, label) => {
+        const idx = arr.indexOf(label);
+        if (idx >= 0) arr.splice(idx, 1);
+      };
+      if (lvl >= 1) {
+        removeOne(base, '-1');
+        removeOne(base, '-1');
+        removeOne(base, '-1');
+        base.push(...IMBUE_TIER1_CARDS);
+      }
+      if (lvl >= 2) {
+        removeOne(base, '-2');
+        removeOne(base, '+0');
+        removeOne(base, '+0');
+        base.push(...IMBUE_TIER2_CARDS);
+      }
+      // Preserve any active Bless / Curse one-shot cards currently in the draw pile
+      if (existingDeck && Array.isArray(existingDeck.draw)) {
+        existingDeck.draw.forEach((c) => {
+          if (isOneShotAmdCard(c)) base.push(c);
+        });
+      }
+      return shuffleArr(base);
+    }
+
+    function setMonsterImbuement(tier) {
+      const nextTier = Math.max(0, Math.min(2, Number(tier) || 0));
+      const prevTier = Number(combatState.imbuement || 0);
+      if (nextTier === prevTier) {
+        renderCombat();
+        return;
+      }
+      const tierNames = ['Off', 'Imbuement (Tier 1)', 'Advanced Imbuement (Tier 2)'];
+      pushCombatUndo(`R${combatState.round} · Monster Imbuement → ${tierNames[nextTier]}`);
+      combatState.imbuement = nextTier;
+      combatState.monsterDeck = {
+        draw: buildMonsterAmdCardsForTier(nextTier, combatState.monsterDeck),
+        discard: [],
+        lastDrawn: [],
+        needsShuffle: false
+      };
+      saveCombatState();
+      renderCombat();
+      if (typeof showToast === 'function') {
+        if (nextTier === 0) showToast('Monster Imbuement disabled — standard 20-card Monster AMD restored & shuffled');
+        else if (nextTier === 1) showToast('Monster Imbuement enabled — removed 3× -1, shuffled in 5 Imbuement cards (22 cards · +1 sheet box on win)');
+        else showToast('Advanced Imbuement enabled — removed -2, 3× -1, 2× +0, shuffled in 10 Imbuement cards (24 cards · +2 sheet boxes on win)');
+      }
+    }
+
     function isOneShotAmdCard(c) {
       return /^Bless\b|^Curse\b/i.test(String(c || ''));
     }
@@ -1067,6 +1124,21 @@ const COMBAT_STORAGE_KEY = 'gh2e_combat_state_v2';
       }
       if (pSelect) pSelect.value = String(combatState.playerCount || 4);
       if (lvlSelect) lvlSelect.value = String(combatState.level ?? 2);
+      const imbueTier = Math.max(0, Math.min(2, Number(combatState.imbuement || 0)));
+      const imbueCb = document.getElementById('combat-imbue-checkbox');
+      const imbueAdvWrap = document.getElementById('combat-imbue-adv-wrap');
+      const imbueAdvCb = document.getElementById('combat-imbue-adv-checkbox');
+      const imbueWrap = document.getElementById('combat-imbue-toggle-wrap');
+      if (imbueCb) imbueCb.checked = imbueTier >= 1;
+      if (imbueAdvCb) imbueAdvCb.checked = imbueTier >= 2;
+      if (imbueAdvWrap) imbueAdvWrap.classList.toggle('hidden', imbueTier < 1);
+      if (imbueWrap) {
+        imbueWrap.className = imbueTier >= 2
+          ? 'inline-flex items-center gap-2 px-2.5 py-1 rounded-lg border border-amber-500/65 bg-purple-950/60 text-xs text-amber-200 transition-colors'
+          : (imbueTier === 1
+            ? 'inline-flex items-center gap-2 px-2.5 py-1 rounded-lg border border-purple-500/55 bg-purple-950/40 text-xs text-purple-200 transition-colors'
+            : 'inline-flex items-center gap-2 px-2.5 py-1 rounded-lg border border-[#3f2027] bg-[#211216] text-xs text-stone-300 transition-colors');
+      }
       const compScBtn = document.getElementById('combat-complete-scenario-btn');
       if (compScBtn) {
         const curKey = String(combatState.scenarioNumber ?? 'custom');
@@ -1307,7 +1379,11 @@ const COMBAT_STORAGE_KEY = 'gh2e_combat_state_v2';
           const needsShuf = Boolean(d.needsShuffle || (d.discard || []).some(c => String(c).includes('Shuffle')));
           const amdFlipCls = (window.CombatUX && window.CombatUX.consumeAmdFlipped(deckKey)) ? 'combat-amd-flip-in ' : '';
           const drawnImgs = drawn.length
-            ? drawn.map(c => `<button type="button" data-combat-action="zoom-amd" data-card="${escapeHtml(c)}" title="Tap to zoom: ${escapeHtml(c)}" class="${amdFlipCls}hover:scale-105 transition-transform"><img src="${getAttackCardUrl(c)}" alt="${escapeHtml(c)}" class="h-[48px] w-auto rounded-md shadow-md border border-amber-500/45 object-contain" /></button>`).join('')
+            ? drawn.map(c => {
+                const badgeUrl = (typeof getImbuementBadgeUrl === 'function') ? getImbuementBadgeUrl(c) : '';
+                const badgeHtml = badgeUrl ? `<img src="${badgeUrl}" alt="Imbued" class="absolute -top-1 -right-1 w-4 h-4 p-0.5 rounded-full bg-purple-200/95 border border-purple-900 shadow pointer-events-none object-contain" />` : '';
+                return `<button type="button" data-combat-action="zoom-amd" data-card="${escapeHtml(c)}" title="Tap to zoom: ${escapeHtml(c)}" class="relative ${amdFlipCls}hover:scale-105 transition-transform"><img src="${getAttackCardUrl(c)}" alt="${escapeHtml(c)}" class="h-[48px] w-auto rounded-md shadow-md border ${badgeUrl ? 'border-purple-400/80' : 'border-amber-500/45'} object-contain" />${badgeHtml}</button>`;
+              }).join('')
             : `<img src="${getAttackCardUrl('')}" alt="Deck" class="h-[48px] w-auto rounded-md opacity-60 border border-stone-600/60 object-contain" />`;
           return `
             <div class="flex flex-wrap items-center gap-1.5 bg-black/65 border border-[#3f2027] rounded-lg px-2 py-1 text-[11px] shadow">
@@ -1321,10 +1397,11 @@ const COMBAT_STORAGE_KEY = 'gh2e_combat_state_v2';
                   const amdC = window.CombatDecksLog ? window.CombatDecksLog.getAmdCounts(d) : { bless: 0, curse: 0 };
                   return `<div class="flex flex-wrap items-center gap-1.5">
                     <span class="${accentCls} font-bold text-[11px]">${label}</span>
+                    ${deckKey === 'monsterDeck' && Number(combatState.imbuement || 0) > 0 ? `<span data-amd-imbue-badge="${combatState.imbuement}" class="inline-flex items-center gap-1 px-1.5 py-0.2 rounded ${combatState.imbuement >= 2 ? 'bg-fuchsia-950/85 border-amber-400/65 text-fuchsia-200' : 'bg-purple-950/85 border-purple-400/65 text-purple-200'} border text-[10px] font-bold" title="${combatState.imbuement >= 2 ? 'Advanced Imbuement active (+2 Campaign Sheet boxes on completion)' : 'Monster Imbuement active (+1 Campaign Sheet box on completion)'}"><img src="./assets/attack/${combatState.imbuement >= 2 ? 'advancedImbue.png' : 'imbue.png'}" alt="" class="w-3 h-3 imbue-skull-icon object-contain" />${combatState.imbuement >= 2 ? 'Adv. Imbued (+2)' : 'Imbued (+1)'}</span>` : ''}
                     <span class="text-[11px] font-semibold text-amber-200">${escapeHtml(lastText)}</span>
                     ${amdC.bless > 0 ? `<span data-amd-bless-badge="${deckKey}" class="px-1.5 py-0.2 rounded bg-amber-950/80 border border-amber-400/60 text-[10px] font-bold text-amber-200" title="${amdC.bless} Bless card(s) in deck">✦ ${amdC.bless}</span>` : ''}
                     ${amdC.curse > 0 ? `<span data-amd-curse-badge="${deckKey}" class="px-1.5 py-0.2 rounded bg-purple-950/80 border border-purple-400/60 text-[10px] font-bold text-purple-200" title="${amdC.curse} Curse card(s) in deck">☠ ${amdC.curse}</span>` : ''}
-                    ${needsShuf ? `<img src="${getAbilityIconUrl('shuffle.png')}" alt="Shuffle" title="Shuffles at end of round" class="w-3.5 h-3.5 object-contain" />` : ''}
+                    ${needsShuf ? `<img src="${getAbilityIconUrl('shuffle.png')}" alt="Shuffle" title="Shuffles at end of round" class="w-3.5 h-3.5 imbue-skull-icon object-contain" />` : ''}
                     <button type="button" data-combat-action="inspect-amd" data-deck="${deckKey}" title="Inspect / peek ${label}" class="px-1.5 py-0.5 rounded border border-[#3f2027] bg-black/60 hover:border-amber-400/60 text-[10px] text-stone-300 hover:text-amber-200">🔍</button>
                   </div>`;
                 })()}
@@ -1459,7 +1536,7 @@ const COMBAT_STORAGE_KEY = 'gh2e_combat_state_v2';
                   </div>
 
                   <div class="flex items-center gap-1 bg-black/55 border border-sky-700/60 rounded px-1.5 py-0.5">
-                    <img src="${getAbilityIconUrl('shield.png')}" alt="Shield" class="w-3.5 h-3.5 object-contain" />
+                    <img src="${getAbilityIconUrl('shield.png')}" alt="Shield" class="w-3.5 h-3.5 imbue-skull-icon object-contain" />
                     <button type="button" data-combat-action="shield-delta" data-actor="${escapeHtml(actor.id)}" data-idx="0" data-delta="-1" class="w-6 h-6 rounded bg-stone-900 hover:bg-stone-800 text-stone-200 font-bold text-xs">−</button>
                     <span class="min-w-[1rem] text-center text-xs font-bold text-sky-200">${st.shield || 0}</span>
                     <button type="button" data-combat-action="shield-delta" data-actor="${escapeHtml(actor.id)}" data-idx="0" data-delta="1" class="w-6 h-6 rounded bg-sky-950/90 hover:bg-sky-800 text-sky-100 font-bold text-xs">+</button>
@@ -1535,7 +1612,7 @@ const COMBAT_STORAGE_KEY = 'gh2e_combat_state_v2';
                             </div>
 
                             <div class="flex items-center gap-1 bg-black/55 border border-sky-700/60 rounded px-1.5 py-0.5">
-                              <img src="${getAbilityIconUrl('shield.png')}" alt="Shield" class="w-3.5 h-3.5 object-contain" />
+                              <img src="${getAbilityIconUrl('shield.png')}" alt="Shield" class="w-3.5 h-3.5 imbue-skull-icon object-contain" />
                               <button type="button" data-combat-action="summon-shield-delta" data-actor="${escapeHtml(actor.id)}" data-sidx="${smIdx}" data-delta="-1" class="w-6 h-6 rounded bg-stone-900 hover:bg-stone-800 text-stone-200 font-bold text-xs">−</button>
                               <span class="min-w-[1rem] text-center text-xs font-bold text-sky-200">${sm.shield || 0}</span>
                               <button type="button" data-combat-action="summon-shield-delta" data-actor="${escapeHtml(actor.id)}" data-sidx="${smIdx}" data-delta="1" class="w-6 h-6 rounded bg-sky-950/90 hover:bg-sky-800 text-sky-100 font-bold text-xs">+</button>
@@ -1551,7 +1628,7 @@ const COMBAT_STORAGE_KEY = 'gh2e_combat_state_v2';
                           <div class="flex items-center gap-1">
                             <button type="button" data-combat-action="toggle-summon-conds" data-actor="${escapeHtml(actor.id)}" data-sidx="${smIdx}" class="px-1.5 py-0.5 rounded border text-[10px] font-semibold ${smCondOpen ? 'border-amber-400 bg-amber-950/60 text-amber-200' : 'border-[#3f2027] bg-black/50 text-stone-300 hover:text-white'}">Status ${smCondOpen ? '▴' : '▾'}</button>
                             <button type="button" data-combat-action="remove-summon" data-actor="${escapeHtml(actor.id)}" data-sidx="${smIdx}" title="Remove summon" class="w-6 h-6 rounded bg-black/50 hover:bg-red-950/75 flex items-center justify-center transition-colors">
-                              <img src="${getPsdImageUrl('skull.png')}" alt="Kill" class="w-3.5 h-3.5 object-contain" />
+                              <img src="${getPsdImageUrl('skull.png')}" alt="Kill" class="w-3.5 h-3.5 imbue-skull-icon object-contain" />
                             </button>
                           </div>
                         </div>
@@ -1799,14 +1876,14 @@ const COMBAT_STORAGE_KEY = 'gh2e_combat_state_v2';
                         </div>
 
                         <div class="flex items-center gap-1 bg-black/55 border border-sky-800/55 rounded px-1.5 py-0.5">
-                          <img src="${getAbilityIconUrl('shield.png')}" alt="Shield" class="w-3.5 h-3.5 object-contain" />
+                          <img src="${getAbilityIconUrl('shield.png')}" alt="Shield" class="w-3.5 h-3.5 imbue-skull-icon object-contain" />
                           <button type="button" data-combat-action="shield-delta" data-actor="${escapeHtml(actor.id)}" data-idx="${sIdx}" data-delta="-1" class="w-6 h-6 rounded bg-stone-900 hover:bg-stone-800 text-stone-200 font-bold text-xs">−</button>
                           <span class="min-w-[1rem] text-center text-xs font-bold text-sky-200">${st.shield || 0}</span>
                           <button type="button" data-combat-action="shield-delta" data-actor="${escapeHtml(actor.id)}" data-idx="${sIdx}" data-delta="1" class="w-6 h-6 rounded bg-sky-950/90 hover:bg-sky-800 text-sky-100 font-bold text-xs">+</button>
                         </div>
                         ${hasPlagueherald ? `
                         <div class="flex items-center gap-1 bg-black/55 border ${(st.plague || 0) > 0 ? 'border-lime-400/75 bg-lime-950/35' : 'border-lime-900/55'} rounded px-1.5 py-0.5" title="Plagueherald Plague (0–3)">
-                          <img src="${getAbilityIconUrl('plague.png')}" alt="Plague" class="w-3.5 h-3.5 object-contain" />
+                          <img src="${getAbilityIconUrl('plague.png')}" alt="Plague" class="w-3.5 h-3.5 imbue-skull-icon object-contain" />
                           <button type="button" data-combat-action="plague-delta" data-actor="${escapeHtml(actor.id)}" data-idx="${sIdx}" data-delta="-1" class="w-6 h-6 rounded bg-stone-900 hover:bg-stone-800 text-stone-200 font-bold text-xs">−</button>
                           <span class="min-w-[1rem] text-center text-xs font-bold ${(st.plague || 0) > 0 ? 'text-lime-300' : 'text-stone-400'}">${st.plague || 0}</span>
                           <button type="button" data-combat-action="plague-delta" data-actor="${escapeHtml(actor.id)}" data-idx="${sIdx}" data-delta="1" class="w-6 h-6 rounded bg-lime-950/90 hover:bg-lime-800 text-lime-200 font-bold text-xs">+</button>
@@ -1827,7 +1904,7 @@ const COMBAT_STORAGE_KEY = 'gh2e_combat_state_v2';
                         <button type="button" data-combat-action="edit-fig-note" data-actor="${escapeHtml(actor.id)}" data-idx="${sIdx}" title="${st.note ? 'Edit note: ' + escapeHtml(st.note) : 'Add standee note'}" class="px-1.5 py-0.5 rounded border text-[10px] font-semibold ${st.note ? 'border-amber-400/70 bg-amber-950/60 text-amber-200' : 'border-[#3f2027] bg-black/50 text-stone-300 hover:text-white'}">📝</button>
                         <button type="button" data-combat-action="toggle-standee-conds" data-actor="${escapeHtml(actor.id)}" data-idx="${sIdx}" class="px-1.5 py-0.5 rounded border text-[10px] font-semibold ${stCondOpen ? 'border-amber-400 bg-amber-950/60 text-amber-200' : 'border-[#3f2027] bg-black/50 text-stone-300 hover:text-white'}">Status ${stCondOpen ? '▴' : '▾'}</button>
                         <button type="button" data-combat-action="remove-standee" data-actor="${escapeHtml(actor.id)}" data-idx="${sIdx}" title="Defeat / Remove standee" class="w-6 h-6 rounded bg-black/50 hover:bg-red-950/75 flex items-center justify-center transition-colors">
-                          <img src="${getPsdImageUrl('skull.png')}" alt="Kill" class="w-3.5 h-3.5 object-contain" />
+                          <img src="${getPsdImageUrl('skull.png')}" alt="Kill" class="w-3.5 h-3.5 imbue-skull-icon object-contain" />
                         </button>
                       </div>
                     </div>

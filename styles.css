@@ -1362,3 +1362,6 @@
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.03em;
 }
+
+/* v79: High-contrast white skull emblem for dark UI surfaces */
+.imbue-skull-icon { filter: invert(1) brightness(1.15); }

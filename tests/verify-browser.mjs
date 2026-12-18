@@ -479,6 +479,25 @@ async function runTests() {
         await page.locator('#combat-amd-bar [data-combat-action="amd-adv"]').first().click();
         await page.waitForTimeout(200);
 
+        // v79: Monster Imbuement toggle (Tier 1: 22 cards, Tier 2 Advanced: 24 cards) & Undo
+        const imbueCb = page.locator('#combat-imbue-checkbox');
+        if ((await imbueCb.count()) === 1) {
+          await imbueCb.check();
+          await page.waitForTimeout(150);
+          const advWrapVis = await page.locator('#combat-imbue-adv-wrap').isVisible();
+          if (!advWrapVis) throw new Error(`${entry.file}: Advanced Imbuement checkbox did not appear when Imbued was checked`);
+          await page.locator('#combat-imbue-adv-checkbox').check();
+          await page.waitForTimeout(150);
+          const amdTextAdv = (await page.locator('#combat-amd-bar').innerText()) || '';
+          if (!amdTextAdv.includes('Adv. Imbued')) {
+            throw new Error(`${entry.file}: Expected Adv. Imbued status pill in Monster AMD bar`);
+          }
+          await page.locator('#combat-imbue-adv-checkbox').uncheck();
+          await imbueCb.uncheck();
+          await page.waitForTimeout(150);
+          console.log('  [PASS] v79 Monster Imbuement (Tier 1 & Tier 2 Advanced) checkbox & AMD deck toggles verified');
+        }
+
         await assertAllVisibleImagesLoaded(page, `${entry.file} Combat Tab (Portraits, AMD, Ability Icons)`);
         console.log('  [PASS] Combat portraits, AMD cards, PSD frames & ability icons loaded');
 

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ex-cineribus-shell-v78';
+const CACHE_NAME = 'ex-cineribus-shell-v79';
 const SHELL_ASSETS = [
   './',
   './index.html',
@@ -132,7 +132,15 @@ const SHELL_ASSETS = [
   './assets/achievements/G2TDS.webp',
   './assets/achievements/G2TPE.webp',
   './assets/achievements/G2TVF.webp',
-  './assets/achievements/G2TVS.webp'
+  './assets/achievements/G2TVS.webp',
+  './assets/attack/imbue.png',
+  './assets/attack/advancedImbue.png',
+  './assets/attack/plus2muddle.png',
+  './assets/attack/plus0poison.png',
+  './assets/attack/plus3.png',
+  './assets/attack/plus1heal1.png',
+  './assets/attack/plus1curse.png',
+  './assets/attack/plus0wound.png'
 ];
 
 self.addEventListener('install', (event) => {

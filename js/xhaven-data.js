@@ -23,8 +23,21 @@ const XHAVEN_GH2 = {"classes":{"Bruiser":{"health":[10,12,14,16,18,20,22,24,26],
       'x2 (Shuffle)': 'doubleAttack.png',
       'Null (Shuffle)': 'nullAttack.png',
       'Bless (+2x2)': 'bless.png',
-      'Curse (Null)': 'curse.png'
+      'Curse (Null)': 'curse.png',
+      'Imbue: +1': 'plus1.png',
+      'Imbue: +2 Muddle': 'plus2muddle.png',
+      'Imbue: +0 Poison': 'plus0poison.png',
+      'Adv Imbue: +3': 'plus3.png',
+      'Adv Imbue: +1 Heal 1': 'plus1heal1.png',
+      'Adv Imbue: +1 Curse': 'plus1curse.png',
+      'Adv Imbue: +0 Wound': 'plus0wound.png'
     };
+    function getImbuementBadgeUrl(cardLabel) {
+      const s = String(cardLabel || '');
+      if (s.startsWith('Adv Imbue:')) return './assets/attack/advancedImbue.png';
+      if (s.startsWith('Imbue:')) return './assets/attack/imbue.png';
+      return '';
+    }
     function getAttackCardUrl(cardLabel) {
       const fn = cardLabel ? (ATTACK_CARD_FILE_MAP[cardLabel] || 'back.png') : 'back.png';
       if (typeof ATTACK_CARD_MAP !== 'undefined' && ATTACK_CARD_MAP[fn]) {

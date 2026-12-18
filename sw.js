@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ex-cineribus-shell-v84';
+const CACHE_NAME = 'ex-cineribus-shell-v85';
 const SHELL_ASSETS = [
   './',
   './index.html',
@@ -65,6 +65,8 @@ const SHELL_ASSETS = [
   './js/campaign-data.js',
   './js/app-core.js',
   './js/lazy-loader.js',
+  './data/class-deck-guides.js',
+  './js/deck-guides.js',
   './js/combat.js',
   './js/combat-ux.js',
   './js/combat-decks-log.js',

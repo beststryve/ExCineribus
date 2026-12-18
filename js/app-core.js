@@ -29,6 +29,9 @@ const IS_GM = (typeof window !== 'undefined' && window.EX_CINERIBUS_ROLE === 'pl
       builderShowLocked: false,
       builderSelectedOnly: false,
       builderShowMat: false,
+      builderSubTab: 'cards',
+      builderActiveGuideId: null,
+      builderHighlightGuide: false,
       builderLevel: 1,
       builderHandLimit: 10,
       builderCharName: '',
@@ -683,18 +686,17 @@ ${IS_GM ? `                  <button
     ];
     const GH2E_UNLOCK_CLASS_META = {
       'Sawbones': { code: 'SB2', hand: 10 },
-      'Plagueherald': { code: 'PH2', hand: 11 },
-      'Wildfury': { code: 'BT2', hand: 10, altCodes: ['WF2', 'BE2'] },
-      'Soultether': { code: 'SU2', hand: 9, altCodes: ['ST2', 'CI2'] },
-      'Sun': { code: 'SU2', hand: 11, altCodes: ['SK2'] },
-      'Quartermaster': { code: 'QM2', hand: 9 },
+      'Plagueherald': { code: 'PH2', hand: 10 },
+      'Wildfury': { code: 'WF2', hand: 10, altCodes: ['BT2'] },
+      'Soultether': { code: 'ST2', hand: 12, altCodes: ['SU2', 'CI2'] },
       'Sunkeeper': { code: 'SK2', hand: 11 },
-      'Doomstalker': { code: 'DS2', hand: 12 },
-      'Soothsinger': { code: 'SS2', hand: 9 },
-      'Elementalist': { code: 'EL2', hand: 10 },
+      'Quartermaster': { code: 'QM2', hand: 11 },
       'Nightshroud': { code: 'NS2', hand: 9 },
-      'Berserker': { code: 'BE2', hand: 10 },
-      'Beast Tyrant': { code: 'BT2', hand: 10 }
+      'Berserker': { code: 'BE2', hand: 9 },
+      'Soothsinger': { code: 'SS2', hand: 11 },
+      'Doomstalker': { code: 'DS2', hand: 11 },
+      'Elementalist': { code: 'EL2', hand: 10 },
+      'Bladeswarm': { code: 'BS2', hand: 11 }
     };
     const CARD_INDEX_CACHE_KEY = 'gh2e_card_index_v2';
     const BUILDER_STORAGE_KEY = 'gh2e_char_builds_v1';
@@ -897,6 +899,37 @@ ${IS_GM ? `                  <button
           ? 'px-2.5 py-1.5 text-xs rounded-lg border border-amber-500/40 bg-amber-600/20 text-amber-200'
           : 'px-2.5 py-1.5 text-xs rounded-lg border border-[#3f2027] bg-[#211216] text-stone-300 hover:text-white';
       }
+      const isGuidesTab = state.builderSubTab === 'guides';
+      const subtabCardsBtn = document.getElementById('builder-subtab-cards');
+      const subtabGuidesBtn = document.getElementById('builder-subtab-guides');
+      const subtabBadge = document.getElementById('builder-subtab-guides-badge');
+      if (subtabCardsBtn) {
+        subtabCardsBtn.setAttribute('aria-selected', isGuidesTab ? 'false' : 'true');
+        subtabCardsBtn.className = !isGuidesTab
+          ? 'px-3 py-1.5 text-xs font-semibold rounded-lg bg-amber-600 text-stone-950 transition-colors'
+          : 'px-3 py-1.5 text-xs font-medium rounded-lg text-stone-300 hover:text-white transition-colors';
+      }
+      if (subtabGuidesBtn) {
+        subtabGuidesBtn.setAttribute('aria-selected', isGuidesTab ? 'true' : 'false');
+        subtabGuidesBtn.className = isGuidesTab
+          ? 'inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-amber-600 text-stone-950 transition-colors'
+          : 'inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg text-stone-300 hover:text-white transition-colors';
+      }
+      if (subtabBadge) {
+        const clsGuideEntry = window.GH2E_CLASS_DECK_GUIDES && window.GH2E_CLASS_DECK_GUIDES[activeCls.name];
+        const hasFull = Boolean(clsGuideEntry && Array.isArray(clsGuideEntry.guides) && clsGuideEntry.guides.some(g => g.hasFullDeck));
+        if (clsGuideEntry) {
+          subtabBadge.classList.remove('hidden');
+          subtabBadge.textContent = hasFull ? 'Full Lv 1–9' : 'Wiki';
+          subtabBadge.className = isGuidesTab
+            ? 'px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-stone-950/25 text-stone-950'
+            : (hasFull
+                ? 'px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-950/80 text-emerald-300 border border-emerald-500/40'
+                : 'px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-stone-800/80 text-stone-300 border border-stone-600/50');
+        } else {
+          subtabBadge.classList.add('hidden');
+        }
+      }
 
       const savedKeys = Object.keys(state.builderSavedBuilds || {});
       if (savedEl) {
@@ -910,6 +943,25 @@ ${IS_GM ? `                  <button
 
       const resolved = resolveClassFolder(activeCls);
       if (extLink) extLink.href = `https://www.gloomhavencards.com/gh2/characters/${encodeURIComponent(resolved.code)}`;
+
+      window.__builderActiveResolved = { cls: activeCls, cards: resolved.cards };
+
+      if (typeof window.renderBuilderGuides === 'function') {
+        window.renderBuilderGuides(activeCls, resolved.cards);
+      } else if (window.ExLazyLoader && typeof window.ExLazyLoader.ensureBuilderGuidesReady === 'function') {
+        window.ExLazyLoader.ensureBuilderGuidesReady().then(() => {
+          if (state.activeTab === 'builder') renderBuilder();
+        }).catch(() => {});
+      }
+
+      if (isGuidesTab) {
+        if (matPanelEl) matPanelEl.classList.add('hidden');
+        if (statusEl) statusEl.classList.add('hidden');
+        if (cardsGridEl) cardsGridEl.classList.add('hidden');
+        if (gh2eCardFetchStatus === 'idle') ensureCardIndexLoaded();
+        return;
+      }
+      if (cardsGridEl) cardsGridEl.classList.remove('hidden');
 
       if (matPanelEl && matGridEl) {
         matPanelEl.classList.toggle('hidden', !state.builderShowMat);
@@ -962,15 +1014,22 @@ ${IS_GM ? `                  <button
       }
 
       statusEl.classList.add('hidden');
+      const guideHighlightedSet = typeof window.getBuilderGuideHighlightedCardSet === 'function'
+        ? window.getBuilderGuideHighlightedCardSet(activeCls, cards)
+        : new Set();
       const hasAnySelected = selectedSet.size > 0;
       cardsGridEl.innerHTML = cards.map(c => {
         const isSel = selectedSet.has(c.file);
-        const dimCls = hasAnySelected && !isSel ? 'opacity-55 hover:opacity-95' : '';
-        const borderCls = isSel ? 'ring-2 ring-amber-400 border-amber-400 shadow-lg shadow-amber-950/50 -translate-y-1' : 'border-[#3f2027] hover:border-stone-600';
+        const isGuidePick = guideHighlightedSet.has(c.file);
+        const dimCls = hasAnySelected && !isSel && !isGuidePick ? 'opacity-55 hover:opacity-95' : '';
+        const borderCls = isSel
+          ? 'ring-2 ring-amber-400 border-amber-400 shadow-lg shadow-amber-950/50 -translate-y-1'
+          : (isGuidePick ? 'ring-2 ring-emerald-400/80 border-emerald-400/80 shadow-md shadow-emerald-950/40' : 'border-[#3f2027] hover:border-stone-600');
         return `
           <button type="button" data-action="builder-toggle-card" data-file="${escapeHtml(c.file)}" class="group text-left rounded-xl border bg-[#221317]/90 overflow-hidden transition-all ${borderCls} ${dimCls}">
             <div class="relative aspect-[5/7] bg-stone-950 overflow-hidden">
               <img src="${c.url}" alt="${escapeHtml(c.name)}" loading="lazy" class="w-full h-full object-cover" />
+              ${isGuidePick ? '<span class="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-emerald-500 text-stone-950 text-[10px] font-bold shadow">GUIDE</span>' : ''}
               ${isSel ? '<span class="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded bg-amber-500 text-stone-950 text-[10px] font-bold shadow">IN HAND</span>' : ''}
             </div>
             <div class="px-2.5 py-2 flex items-center justify-between gap-1.5">

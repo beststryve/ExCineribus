@@ -273,6 +273,22 @@ async function runTests() {
       if (!(await page.locator('#view-builder').isVisible())) {
         throw new Error(`${entry.file}: Character Builder tab not visible`);
       }
+      await page.waitForFunction(
+        () => typeof window.renderBuilderGuides === 'function' && Boolean(window.GH2E_CLASS_DECK_GUIDES),
+        null,
+        { timeout: 10000 }
+      );
+      await page.waitForTimeout(120);
+      const guidesPanelText = await page.locator('#builder-guides-panel').innerText();
+      if (!guidesPanelText.includes('Class Deck Guides') || !guidesPanelText.includes('GH2e Wiki')) {
+        throw new Error(`${entry.file}: Class Deck Guides panel did not render expected community guide content`);
+      }
+      if (entry.file === 'player.html') {
+        const classBtnText = await page.locator('#builder-class-list').innerText();
+        if (classBtnText.includes('Sunkeeper') || classBtnText.includes('Bladeswarm') || classBtnText.includes('Elementalist')) {
+          throw new Error('player.html leaked locked classes in Character Builder');
+        }
+      }
       await page.evaluate(() => { state.activeTab = 'campaign-sheet'; render(); });
       await page.waitForTimeout(180);
       const sheetText = await page.locator('#campaign-sheet-container').innerText();

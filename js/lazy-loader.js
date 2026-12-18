@@ -60,12 +60,18 @@
     './js/combat-events.js'
   ];
 
+  const BUILDER_GUIDES_FILES = [
+    './data/class-deck-guides.js',
+    './js/deck-guides.js'
+  ];
+
   const PACK_LABELS = {
     scenarios: 'Scenario Book',
     sections: 'Section Book',
     events: 'Road & City Events',
     rulebook: 'Official Rulebook',
-    combat: 'Combat Tracker'
+    combat: 'Combat Tracker',
+    builderGuides: 'Class Deck Guides'
   };
 
   const loadedPacks = new Set();
@@ -99,6 +105,7 @@
     if (packName === 'events') return EVENT_DECK_FILES.slice();
     if (packName === 'rulebook') return gm ? RULEBOOK_GM_FILES.slice() : RULEBOOK_COMMON_FILES.slice();
     if (packName === 'combat') return gm ? COMBAT_PACK_FILES.slice() : [];
+    if (packName === 'builderGuides') return BUILDER_GUIDES_FILES.slice();
     return [];
   }
 
@@ -184,6 +191,10 @@
     });
   }
 
+  function ensureBuilderGuidesReady() {
+    return loadPack('builderGuides').then(() => true);
+  }
+
   function getPackLabel(packName) {
     return PACK_LABELS[packName] || packName;
   }
@@ -195,13 +206,15 @@
       events: EVENT_DECK_FILES,
       rulebookCommon: RULEBOOK_COMMON_FILES,
       rulebookGm: RULEBOOK_GM_FILES,
-      combat: COMBAT_PACK_FILES
+      combat: COMBAT_PACK_FILES,
+      builderGuides: BUILDER_GUIDES_FILES
     },
     getPackFiles,
     isPackLoaded,
     loadPack,
     loadPacks,
     ensureCombatReady,
+    ensureBuilderGuidesReady,
     getPackLabel
   };
 })();

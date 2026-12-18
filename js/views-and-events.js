@@ -246,6 +246,28 @@
           const clsObj = getBuilderClassesList().find(c => c.name === state.builderClass);
           state.builderHandLimit = clsObj ? clsObj.hand : 10;
           state.builderSelectedCards = [];
+          state.builderActiveGuideId = null;
+          renderBuilder();
+          return;
+        }
+        const guideBtn = e.target.closest('button[data-action="builder-select-guide"]');
+        if (guideBtn) {
+          state.builderActiveGuideId = guideBtn.dataset.guideId || null;
+          renderBuilder();
+          return;
+        }
+        if (e.target.closest('button[data-action="builder-load-guide-deck"]')) {
+          const ctx = window.__builderActiveResolved;
+          if (ctx && typeof window.loadBuilderGuideDeckIntoHand === 'function') {
+            window.loadBuilderGuideDeckIntoHand(ctx.cls, ctx.cards);
+          }
+          return;
+        }
+        if (e.target.closest('button[data-action="builder-toggle-guide-highlight"]')) {
+          state.builderHighlightGuide = !state.builderHighlightGuide;
+          if (state.builderHighlightGuide && state.builderSubTab === 'guides') {
+            state.builderSubTab = 'cards';
+          }
           renderBuilder();
           return;
         }
@@ -310,6 +332,20 @@
         state.builderShowMat = !state.builderShowMat;
         renderBuilder();
       });
+      const builderSubtabCardsBtn = document.getElementById('builder-subtab-cards');
+      if (builderSubtabCardsBtn) {
+        builderSubtabCardsBtn.addEventListener('click', () => {
+          state.builderSubTab = 'cards';
+          renderBuilder();
+        });
+      }
+      const builderSubtabGuidesBtn = document.getElementById('builder-subtab-guides');
+      if (builderSubtabGuidesBtn) {
+        builderSubtabGuidesBtn.addEventListener('click', () => {
+          state.builderSubTab = 'guides';
+          renderBuilder();
+        });
+      }
       document.getElementById('builder-clear-hand').addEventListener('click', () => {
         state.builderSelectedCards = [];
         renderBuilder();

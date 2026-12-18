@@ -390,7 +390,8 @@ console.log('9. Checking v84 Lazy Pack integrity, thin HTML shells, and SW cache
         ...loader.PACKS.sections,
         ...loader.PACKS.events,
         ...loader.PACKS.rulebookGm,
-        ...loader.PACKS.combat
+        ...loader.PACKS.combat,
+        ...(loader.PACKS.builderGuides || [])
       ]);
       let deferredOk = 0;
       for (const rel of allDeferred) {

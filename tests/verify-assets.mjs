@@ -189,6 +189,16 @@ if (!monMatch) {
   ok(`All ${count} unique monster/boss portrait PNGs exist in assets/monsters/`);
 }
 
+const gh2AchievementBanners = [
+  'G2AT', 'G2ATD', 'G2AUP', 'G2CRD', 'G2CRME', 'G2CRMI', 'G2EM', 'G2EOC', 'G2EOG', 'G2HW',
+  'G2ITD', 'G2PTB', 'G2TCE', 'G2TCK', 'G2TDA', 'G2TDR', 'G2TDS', 'G2TPE', 'G2TVF', 'G2TVS'
+];
+let achBannerCount = 0;
+for (const code of gh2AchievementBanners) {
+  if (assertFileExists(`assets/achievements/${code}.webp`, 'GH2e Global Achievement banner')) achBannerCount++;
+}
+ok(`All ${achBannerCount} GH2e Global Achievement banner WebPs exist in assets/achievements/`);
+
 const requiredPsd = [
   'monsterStats-normal.png', 'monsterStats-boss.png',
   'monsterAbility-front.png', 'MonsterAbility-back.png',

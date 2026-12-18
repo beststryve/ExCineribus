@@ -231,8 +231,22 @@ async function runTests() {
       }
       await openTab(page, 'achievements');
       if (!(await page.locator('#view-achievements').isVisible())) {
-        throw new Error(`${entry.file}: Achievements & Events tab not visible`);
+        throw new Error(`${entry.file}: Achievements tab not visible`);
       }
+      const achTabLabel = (await page.locator('#tab-achievements').innerText()).trim();
+      if (achTabLabel !== 'Achievements') {
+        throw new Error(`${entry.file}: Expected #tab-achievements label 'Achievements', got '${achTabLabel}'`);
+      }
+      const achGlobalCards = await page.locator('#other-unlocks-container [data-achievement-cat="global"] .card-surface').count();
+      const achClassCards = await page.locator('#other-unlocks-container [data-achievement-cat="class"] .card-surface').count();
+      const achCharCards = await page.locator('#other-unlocks-container [data-achievement-cat="character"] .card-surface').count();
+      const achDupEvents = await page.locator('#other-unlocks-container [data-achievement-cat="city"], #other-unlocks-container [data-achievement-cat="road"]').count();
+      const achBodyText = await page.locator('#other-unlocks-container').innerText();
+      const achBannerImgs = await page.locator('#other-unlocks-container [data-achievement-cat="global"] img[data-achievement-banner]').count();
+      if (achGlobalCards < 1 || achBannerImgs < achGlobalCards || achClassCards < 1 || achCharCards < 5 || achDupEvents > 0 || /Add event [CR]-\d+/i.test(achBodyText)) {
+        throw new Error(`${entry.file}: Achievements narrow-scope check failed (global=${achGlobalCards}, banners=${achBannerImgs}, class=${achClassCards}, char=${achCharCards}, dupEvents=${achDupEvents})`);
+      }
+      await assertAllVisibleImagesLoaded(page, `${entry.file} Achievements Global Banners`);
       await openTab(page, 'story');
       await page.waitForTimeout(300);
       await assertAllVisibleImagesLoaded(page, `${entry.file} Story So Far Tab`);

@@ -2,19 +2,17 @@
 
 > **Source of Truth for `#roadmap`:** This file in `main` holds the canonical, always-current milestone checklist so `#roadmap` stays accurate in any chat or environment. Update `ROADMAP.md` alongside `README.md` on every milestone or release patch.
 
-- **Live Branch / Commit:** `main` (`ExC-v76-section-book-ux-and-auto-read`)
-- **Active Shell Version:** `ex-cineribus-shell-v76` (`sw.js`)
-- **Last Updated:** 2026-12-15
+- **Live Branch / Commit:** `main` (`ExC-v77-achievements-tab-narrow-scope`)
+- **Active Shell Version:** `ex-cineribus-shell-v77` (`sw.js`)
+- **Last Updated:** 2026-12-17
 
 ## Next Up — Playtesting QoL & UX Milestones (Ordered Least → Heaviest Workload)
 
-- [ ] **1. Achievements Tab — Redundancy Audit & Narrow Scope** *(Light–Medium)*
-  - Audit `view-achievements` against the **Reference** tab, remove duplicate Road/City Event feeds, and focus the tab strictly on **Achievements** and **Character Milestones** (including tab label and `tests/verify-browser.mjs` updates).
-- [ ] **2. World Map Tab — Touchscreen Functionality** *(Medium–Heavy)*
+- [ ] **1. World Map Tab — Touchscreen Functionality** *(Medium–Heavy)*
   - Add mobile/tablet touch gestures (1-finger pan, 2-finger pinch-to-zoom, tap-vs-drag pin disambiguation, proper `touch-action` handling) to `renderWorldMap()` without breaking desktop mouse controls.
-- [ ] **3. Combat Tab — Imbuement Functionality** *(Heaviest)*
+- [ ] **2. Combat Tab — Imbuement Functionality** *(Heaviest)*
   - Add GH2e Imbuement mechanics and UI (referencing Rulebook Appendix F, p. 67) to the Combat engine (`js/combat.js`, `js/combat-ux.js`, `js/views-and-events.js`) with full undo/redo, persistence, round/reset handling, and Playwright E2E coverage.
-- [ ] **4. Combat Quick-Rules — Table Playtesting Polish** *(Ongoing / Optional)*
+- [ ] **3. Combat Quick-Rules — Table Playtesting Polish** *(Ongoing / Optional)*
   - Continue fine-tuning the Combat Quick-Rules overlay modal (`#combat-rules-modal`) based on live table playtesting feedback.
 
 ## Content Ingestion & Long-Term Milestones
@@ -29,6 +27,7 @@
 
 ## Completed & Live Milestones
 
+- [x] **`v77` — Achievements Tab Redundancy Audit & Narrow Scope:** Audited `view-achievements` against the Reference tab, removed duplicate City Event, Road Event, Personal Quest deck, and Item/Gear feeds (adding a subtle `Event Decks in Reference →` quick-jump button in the header), added explicit `Party Achievements` category support, expanded `Character Milestones` to include Personal Quest completions alongside Joined Party, Retired, and KIA entries with clean milestone badges, added all 20 official GH2e Global Achievement sticker banners (`assets/achievements/G2*.webp`, precached in `sw.js`) with multi-piece progress bars & partial overlays (e.g., *Ancient Technology* `1/5`), renamed the tab to `Achievements` across `index.html`, `player.html`, `js/home-nav.js`, and `README.md`, and added narrow-scope & banner E2E assertions in `tests/verify-browser.mjs`.
 - [x] **`v76` — Compact Grouped Section Book Sidebar & Auto-Read Completed Scenarios:** Reorganized the GM Section Book sidebar (`js/books-ui.js`) from a 277-card flat list into compact filter tabs (`Campaign` default, `Active`, `Read`, `Standalone`, `All`), live search, and collapsible `<details>` accordions grouped by Scenario and Standalone category; added automatic campaign-derived Read status in `js/books-engine.js` so all completed campaign scenario sections and triggered Campaign Sheet milestones are automatically marked `Read ✓` (with manual GM toggle override) without modifying `campaign.json`.
 - [x] **`v75` — Section Link Fix & Cross-Section Validation:** Fixed `§ 119.3` (*Imbuement 60*) choice link in `data/sections-book-13.js` to resolve *Challenger’s Rift* (`'S'`, § 100.1), added automated cross-section `choices[].targetSection` validation (186 choice links verified) to `tests/verify-assets.mjs`, and bumped `sw.js` (`ex-cineribus-shell-v75`).
 - [x] **`v74` — Complete GM-Only Verbatim Section Book (pp. 1–137, 583 Sections):** Ingested the entire official Gloomhaven 2nd Edition Section Book verbatim across 13 modular GM-only data files (`data/sections-book-01.js`–`13.js`, covering `§§ 2.1–136.5` with visually verified GH2e condition, element, faction, item, and class icons). Wired into `index.html` only (strictly excluded from `player.html`), cached in `sw.js` (`ex-cineribus-shell-v74`), and verified with `node --check`, `tests/verify-assets.mjs`, and `tests/verify-browser.mjs`.

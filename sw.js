@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ex-cineribus-shell-v76';
+const CACHE_NAME = 'ex-cineribus-shell-v77';
 const SHELL_ASSETS = [
   './',
   './index.html',
@@ -110,7 +110,27 @@ const SHELL_ASSETS = [
   './assets/story/ch-08.jpg',
   './assets/story/ch-09.jpg',
   './assets/story/ch-10.jpg',
-  './assets/story/ch-11.jpg'
+  './assets/story/ch-11.jpg',
+  './assets/achievements/G2AT.webp',
+  './assets/achievements/G2ATD.webp',
+  './assets/achievements/G2AUP.webp',
+  './assets/achievements/G2CRD.webp',
+  './assets/achievements/G2CRME.webp',
+  './assets/achievements/G2CRMI.webp',
+  './assets/achievements/G2EM.webp',
+  './assets/achievements/G2EOC.webp',
+  './assets/achievements/G2EOG.webp',
+  './assets/achievements/G2HW.webp',
+  './assets/achievements/G2ITD.webp',
+  './assets/achievements/G2PTB.webp',
+  './assets/achievements/G2TCE.webp',
+  './assets/achievements/G2TCK.webp',
+  './assets/achievements/G2TDA.webp',
+  './assets/achievements/G2TDR.webp',
+  './assets/achievements/G2TDS.webp',
+  './assets/achievements/G2TPE.webp',
+  './assets/achievements/G2TVF.webp',
+  './assets/achievements/G2TVS.webp'
 ];
 
 self.addEventListener('install', (event) => {

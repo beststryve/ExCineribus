@@ -365,7 +365,7 @@ function renderWorldMap() {
               forceLinked: Boolean(r.forceLinked),
               isLogged: loggedNumbers.has(r.scenarioNumber)
             });
-          } else if (completed && (r.type === 'Global Achievement' || r.type === 'Party Achievement' || r.type === 'City Event' || r.type === 'Road Event' || r.type === 'Item' || r.type === 'Personal Quest' || r.type === 'Class Unlock')) {
+          } else if (completed && (r.type === 'Global Achievement' || r.type === 'Party Achievement' || r.type === 'Class Unlock')) {
             otherUnlocks.push({
               type: r.type,
               label: r.label,
@@ -376,14 +376,15 @@ function renderWorldMap() {
 
         if (completed && sc.entryType === 'character') {
           const t = sc.title || '';
-          let charEventType = null;
-          if (/\bkia\b/i.test(t)) charEventType = 'Character Event — KIA';
-          else if (/\bretires\b/i.test(t)) charEventType = 'Character Event — Retires';
-          else if (/\bjoins the party\b/i.test(t)) charEventType = 'Character Event — Joins The Party';
+          let charMilestoneType = null;
+          if (/\bkia\b/i.test(t)) charMilestoneType = 'Character Milestone — KIA';
+          else if (/\bretires\b/i.test(t)) charMilestoneType = 'Character Milestone — Retired';
+          else if (/\bjoins the party\b/i.test(t)) charMilestoneType = 'Character Milestone — Joined Party';
+          else if (/\bcompletes personal quest\b/i.test(t)) charMilestoneType = 'Character Milestone — Personal Quest';
 
-          if (charEventType) {
+          if (charMilestoneType) {
             otherUnlocks.push({
-              type: charEventType,
+              type: charMilestoneType,
               label: sc.title,
               source: sc.sourcePage ? `${sc.sourcePage}` : 'Campaign Timeline'
             });
@@ -526,6 +527,34 @@ function renderWorldMap() {
         matchesSearch(`${o.type} ${o.label} ${o.source}`, state.search)
       );
 
+      const GH2E_GLOBAL_ACHIEVEMENT_BANNERS = [
+        { id: 'G2AT',   name: 'Ancient Technology',        file: './assets/achievements/G2AT.webp',   maxPieces: 5, rx: /ancient technology/i },
+        { id: 'G2ATD',  name: 'Activating the Device',     file: './assets/achievements/G2ATD.webp',  maxPieces: 1, rx: /activating the device/i },
+        { id: 'G2AUP',  name: 'An Uneasy Peace',           file: './assets/achievements/G2AUP.webp',  maxPieces: 1, rx: /an uneasy peace/i },
+        { id: 'G2CRD',  name: 'City Rule: Demons',         file: './assets/achievements/G2CRD.webp',  maxPieces: 1, rx: /city rule:\s*demons/i },
+        { id: 'G2CRME', name: 'City Rule: Merchants',      file: './assets/achievements/G2CRME.webp', maxPieces: 1, rx: /city rule:\s*merchants/i },
+        { id: 'G2CRMI', name: 'City Rule: Military',       file: './assets/achievements/G2CRMI.webp', maxPieces: 1, rx: /city rule:\s*military/i },
+        { id: 'G2EM',   name: 'Elements Mastered',         file: './assets/achievements/G2EM.webp',   maxPieces: 6, rx: /elements mastered/i },
+        { id: 'G2EOC',  name: 'End of Corruption',         file: './assets/achievements/G2EOC.webp',  maxPieces: 3, rx: /end of corruption/i },
+        { id: 'G2EOG',  name: 'End of Gloom',              file: './assets/achievements/G2EOG.webp',  maxPieces: 1, rx: /end of gloom/i },
+        { id: 'G2HW',   name: 'Hallowed Waters',           file: './assets/achievements/G2HW.webp',   maxPieces: 1, rx: /hallowed waters/i },
+        { id: 'G2ITD',  name: 'Into the Depths',           file: './assets/achievements/G2ITD.webp',  maxPieces: 1, rx: /into the depths/i },
+        { id: 'G2PTB',  name: 'Peace Through Bloodshed',   file: './assets/achievements/G2PTB.webp',  maxPieces: 1, rx: /peace through bloodshed/i },
+        { id: 'G2TCE',  name: 'The Candle Extinguished',   file: './assets/achievements/G2TCE.webp',  maxPieces: 1, rx: /candle extinguished/i },
+        { id: 'G2TCK',  name: 'The Candle Kept',           file: './assets/achievements/G2TCK.webp',  maxPieces: 1, rx: /candle kept/i },
+        { id: 'G2TDA',  name: 'The Drake Aided',           file: './assets/achievements/G2TDA.webp',  maxPieces: 1, rx: /drake aided/i },
+        { id: 'G2TDR',  name: 'The Darkness Retreats',     file: './assets/achievements/G2TDR.webp',  maxPieces: 1, rx: /darkness retreats/i },
+        { id: 'G2TDS',  name: 'The Drake Slain',           file: './assets/achievements/G2TDS.webp',  maxPieces: 1, rx: /drake slain/i },
+        { id: 'G2TPE',  name: 'The Power of Enhancement',  file: './assets/achievements/G2TPE.webp',  maxPieces: 1, rx: /power of enhancement/i },
+        { id: 'G2TVF',  name: 'The Voice Freed',           file: './assets/achievements/G2TVF.webp',  maxPieces: 1, rx: /voice freed/i },
+        { id: 'G2TVS',  name: 'The Voice Silenced',        file: './assets/achievements/G2TVS.webp',  maxPieces: 1, rx: /voice silenced/i }
+      ];
+
+      function matchGlobalAchievementBanner(label) {
+        const text = String(label || '');
+        return GH2E_GLOBAL_ACHIEVEMENT_BANNERS.find(b => b.rx.test(text)) || null;
+      }
+
       const ACHIEVEMENT_CATEGORIES = [
         {
           key: 'global',
@@ -538,14 +567,14 @@ function renderWorldMap() {
           badgeCls: 'bg-amber-950/70 text-amber-200 border-amber-500/45'
         },
         {
-          key: 'character',
-          title: 'Character Events',
-          icon: 'users',
-          match: (o) => o.type.startsWith('Character Event'),
-          headerCls: 'text-rose-300',
-          countCls: 'bg-rose-950/70 text-rose-200 border-rose-500/50',
-          cardCls: 'border-rose-500/35 border-l-4 border-l-rose-400 bg-rose-950/15',
-          badgeCls: 'bg-rose-950/70 text-rose-200 border-rose-500/45'
+          key: 'party',
+          title: 'Party Achievements',
+          icon: 'shield',
+          match: (o) => o.type === 'Party Achievement',
+          headerCls: 'text-teal-300',
+          countCls: 'bg-teal-950/70 text-teal-200 border-teal-500/50',
+          cardCls: 'border-teal-500/35 border-l-4 border-l-teal-400 bg-teal-950/15',
+          badgeCls: 'bg-teal-950/70 text-teal-200 border-teal-500/45'
         },
         {
           key: 'class',
@@ -558,58 +587,65 @@ function renderWorldMap() {
           badgeCls: 'bg-violet-950/70 text-violet-200 border-violet-500/45'
         },
         {
-          key: 'city',
-          title: 'City Events',
-          icon: 'building-2',
-          match: (o) => o.type === 'City Event',
-          headerCls: 'text-sky-300',
-          countCls: 'bg-sky-950/70 text-sky-200 border-sky-500/50',
-          cardCls: 'border-sky-500/35 border-l-4 border-l-sky-400 bg-sky-950/15',
-          badgeCls: 'bg-sky-950/70 text-sky-200 border-sky-500/45'
-        },
-        {
-          key: 'road',
-          title: 'Road Events',
-          icon: 'compass',
-          match: (o) => o.type === 'Road Event',
-          headerCls: 'text-emerald-300',
-          countCls: 'bg-emerald-950/70 text-emerald-200 border-emerald-500/50',
-          cardCls: 'border-emerald-500/35 border-l-4 border-l-emerald-400 bg-emerald-950/15',
-          badgeCls: 'bg-emerald-950/70 text-emerald-200 border-emerald-500/45'
-        },
-        {
-          key: 'pq',
-          title: 'Personal Quests',
-          icon: 'scroll-text',
-          match: (o) => o.type === 'Personal Quest',
-          headerCls: 'text-indigo-300',
-          countCls: 'bg-indigo-950/70 text-indigo-200 border-indigo-500/50',
-          cardCls: 'border-indigo-500/35 border-l-4 border-l-indigo-400 bg-indigo-950/15',
-          badgeCls: 'bg-indigo-950/70 text-indigo-200 border-indigo-500/45'
-        },
-        {
-          key: 'item',
-          title: 'Items & Gear',
-          icon: 'package',
-          match: (o) => o.type === 'Item',
-          headerCls: 'text-orange-300',
-          countCls: 'bg-orange-950/70 text-orange-200 border-orange-500/50',
-          cardCls: 'border-orange-500/35 border-l-4 border-l-orange-400 bg-orange-950/15',
-          badgeCls: 'bg-orange-950/70 text-orange-200 border-orange-500/45'
+          key: 'character',
+          title: 'Character Milestones',
+          icon: 'users',
+          match: (o) => o.type.startsWith('Character Milestone'),
+          headerCls: 'text-rose-300',
+          countCls: 'bg-rose-950/70 text-rose-200 border-rose-500/50',
+          cardCls: 'border-rose-500/35 border-l-4 border-l-rose-400 bg-rose-950/15',
+          badgeCls: 'bg-rose-950/70 text-rose-200 border-rose-500/45'
         }
       ];
 
       if (!filteredOther.length) {
-        otherUnlocksEl.innerHTML = '<p class="text-sm text-stone-400">No achievements or deck unlocks match your filter.</p>';
+        otherUnlocksEl.innerHTML = '<p class="text-sm text-stone-400">No achievements or character milestones match your filter.</p>';
       } else {
         const rendered = new Set();
         const sectionsHtml = [];
         ACHIEVEMENT_CATEGORIES.forEach(cat => {
-          const items = filteredOther.filter((o, idx) => !rendered.has(idx) && cat.match(o));
-          if (!items.length) return;
+          const rawItems = filteredOther.filter((o, idx) => !rendered.has(idx) && cat.match(o));
+          if (!rawItems.length) return;
           filteredOther.forEach((o, idx) => { if (cat.match(o)) rendered.add(idx); });
+
+          // Group multi-piece Global Achievements (e.g. Ancient Technology 1/5..5/5) into a single banner card
+          let items = rawItems;
+          if (cat.key === 'global') {
+            const grouped = [];
+            const byBannerId = new Map();
+            rawItems.forEach(o => {
+              const banner = matchGlobalAchievementBanner(o.label);
+              if (banner && banner.maxPieces > 1) {
+                if (!byBannerId.has(banner.id)) {
+                  const entry = {
+                    type: o.type,
+                    label: o.label,
+                    sources: [o.source],
+                    banner,
+                    pieceCount: 1
+                  };
+                  byBannerId.set(banner.id, entry);
+                  grouped.push(entry);
+                } else {
+                  const entry = byBannerId.get(banner.id);
+                  entry.pieceCount += 1;
+                  if (!entry.sources.includes(o.source)) entry.sources.push(o.source);
+                }
+              } else {
+                grouped.push({
+                  type: o.type,
+                  label: o.label,
+                  sources: [o.source],
+                  banner,
+                  pieceCount: 1
+                });
+              }
+            });
+            items = grouped;
+          }
+
           sectionsHtml.push(`
-            <div class="space-y-2.5">
+            <div class="space-y-2.5" data-achievement-cat="${cat.key}">
               <div class="flex items-center justify-between gap-2 pb-1.5 border-b border-[#3f2027]/80">
                 <h3 class="text-xs font-bold uppercase tracking-wider flex items-center gap-2 ${cat.headerCls}">
                   <i data-lucide="${cat.icon}" class="w-4 h-4"></i>
@@ -619,21 +655,64 @@ function renderWorldMap() {
               </div>
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 ${items.map(o => {
+                  if (cat.key === 'global') {
+                    const b = o.banner;
+                    const maxP = b ? b.maxPieces : 1;
+                    const earnedP = Math.min(o.pieceCount || 1, maxP);
+                    const isPartial = maxP > 1 && earnedP < maxP;
+                    const uncollectedPct = isPartial ? Math.round(((maxP - earnedP) / maxP) * 100) : 0;
+                    const displayTitle = b ? b.name : o.label;
+                    const showSubtext = b && String(o.label || '').trim().toLowerCase() !== b.name.toLowerCase();
+                    const sourceLine = (o.sources || [o.source]).join(' • ');
+                    return `
+                      <div class="card-surface border rounded-xl p-3.5 flex items-start gap-3.5 ${cat.cardCls}">
+                        ${b ? `
+                          <div class="relative w-16 sm:w-[74px] shrink-0 rounded-md overflow-hidden bg-[#140a0c]/70 border border-amber-500/30 p-1 flex items-center justify-center">
+                            <img src="${escapeHtml(b.file)}" alt="${escapeHtml(b.name)} sticker banner" data-achievement-banner="${escapeHtml(b.id)}" class="w-full h-auto object-contain drop-shadow" loading="lazy" />
+                            ${isPartial ? `<div class="pointer-events-none absolute inset-x-0 bottom-0 bg-[#12090b]/70 backdrop-blur-[1px] border-t border-amber-400/50" style="height:${uncollectedPct}%" title="${earnedP} of ${maxP} sticker pieces earned"></div>` : ''}
+                            ${maxP > 1 ? `<span class="absolute top-1 right-1 text-[9px] font-bold px-1.5 py-0.5 rounded bg-[#12090b]/90 text-amber-200 border border-amber-500/50 leading-none">${earnedP}/${maxP}</span>` : ''}
+                          </div>
+                        ` : ''}
+                        <div class="min-w-0 flex-1 space-y-1.5">
+                          <div class="flex flex-wrap items-center gap-1.5">
+                            <span class="inline-block text-[10px] uppercase tracking-wider font-semibold px-2 py-0.5 rounded border ${cat.badgeCls}">Global Achievement</span>
+                            ${maxP > 1 ? `<span class="inline-block text-[10px] font-semibold px-2 py-0.5 rounded border ${isPartial ? 'bg-amber-950/60 text-amber-300 border-amber-500/40' : 'bg-emerald-950/70 text-emerald-200 border-emerald-500/45'}">${earnedP} / ${maxP} Pieces</span>` : ''}
+                          </div>
+                          <div class="text-sm font-semibold text-stone-100 leading-snug">${escapeHtml(displayTitle)}</div>
+                          ${showSubtext ? `<div class="text-xs text-stone-300/90 leading-relaxed">${escapeHtml(o.label)}</div>` : ''}
+                          ${maxP > 1 ? `
+                            <div class="flex items-center gap-1 pt-0.5" aria-label="${earnedP} of ${maxP} pieces collected">
+                              ${Array.from({ length: maxP }, (_, idx) => `<span class="h-1.5 flex-1 rounded-full ${idx < earnedP ? 'bg-amber-400' : 'bg-stone-700/70'}"></span>`).join('')}
+                            </div>
+                          ` : ''}
+                          <div class="text-xs text-stone-400">From ${escapeHtml(sourceLine)}</div>
+                        </div>
+                      </div>
+                    `;
+                  }
                   let itemBadgeCls = cat.badgeCls;
                   let itemCardCls = cat.cardCls;
-                  if (o.type === 'Character Event — Joins The Party') {
+                  let badgeLabel = o.type;
+                  if (o.type === 'Character Milestone — Joined Party') {
                     itemBadgeCls = 'bg-emerald-950/75 text-emerald-200 border-emerald-500/50';
                     itemCardCls = 'border-emerald-500/35 border-l-4 border-l-emerald-400 bg-emerald-950/15';
-                  } else if (o.type === 'Character Event — KIA') {
+                    badgeLabel = 'Joined Party';
+                  } else if (o.type === 'Character Milestone — Personal Quest') {
+                    itemBadgeCls = 'bg-indigo-950/75 text-indigo-200 border-indigo-500/50';
+                    itemCardCls = 'border-indigo-500/35 border-l-4 border-l-indigo-400 bg-indigo-950/15';
+                    badgeLabel = 'Personal Quest Completed';
+                  } else if (o.type === 'Character Milestone — KIA') {
                     itemBadgeCls = 'bg-red-950/80 text-red-200 border-red-500/55';
                     itemCardCls = 'border-red-500/40 border-l-4 border-l-red-500 bg-red-950/20';
-                  } else if (o.type === 'Character Event — Retires') {
+                    badgeLabel = 'KIA';
+                  } else if (o.type === 'Character Milestone — Retired') {
                     itemBadgeCls = 'bg-rose-950/75 text-rose-200 border-rose-400/50';
                     itemCardCls = 'border-rose-400/35 border-l-4 border-l-rose-400 bg-rose-950/15';
+                    badgeLabel = 'Retired';
                   }
                   return `
                     <div class="card-surface border rounded-xl p-4 space-y-1.5 ${itemCardCls}">
-                      <span class="inline-block text-[10px] uppercase tracking-wider font-semibold px-2 py-0.5 rounded border ${itemBadgeCls}">${escapeHtml(o.type)}</span>
+                      <span class="inline-block text-[10px] uppercase tracking-wider font-semibold px-2 py-0.5 rounded border ${itemBadgeCls}">${escapeHtml(badgeLabel)}</span>
                       <div class="text-sm font-medium text-stone-100">${escapeHtml(o.label)}</div>
                       <div class="text-xs text-stone-400">From ${escapeHtml(o.source)}</div>
                     </div>
@@ -1084,6 +1163,13 @@ function renderWorldMap() {
           isGloomhavenCity: isCity,
           label: jumpLocBtn.dataset.loc || ''
         });
+        return;
+      }
+      const refEventsBtn = e.target.closest('button[data-action="open-reference-events"]');
+      if (refEventsBtn) {
+        state.activeTab = 'books';
+        render();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
       }
     });
 

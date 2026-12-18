@@ -135,7 +135,7 @@
           <button id="tab-flowchart" type="button" class="tab-btn whitespace-nowrap px-2.5 py-1.5 rounded-md text-xs sm:text-sm font-medium transition-colors text-stone-400 hover:text-stone-200 border border-transparent" data-tab="flowchart">Flowchart</button>
           <button id="tab-party" type="button" class="tab-btn whitespace-nowrap px-2.5 py-1.5 rounded-md text-xs sm:text-sm font-medium transition-colors text-stone-400 hover:text-stone-200 border border-transparent" data-tab="party">Party</button>
           <button id="tab-campaign-sheet" type="button" class="tab-btn whitespace-nowrap px-2.5 py-1.5 rounded-md text-xs sm:text-sm font-medium transition-colors text-stone-400 hover:text-stone-200 border border-transparent" data-tab="campaign-sheet">Campaign Sheet</button>
-          <button id="tab-achievements" type="button" class="tab-btn whitespace-nowrap px-2.5 py-1.5 rounded-md text-xs sm:text-sm font-medium transition-colors text-stone-400 hover:text-stone-200 border border-transparent" data-tab="achievements">Achievements &amp; Events</button>
+          <button id="tab-achievements" type="button" class="tab-btn whitespace-nowrap px-2.5 py-1.5 rounded-md text-xs sm:text-sm font-medium transition-colors text-stone-400 hover:text-stone-200 border border-transparent" data-tab="achievements">Achievements</button>
           <button id="tab-lore" type="button" class="tab-btn whitespace-nowrap px-2.5 py-1.5 rounded-md text-xs sm:text-sm font-medium transition-colors text-stone-400 hover:text-stone-200 border border-transparent" data-tab="lore">Lore</button>
           <button id="tab-books" type="button" class="tab-btn whitespace-nowrap px-2.5 py-1.5 rounded-md text-xs sm:text-sm font-medium transition-colors text-stone-400 hover:text-stone-200 border border-transparent" data-tab="books">Reference</button>
           <button id="tab-builder" type="button" class="tab-btn whitespace-nowrap px-2.5 py-1.5 rounded-md text-xs sm:text-sm font-medium transition-colors text-stone-400 hover:text-stone-200 border border-transparent" data-tab="builder">Character Builder</button>
@@ -210,12 +210,18 @@
         <div id="books-container"></div>
       </section>
 
-      <!-- Achievements & Events View -->
-      <section id="view-achievements" class="hidden" aria-label="Achievements and Events">
-        <h2 class="text-sm font-semibold uppercase tracking-wider text-sky-400/90 mb-3 flex items-center gap-2">
-          <i data-lucide="award" class="w-4 h-4"></i>
-          <span>Achievements &amp; Events</span>
-        </h2>
+      <!-- Achievements & Milestones View -->
+      <section id="view-achievements" class="hidden" aria-label="Achievements">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <h2 class="text-sm font-semibold uppercase tracking-wider text-sky-400/90 flex items-center gap-2">
+            <i data-lucide="award" class="w-4 h-4"></i>
+            <span>Achievements &amp; Milestones</span>
+          </h2>
+          <button type="button" data-action="open-reference-events" class="text-[11px] font-medium text-stone-400 hover:text-amber-200 px-2.5 py-1 rounded-md border border-[#3f2027] bg-[#211216]/80 hover:border-amber-500/40 inline-flex items-center gap-1.5 transition-colors" title="View Road &amp; City Event decks in Reference">
+            <i data-lucide="book-open" class="w-3.5 h-3.5 text-amber-400/80"></i>
+            <span>Event Decks in Reference &rarr;</span>
+          </button>
+        </div>
         <div id="other-unlocks-container" class="space-y-6"></div>
       </section>
 

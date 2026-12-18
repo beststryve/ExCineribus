@@ -2,17 +2,15 @@
 
 > **Source of Truth for `#roadmap`:** This file in `main` holds the canonical, always-current milestone checklist so `#roadmap` stays accurate in any chat or environment. Update `ROADMAP.md` alongside `README.md` on every milestone or release patch.
 
-- **Live Branch / Commit:** `main` (`ExC-v77-achievements-tab-narrow-scope`)
-- **Active Shell Version:** `ex-cineribus-shell-v77` (`sw.js`)
+- **Live Branch / Commit:** `main` (`ExC-v78-dual-map-and-touchscreen`)
+- **Active Shell Version:** `ex-cineribus-shell-v78` (`sw.js`)
 - **Last Updated:** 2026-12-17
 
 ## Next Up — Playtesting QoL & UX Milestones (Ordered Least → Heaviest Workload)
 
-- [ ] **1. World Map Tab — Touchscreen Functionality** *(Medium–Heavy)*
-  - Add mobile/tablet touch gestures (1-finger pan, 2-finger pinch-to-zoom, tap-vs-drag pin disambiguation, proper `touch-action` handling) to `renderWorldMap()` without breaking desktop mouse controls.
-- [ ] **2. Combat Tab — Imbuement Functionality** *(Heaviest)*
+- [ ] **1. Combat Tab — Imbuement Functionality** *(Heaviest)*
   - Add GH2e Imbuement mechanics and UI (referencing Rulebook Appendix F, p. 67) to the Combat engine (`js/combat.js`, `js/combat-ux.js`, `js/views-and-events.js`) with full undo/redo, persistence, round/reset handling, and Playwright E2E coverage.
-- [ ] **3. Combat Quick-Rules — Table Playtesting Polish** *(Ongoing / Optional)*
+- [ ] **2. Combat Quick-Rules — Table Playtesting Polish** *(Ongoing / Optional)*
   - Continue fine-tuning the Combat Quick-Rules overlay modal (`#combat-rules-modal`) based on live table playtesting feedback.
 
 ## Content Ingestion & Long-Term Milestones
@@ -26,6 +24,8 @@
 - [ ] **Milestone 11 — Campaign Profiles (Multi-Campaign Switcher)**
 
 ## Completed & Live Milestones
+
+- [x] **`v78` — Dual Map (High-Res GH2e World Map + Official Gloomhaven City Map) & Touchscreen Gestures:** Upgraded the World Map to a sharper `2000×2000` WebP (`assets/world_map.webp`, 1:1 grid framing with the `2500×2500` GH2e board), integrated the official *Jaws of the Lion* Gloomhaven City Map (`assets/city_map.webp`, `1865×1429`) with a modular `js/world-map.js` controller, mapped all 13 campaign Gloomhaven City locations from `campaign.json` to verified coordinates (with transparent `Approx. canon location` labeling for *The Sleeping Lion Inn*) plus toggleable official GH2e District Labels (17 districts), wired `Lore > Locations` `City Inset →` buttons and cross-links between World & City pins, and added full mobile/tablet touchscreen gestures (1-finger pan, 2-finger midpoint-anchored pinch-to-zoom up to `3×`, double-tap zoom, `8px` tap-vs-drag pin disambiguation, and expanded touch hit targets) while keeping desktop cursor-anchored wheel zoom & drag intact.
 
 - [x] **`v77` — Achievements Tab Redundancy Audit & Narrow Scope:** Audited `view-achievements` against the Reference tab, removed duplicate City Event, Road Event, Personal Quest deck, and Item/Gear feeds (adding a subtle `Event Decks in Reference →` quick-jump button in the header), added explicit `Party Achievements` category support, expanded `Character Milestones` to include Personal Quest completions alongside Joined Party, Retired, and KIA entries with clean milestone badges, added all 20 official GH2e Global Achievement sticker banners (`assets/achievements/G2*.webp`, precached in `sw.js`) with multi-piece progress bars & partial overlays (e.g., *Ancient Technology* `1/5`), renamed the tab to `Achievements` across `index.html`, `player.html`, `js/home-nav.js`, and `README.md`, and added narrow-scope & banner E2E assertions in `tests/verify-browser.mjs`.
 - [x] **`v76` — Compact Grouped Section Book Sidebar & Auto-Read Completed Scenarios:** Reorganized the GM Section Book sidebar (`js/books-ui.js`) from a 277-card flat list into compact filter tabs (`Campaign` default, `Active`, `Read`, `Standalone`, `All`), live search, and collapsible `<details>` accordions grouped by Scenario and Standalone category; added automatic campaign-derived Read status in `js/books-engine.js` so all completed campaign scenario sections and triggered Campaign Sheet milestones are automatically marked `Read ✓` (with manual GM toggle override) without modifying `campaign.json`.

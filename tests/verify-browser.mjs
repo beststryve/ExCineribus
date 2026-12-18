@@ -229,6 +229,25 @@ async function runTests() {
       if (locCards < 5) {
         throw new Error(`${entry.file}: Lore > Locations rendered too few cards (${locCards})`);
       }
+      await openTab(page, 'map');
+      if (!(await page.locator('#view-map').isVisible())) {
+        throw new Error(`${entry.file}: World Map tab not visible`);
+      }
+      await assertAllVisibleImagesLoaded(page, `${entry.file} World Map WebP`);
+      const worldPins = await page.locator('#world-map-pins button[data-action="select-map-pin"]').count();
+      if (worldPins < 10) {
+        throw new Error(`${entry.file}: World Map rendered too few pins (${worldPins})`);
+      }
+      await page.locator('.map-mode-btn[data-map-mode="city"]').click();
+      await page.waitForTimeout(200);
+      await assertAllVisibleImagesLoaded(page, `${entry.file} Gloomhaven City Map WebP`);
+      const cityPins = await page.locator('#world-map-pins button[data-action="select-city-pin"]').count();
+      const cityLabels = await page.locator('#world-map-labels .city-district-label').count();
+      if (cityPins < 10 || cityLabels < 15) {
+        throw new Error(`${entry.file}: Gloomhaven City Map check failed (pins=${cityPins}, labels=${cityLabels})`);
+      }
+      await page.locator('.map-mode-btn[data-map-mode="world"]').click();
+      await page.waitForTimeout(150);
       await openTab(page, 'achievements');
       if (!(await page.locator('#view-achievements').isVisible())) {
         throw new Error(`${entry.file}: Achievements tab not visible`);

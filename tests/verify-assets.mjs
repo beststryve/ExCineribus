@@ -213,6 +213,9 @@ for (const fn of requiredPsd) {
 }
 assertFileExists('assets/bg/dark_bg.png', 'Combat dark_bg');
 assertFileExists('assets/phoenix_emblem.png', 'Homepage Phoenix emblem');
+assertFileExists('assets/world_map.webp', 'GH2e High-Res World Map WebP');
+assertFileExists('assets/city_map.webp', 'JotL Gloomhaven City Map WebP');
+assertFileExists('js/world-map.js', 'Dual-Map & Touch Controller');
 ok(`All ${psdOk} core PSD card/UI textures and dark_bg.png exist`);
 
 console.log('6. Checking Story So Far chapter artwork...');

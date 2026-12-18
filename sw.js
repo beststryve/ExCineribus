@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ex-cineribus-shell-v77';
+const CACHE_NAME = 'ex-cineribus-shell-v78';
 const SHELL_ASSETS = [
   './',
   './index.html',
@@ -73,6 +73,7 @@ const SHELL_ASSETS = [
   './js/campaign-sheet.js',
   './js/home-nav.js',
   './js/lore-view.js',
+  './js/world-map.js',
   './js/views-and-events.js',
   './js/sw-register.js',
   './manifest.webmanifest',
@@ -80,7 +81,8 @@ const SHELL_ASSETS = [
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/apple-touch-icon.png',
-  './assets/world_map.jpg',
+  './assets/world_map.webp',
+  './assets/city_map.webp',
   './assets/phoenix_emblem.png',
   './assets/zoidberg_portrait.jpg',
   './assets/wyrm_portrait.jpg',

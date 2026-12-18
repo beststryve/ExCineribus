@@ -10,8 +10,11 @@ const IS_GM = (typeof window !== 'undefined' && window.EX_CINERIBUS_ROLE === 'pl
       expandedIds: new Set(),
       unlockExpandedIds: new Set(),
       partyExpandedIds: new Set(),
+      mapMode: 'world',
       mapFilter: 'all',
       showMapJourney: false,
+      showCityDistrictLabels: true,
+      selectedCityLocation: null,
       mapZoom: 1,
       fcFilter: 'all',
       fcZoom: 1,
@@ -478,7 +481,7 @@ ${IS_GM ? `                  <button
       const row = m[1].charCodeAt(0) - 65; // A=0 .. T=19
       const col = parseInt(m[2], 10);      // 1 .. 19
       if (row < 0 || row > 19 || col < 1 || col > 19) return null;
-      // Calibrated pixel grid on 1000x1000 world_map.jpg:
+      // Calibrated percentage grid on world_map.webp (exact 1:1 framing with 2500x2500 GH2e board):
       // Columns 1..19 span x=82..933 (44.789px/col); Rows A..T span y=149..960 (40.55px/row)
       const leftPct = ((82 + (col - 0.5) * (851 / 19)) / 1000) * 100;
       const topPct = ((149 + (row + 0.5) * 40.55) / 1000) * 100;
@@ -500,7 +503,8 @@ ${IS_GM ? `                  <button
 
     function focusMapPoint(leftPct, topPct, zoomLevel = 2.0) {
       const viewport = document.getElementById('world-map-viewport');
-      state.mapZoom = Math.max(1, Math.min(2.5, zoomLevel));
+      const maxZ = (typeof WORLD_MAP_MAX_ZOOM === 'number') ? WORLD_MAP_MAX_ZOOM : 3;
+      state.mapZoom = Math.max(1, Math.min(maxZ, zoomLevel));
       if (viewport) {
         const vw = viewport.clientWidth || 600;
         const vh = viewport.clientHeight || 600;
@@ -512,7 +516,34 @@ ${IS_GM ? `                  <button
 
     function jumpToWorldMap({ scenarioNumber = null, isGloomhavenCity = false, label = '' } = {}) {
       state.activeTab = 'map';
-      if (!isGloomhavenCity && scenarioNumber !== null && scenarioNumber !== undefined) {
+      if (isGloomhavenCity) {
+        state.mapMode = 'city';
+        state.mapFilter = 'all';
+        const matched = (typeof matchCityLocationByLabel === 'function')
+          ? matchCityLocationByLabel(label, scenarioNumber)
+          : null;
+        if (matched) {
+          state.selectedCityLocation = matched.id;
+          render();
+          requestAnimationFrame(() => {
+            focusMapPoint(matched.x, matched.y, 2.0);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            showToast(`${matched.shortName} — Gloomhaven City Map (${matched.district})`);
+          });
+        } else {
+          state.mapZoom = 1;
+          state.mapPanX = 0;
+          state.mapPanY = 0;
+          render();
+          requestAnimationFrame(() => {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            showToast(label ? `${label} — Gloomhaven City Map` : 'Gloomhaven City Map');
+          });
+        }
+        return;
+      }
+      state.mapMode = 'world';
+      if (scenarioNumber !== null && scenarioNumber !== undefined) {
         const sc = CAMPAIGN_SCENARIOS.find(x => Number(x.number) === Number(scenarioNumber));
         if (sc) {
           state.selectedMapScenario = sc.number;
@@ -530,13 +561,6 @@ ${IS_GM ? `                  <button
         }
       }
       render();
-      if (isGloomhavenCity) {
-        requestAnimationFrame(() => {
-          focusMapPoint(20.5, 85.0, 2.25);
-          window.scrollTo({ top: 0, behavior: 'smooth' });
-          showToast(label ? `${label} — City of Gloomhaven inset` : 'City of Gloomhaven inset');
-        });
-      }
     }
 
     function applyMapTransform() {
@@ -546,7 +570,8 @@ ${IS_GM ? `                  <button
       const pinsEl = document.getElementById('world-map-pins');
       if (!viewport || !stage) return;
 
-      const z = Math.max(1, Math.min(2.5, state.mapZoom));
+      const maxZ = (typeof WORLD_MAP_MAX_ZOOM === 'number') ? WORLD_MAP_MAX_ZOOM : 3;
+      const z = Math.max(1, Math.min(maxZ, state.mapZoom));
       state.mapZoom = z;
       if (z <= 1.001) {
         state.mapPanX = 0;

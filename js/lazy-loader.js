@@ -140,8 +140,18 @@
     return false;
   }
 
+  function bindCombatEventsOnce() {
+    if (!combatEventsBound && isGmMode() && typeof initCombatEvents === 'function') {
+      combatEventsBound = true;
+      initCombatEvents();
+    }
+  }
+
   function loadPack(packName) {
-    if (isPackLoaded(packName)) return Promise.resolve();
+    if (isPackLoaded(packName)) {
+      if (packName === 'combat') bindCombatEventsOnce();
+      return Promise.resolve();
+    }
     if (pendingPacks.has(packName)) return pendingPacks.get(packName);
 
     const files = getPackFiles(packName);
@@ -149,6 +159,7 @@
       .then(() => {
         loadedPacks.add(packName);
         pendingPacks.delete(packName);
+        if (packName === 'combat') bindCombatEventsOnce();
       })
       .catch((err) => {
         pendingPacks.delete(packName);
@@ -168,10 +179,7 @@
   function ensureCombatReady() {
     if (!isGmMode()) return Promise.resolve(false);
     return loadPack('combat').then(() => {
-      if (!combatEventsBound && typeof initCombatEvents === 'function') {
-        combatEventsBound = true;
-        initCombatEvents();
-      }
+      bindCombatEventsOnce();
       return true;
     });
   }

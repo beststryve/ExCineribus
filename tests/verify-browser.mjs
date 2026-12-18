@@ -446,6 +446,7 @@ async function runTests() {
       }
       if (hasCombat) {
         await openTab(page, 'combat');
+        await page.waitForFunction(() => !window.ExLazyLoader || window.ExLazyLoader.isPackLoaded('combat'), { timeout: 10000 });
         await page.waitForTimeout(300);
         // Combat Quick-Rules overlay modal check
         const rulesBtn = page.locator('#combat-quick-rules-btn');
@@ -1006,6 +1007,8 @@ async function runTests() {
           throw new Error(`${entry.file} mobile 390x844 horizontal overflow on tab "${tabId}": +${overflow}px`);
         }
         if (tabId === 'combat') {
+          await mPage.waitForFunction(() => !window.ExLazyLoader || window.ExLazyLoader.isPackLoaded('combat'), { timeout: 10000 });
+          await mPage.waitForTimeout(180);
           const barRect = await mPage.locator('#combat-bottom-bar').boundingBox();
           if (!barRect || barRect.width <= 0 || barRect.right > 394) {
             throw new Error(`${entry.file} mobile #combat-bottom-bar clipped or invisible: ${JSON.stringify(barRect)}`);
@@ -1022,9 +1025,12 @@ async function runTests() {
           await mPage.waitForTimeout(120);
         }
         if (tabId === 'books') {
+          await mPage.waitForFunction(() => !window.ExLazyLoader || window.ExLazyLoader.isPackLoaded('scenarios'), { timeout: 10000 });
+          await mPage.waitForTimeout(150);
           const rbBtn = mPage.locator('[data-books-subtab="rulebook"]');
           if (await rbBtn.count()) {
             await rbBtn.first().click();
+            await mPage.waitForFunction(() => !window.ExLazyLoader || window.ExLazyLoader.isPackLoaded('rulebook'), { timeout: 10000 });
             await mPage.waitForTimeout(180);
             const zoomImg = mPage.locator('[data-rb-action="zoom-page"]');
             if (await zoomImg.count()) {

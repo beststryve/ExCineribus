@@ -950,7 +950,7 @@ ${IS_GM ? `                  <button
         window.renderBuilderGuides(activeCls, resolved.cards);
       } else if (window.ExLazyLoader && typeof window.ExLazyLoader.ensureBuilderGuidesReady === 'function') {
         window.ExLazyLoader.ensureBuilderGuidesReady().then(() => {
-          if (state.activeTab === 'builder') renderBuilder();
+          if (state.activeTab === 'builder' && typeof window.renderBuilderGuides === 'function') renderBuilder();
         }).catch(() => {});
       }
 

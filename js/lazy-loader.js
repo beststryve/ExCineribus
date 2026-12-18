@@ -89,6 +89,7 @@
     if (typeof document === 'undefined') return false;
     const scripts = document.scripts || [];
     for (let i = 0; i < scripts.length; i++) {
+      if (scripts[i].dataset && scripts[i].dataset.lazyPack === '1') continue;
       const attr = scripts[i].getAttribute('src') || '';
       if (normalizeSrc(attr) === norm) {
         loadedScripts.add(norm);
@@ -155,11 +156,11 @@
   }
 
   function loadPack(packName) {
+    if (pendingPacks.has(packName)) return pendingPacks.get(packName);
     if (isPackLoaded(packName)) {
       if (packName === 'combat') bindCombatEventsOnce();
       return Promise.resolve();
     }
-    if (pendingPacks.has(packName)) return pendingPacks.get(packName);
 
     const files = getPackFiles(packName);
     const p = loadOrderedScripts(files)

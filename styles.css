@@ -1543,3 +1543,99 @@ textarea:focus-visible {
 #sw-update-banner {
   bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
 }
+
+/* === v82 Mobile & Performance Hardening: Collapsible Combat Dock, 44px Touch Targets & iOS 16px Inputs === */
+.overflow-x-clip {
+  overflow-x: clip;
+}
+
+@media (max-width: 639px) {
+  /* Prevent iOS Safari viewport auto-zoom on form field focus */
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+
+  /* Collapsible Phone Combat Dock: < 12% viewport height when collapsed */
+  #combat-bottom-bar[data-mobile-collapsed="1"] .combat-dock-secondary-btns,
+  #combat-bottom-bar[data-mobile-collapsed="1"] .combat-dock-drawer {
+    display: none !important;
+  }
+  #combat-bottom-bar .combat-dock-primary {
+    width: 100%;
+    justify-content: space-between;
+    gap: 0.375rem;
+  }
+  #combat-bottom-bar[data-mobile-collapsed="1"] .combat-dock-primary > button {
+    flex: 1 1 auto;
+    justify-content: center;
+    padding-left: 0.5rem;
+    padding-right: 0.5rem;
+    white-space: nowrap;
+  }
+  #combat-bottom-bar[data-mobile-collapsed="0"] {
+    max-height: 58vh;
+    overflow-y: auto;
+  }
+  #combat-bottom-bar .combat-dock-secondary-btns {
+    width: 100%;
+    justify-content: space-between;
+    padding-top: 0.25rem;
+    border-top: 1px solid rgba(63, 32, 39, 0.7);
+  }
+  #combat-bottom-bar .combat-dock-drawer {
+    width: 100%;
+    padding-top: 0.35rem;
+    border-top: 1px solid rgba(63, 32, 39, 0.7);
+  }
+
+  /* 44px Apple HIG / WCAG 2.5.8 Mobile Touch Targets for primary controls, pills & selects */
+  #compact-topbar button,
+  .gh-hamburger-btn,
+  #combat-wakelock-btn,
+  #combat-quick-rules-btn,
+  #combat-players-select,
+  #combat-level-select,
+  #combat-scenario-select,
+  #combat-imbue-toggle-wrap,
+  #combat-bottom-bar button,
+  #view-flowchart button,
+  #view-map .map-mode-btn,
+  #view-map #map-journey-btn,
+  #view-map #map-labels-btn,
+  #view-map [data-map-zoom],
+  #view-books [data-books-subtab],
+  #view-books [data-rb-action],
+  #view-lore [data-lore-action="subtab"],
+  #view-achievements button,
+  #view-party select,
+  #view-party button,
+  #view-builder button,
+  #view-builder a,
+  #view-builder select,
+  #view-story button,
+  #view-timeline button,
+  #rulebook-zoom-lightbox button {
+    min-height: 44px;
+  }
+
+  /* Keep tiny checkboxes inside generous clickable labels */
+  #builder-show-locked,
+  #combat-imbue-checkbox,
+  #combat-imbue-adv-checkbox {
+    width: 20px;
+    height: 20px;
+  }
+
+  /* Comfortable Campaign Sheet tap targets on phones */
+  #view-campaign-sheet .sheet-box {
+    min-width: 28px;
+    min-height: 28px;
+  }
+  #view-campaign-sheet button:not(.sheet-box),
+  #view-campaign-sheet input[type="text"],
+  #view-campaign-sheet input[type="number"] {
+    min-height: 44px;
+  }
+}

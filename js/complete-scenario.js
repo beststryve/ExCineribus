@@ -681,7 +681,7 @@
                 ].map((opt) => {
                   const active = Number(wizardState.imbuementTier || 0) === opt.tier;
                   const cls = active
-                    ? (opt.tier === 2 ? 'border-fuchsia-400/75 bg-fuchsia-950/45 text-fuchsia-100' : (opt.tier === 1 ? 'border-purple-400/75 bg-purple-950/45 text-purple-100' : 'border-amber-500/60 bg-amber-950/30 text-amber-100'))
+                    ? (opt.tier === 2 ? 'border-amber-500/75 bg-purple-950/60 text-amber-100' : (opt.tier === 1 ? 'border-purple-400/75 bg-purple-950/45 text-purple-100' : 'border-amber-500/60 bg-amber-950/30 text-amber-100'))
                     : 'border-[#3f2027] bg-[#211216] text-stone-300 hover:border-purple-500/40';
                   return `
                     <button type="button" data-cs-action="set-imbuement" data-tier="${opt.tier}" class="p-2 rounded-lg border text-left flex items-center gap-2 transition-colors ${cls}">

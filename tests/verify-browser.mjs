@@ -993,6 +993,16 @@ async function runTests() {
           if (!barRect || barRect.width <= 0 || barRect.right > 394) {
             throw new Error(`${entry.file} mobile #combat-bottom-bar clipped or invisible: ${JSON.stringify(barRect)}`);
           }
+          // v82: Verify collapsed phone Combat dock is compact (< 110px) and expands cleanly
+          if (barRect.height > 110) {
+            throw new Error(`${entry.file} mobile collapsed #combat-bottom-bar too tall (${Math.round(barRect.height)}px > 110px)`);
+          }
+          await mPage.locator('#combat-dock-toggle-btn').click();
+          await mPage.waitForTimeout(150);
+          const amdVis = await mPage.locator('#combat-amd-bar').isVisible();
+          if (!amdVis) throw new Error(`${entry.file} mobile Combat dock did not expand #combat-amd-bar`);
+          await mPage.locator('#combat-dock-toggle-btn').click();
+          await mPage.waitForTimeout(120);
         }
         if (tabId === 'books') {
           const rbBtn = mPage.locator('[data-books-subtab="rulebook"]');

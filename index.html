@@ -662,7 +662,7 @@
                     <span>Imbued</span>
                   </label>
                   <label id="combat-imbue-adv-wrap" class="hidden inline-flex items-center gap-1 pl-2 border-l border-purple-500/40 cursor-pointer select-none text-[11px] font-semibold text-amber-200" title="Advanced Imbuement: also removes -2 &amp; two +0, adds 5 Advanced cards (+2 Campaign Sheet boxes)">
-                    <input id="combat-imbue-adv-checkbox" type="checkbox" class="accent-fuchsia-400 w-3.5 h-3.5 cursor-pointer" />
+                    <input id="combat-imbue-adv-checkbox" type="checkbox" class="accent-amber-500 w-3.5 h-3.5 cursor-pointer" />
                     <img src="./assets/attack/advancedImbue.png" alt="" class="w-3.5 h-3.5 invert opacity-90 object-contain" />
                     <span>Advanced</span>
                   </label>
@@ -687,25 +687,30 @@
         </div>
 
         <!-- Initiative-Sorted Main List (X-Haven Character Bars & Monster Rows) -->
-        <div id="combat-actors-scale-wrap" class="relative w-full overflow-x-clip">
+        <div id="combat-actors-scale-wrap" class="relative w-full overflow-x-hidden">
           <div id="combat-actors-list" class="space-y-1.5"></div>
         </div>
 
-        <!-- X-Haven Sticky Bottom Bar: Draw / Next Turn / Next Round + Undo + Modifier Decks + 6 Elements -->
-        <div id="combat-bottom-bar" class="sticky bottom-1.5 z-30 rounded-xl border border-[#3f2027] shadow-2xl px-2.5 py-1.5 flex flex-wrap items-center justify-between gap-2 bg-[#160b0e]/95 backdrop-blur-md">
-          <div class="flex flex-wrap items-center gap-1.5">
+        <!-- X-Haven Sticky Bottom Bar: Draw / Next Turn / Next Round + Collapsible Phone Dock + Modifier Decks + 6 Elements -->
+        <div id="combat-bottom-bar" data-mobile-collapsed="1" class="sticky bottom-1.5 z-30 rounded-xl border border-[#3f2027] shadow-2xl px-2.5 py-1.5 flex flex-wrap items-center justify-between gap-2 bg-[#160b0e]/95 backdrop-blur-md">
+          <div class="combat-dock-primary flex flex-wrap items-center gap-1.5">
             <button id="combat-draw-btn" type="button" class="px-3.5 py-2 rounded-lg bg-red-800 hover:bg-red-700 text-amber-100 border border-red-500/60 text-xs font-bold shadow">Draw Cards</button>
-              <button id="combat-next-turn-btn" type="button" class="px-3 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white border border-emerald-500/60 text-xs font-bold shadow">Next Turn</button>
+            <button id="combat-next-turn-btn" type="button" class="px-3 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white border border-emerald-500/60 text-xs font-bold shadow">Next Turn</button>
             <button id="combat-next-round-btn" type="button" class="px-3.5 py-2 rounded-lg bg-amber-600 hover:bg-amber-500 text-stone-950 text-xs font-bold shadow">Next Round</button>
-            <button id="combat-undo-btn" type="button" class="px-2.5 py-2 rounded-lg border border-[#3f2027] bg-[#211216] text-xs text-stone-200 hover:text-white inline-flex items-center gap-1" title="Undo last Combat action">
-              <span>↺ Undo</span>
+            <button id="combat-dock-toggle-btn" type="button" aria-expanded="false" aria-controls="combat-dock-drawer" class="sm:hidden px-2.5 py-2 rounded-lg border border-amber-500/55 bg-[#241318] text-amber-200 text-xs font-bold inline-flex items-center gap-1 shadow">
+              <span data-dock-label>AMD ▴</span>
             </button>
-            <button id="combat-redo-btn" type="button" class="px-2.5 py-2 rounded-lg border border-[#3f2027] bg-[#211216] text-xs text-stone-200 hover:text-white inline-flex items-center gap-1 opacity-45" disabled title="Nothing to redo">↷ Redo</button>
-            <button id="combat-log-btn" type="button" class="px-2.5 py-2 rounded-lg border border-[#3f2027] bg-[#211216] text-xs text-amber-200/90 hover:text-amber-100 hover:border-amber-500/50" title="Combat Action Log & Rollback">Log</button>
-            <button id="combat-reset-btn" type="button" class="px-2.5 py-2 rounded-lg border border-[#3f2027] bg-[#211216] text-xs text-stone-400 hover:text-red-300">Reset</button>
-            <button id="combat-ux-help-btn" type="button" data-combat-action="toggle-ux-help" class="px-2 py-2 rounded-lg border border-[#3f2027] bg-[#211216] text-xs font-bold text-amber-300/90 hover:text-amber-200 hover:border-amber-500/50" title="Swipe HP & Keyboard Shortcuts (?)">?</button>
+            <div class="combat-dock-secondary-btns flex flex-wrap items-center gap-1.5">
+              <button id="combat-undo-btn" type="button" class="px-2.5 py-2 rounded-lg border border-[#3f2027] bg-[#211216] text-xs text-stone-200 hover:text-white inline-flex items-center gap-1" title="Undo last Combat action">
+                <span>↺ Undo</span>
+              </button>
+              <button id="combat-redo-btn" type="button" class="px-2.5 py-2 rounded-lg border border-[#3f2027] bg-[#211216] text-xs text-stone-200 hover:text-white inline-flex items-center gap-1 opacity-45" disabled title="Nothing to redo">↷ Redo</button>
+              <button id="combat-log-btn" type="button" class="px-2.5 py-2 rounded-lg border border-[#3f2027] bg-[#211216] text-xs text-amber-200/90 hover:text-amber-100 hover:border-amber-500/50" title="Combat Action Log & Rollback">Log</button>
+              <button id="combat-reset-btn" type="button" class="px-2.5 py-2 rounded-lg border border-[#3f2027] bg-[#211216] text-xs text-stone-400 hover:text-red-300">Reset</button>
+              <button id="combat-ux-help-btn" type="button" data-combat-action="toggle-ux-help" class="px-2 py-2 rounded-lg border border-[#3f2027] bg-[#211216] text-xs font-bold text-amber-300/90 hover:text-amber-200 hover:border-amber-500/50" title="Swipe HP & Keyboard Shortcuts (?)">?</button>
+            </div>
           </div>
-          <div class="flex flex-wrap items-center gap-2">
+          <div id="combat-dock-drawer" class="combat-dock-drawer flex flex-wrap items-center gap-2">
             <div id="combat-amd-bar" class="flex flex-wrap items-center gap-2"></div>
             <div id="combat-elements-bar" class="flex flex-wrap items-center gap-1.5 sm:border-l sm:border-[#3f2027]/90 sm:pl-2"></div>
           </div>

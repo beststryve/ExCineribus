@@ -7,7 +7,7 @@
 
   const WAKELOCK_PREF_KEY = 'ex_cineribus_wakelock_pref';
   const HAPTICS_PREF_KEY = 'ex_cineribus_haptics_pref';
-  const OFFLINE_CACHE_NAME = 'ex-cineribus-shell-v81';
+  const OFFLINE_CACHE_NAME = 'ex-cineribus-shell-v82';
   const GM_ONLY_RULEBOOK_PAGES = new Set([66, 67]);
 
   const isGmRole = () => (window.EX_CINERIBUS_ROLE === 'gm' || (typeof IS_GM !== 'undefined' && Boolean(IS_GM)));
@@ -133,6 +133,21 @@
     toast(hapticsEnabled ? 'Tabletop haptics enabled' : 'Tabletop haptics disabled');
   }
 
+  // v82: Collapsible Phone Combat Dock toggle
+  document.addEventListener('click', (e) => {
+    const btn = e.target && typeof e.target.closest === 'function' ? e.target.closest('#combat-dock-toggle-btn') : null;
+    if (!btn) return;
+    const bar = document.getElementById('combat-bottom-bar');
+    if (!bar) return;
+    const isCollapsed = bar.getAttribute('data-mobile-collapsed') !== '0';
+    const nextCollapsed = !isCollapsed;
+    bar.setAttribute('data-mobile-collapsed', nextCollapsed ? '1' : '0');
+    btn.setAttribute('aria-expanded', nextCollapsed ? 'false' : 'true');
+    const lbl = btn.querySelector('[data-dock-label]');
+    if (lbl) lbl.textContent = nextCollapsed ? 'AMD ▴' : 'Hide ▾';
+    triggerHaptic(8);
+  });
+
   // Bind subtle haptic feedback to Combat controls via event delegation
   document.addEventListener('click', (e) => {
     const target = e.target;
@@ -156,12 +171,22 @@
   const MODAL_SELECTOR = '[id$="-modal"], #rulebook-zoom-lightbox, #combat-rules-modal, #complete-scenario-modal, #combat-zoom-modal, #tabletop-utility-modal';
   const lastTriggerMap = new WeakMap();
 
+  function wireModalAria(el) {
+    if (!el || el.nodeType !== 1) return;
+    if (!el.getAttribute('role')) el.setAttribute('role', 'dialog');
+    if (!el.getAttribute('aria-modal')) el.setAttribute('aria-modal', 'true');
+    if (!el.getAttribute('aria-labelledby') && !el.getAttribute('aria-label')) {
+      const heading = el.querySelector('h2, h3, [id$="-title"]');
+      if (heading) {
+        if (!heading.id && el.id) heading.id = `${el.id}-heading`;
+        if (heading.id) el.setAttribute('aria-labelledby', heading.id);
+      }
+    }
+  }
+
   function annotateModals(root) {
     const scope = root && root.querySelectorAll ? root : document;
-    scope.querySelectorAll(MODAL_SELECTOR).forEach((el) => {
-      if (!el.getAttribute('role')) el.setAttribute('role', 'dialog');
-      if (!el.getAttribute('aria-modal')) el.setAttribute('aria-modal', 'true');
-    });
+    scope.querySelectorAll(MODAL_SELECTOR).forEach(wireModalAria);
   }
 
   function isElementVisible(el) {
@@ -190,15 +215,37 @@
   }
 
   document.addEventListener('keydown', (e) => {
-    if (e.key !== 'Escape') return;
-    // Do not hijack Escape if GM PIN gate is actively blocking
     const pinGate = document.getElementById('gm-pin-gate');
     if (pinGate && isElementVisible(pinGate)) return;
 
     const visibleModals = Array.from(document.querySelectorAll(MODAL_SELECTOR)).filter(isElementVisible);
-    if (visibleModals.length > 0) {
+    if (!visibleModals.length) return;
+    const topModal = visibleModals[visibleModals.length - 1];
+
+    if (e.key === 'Escape') {
       e.preventDefault();
-      closeModalElement(visibleModals[visibleModals.length - 1]);
+      closeModalElement(topModal);
+      return;
+    }
+
+    if (e.key === 'Tab') {
+      const focusables = Array.from(topModal.querySelectorAll(
+        'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+      )).filter((el) => el.offsetParent !== null);
+      if (!focusables.length) return;
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      if (e.shiftKey) {
+        if (document.activeElement === first || !topModal.contains(document.activeElement)) {
+          e.preventDefault();
+          last.focus();
+        }
+      } else {
+        if (document.activeElement === last || !topModal.contains(document.activeElement)) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
     }
   });
 

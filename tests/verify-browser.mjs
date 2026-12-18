@@ -926,7 +926,19 @@ async function runTests() {
       // v81 Commercial Polish: Modal ARIA, Escape-to-Close, Tabletop Utility Modal & Wake Lock
       await page.locator('#nav-menu-toggle').click();
       await page.waitForTimeout(150);
+      const utilBtnText = ((await page.locator('#tabletop-utility-btn').textContent()) || '').trim();
+      if (!utilBtnText.includes('App Settings')) {
+        throw new Error(`${entry.file}: Expected #tabletop-utility-btn label "App Settings", got "${utilBtnText}"`);
+      }
       await page.locator('#tabletop-utility-btn').click();
+      await page.waitForTimeout(150);
+      const hapticsRowVisible = await page.locator('#util-haptics-row').isVisible();
+      if (entry.isMaster && !hapticsRowVisible) {
+        throw new Error(`${entry.file}: Expected #util-haptics-row visible in GM App Settings`);
+      }
+      if (!entry.isMaster && hapticsRowVisible) {
+        throw new Error(`${entry.file}: Expected #util-haptics-row hidden in Player App Settings (no Combat tab)`);
+      }
       await page.waitForTimeout(180);
       const utilModalAttrs = await page.evaluate(() => {
         const m = document.getElementById('tabletop-utility-modal');

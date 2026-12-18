@@ -7,7 +7,7 @@
 
   const WAKELOCK_PREF_KEY = 'ex_cineribus_wakelock_pref';
   const HAPTICS_PREF_KEY = 'ex_cineribus_haptics_pref';
-  const OFFLINE_CACHE_NAME = 'ex-cineribus-shell-v82';
+  const OFFLINE_CACHE_NAME = 'ex-cineribus-shell-v83';
   const GM_ONLY_RULEBOOK_PAGES = new Set([66, 67]);
 
   const isGmRole = () => (window.EX_CINERIBUS_ROLE === 'gm' || (typeof IS_GM !== 'undefined' && Boolean(IS_GM)));
@@ -99,7 +99,7 @@
   });
 
   // ===========================================================================
-  // 2. Optional Tabletop Haptic Feedback (subtle 10ms pulse on mobile taps)
+  // 2. Optional Tabletop Haptic Feedback (GM Combat controls, Web Vibration API)
   // ===========================================================================
   let hapticsEnabled = true;
   try {
@@ -108,29 +108,52 @@
     else if (saved === '1') hapticsEnabled = true;
   } catch (_) {}
 
-  function triggerHaptic(ms) {
-    if (!hapticsEnabled) return;
-    if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
-      try { navigator.vibrate(ms || 10); } catch (_) {}
+  function isHapticsSupported() {
+    return typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function';
+  }
+
+  function triggerHaptic(pattern) {
+    if (!hapticsEnabled || !isGmRole()) return false;
+    if (!isHapticsSupported()) return false;
+    try {
+      return Boolean(navigator.vibrate(pattern || 25));
+    } catch (_) {
+      return false;
     }
   }
 
   function updateHapticsUI() {
+    const row = document.getElementById('util-haptics-row');
     const btn = document.getElementById('util-haptics-btn');
+    const note = document.getElementById('util-haptics-note');
+    const gm = isGmRole();
+    if (row) row.classList.toggle('hidden', !gm);
     if (!btn) return;
-    btn.setAttribute('aria-pressed', hapticsEnabled ? 'true' : 'false');
-    btn.textContent = hapticsEnabled ? 'Enabled' : 'Disabled';
-    btn.className = hapticsEnabled
+    const supported = isHapticsSupported();
+    const active = supported && hapticsEnabled;
+    btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+    btn.textContent = !supported ? 'Unsupported' : (active ? 'Enabled' : 'Disabled');
+    btn.className = active
       ? 'px-3 py-1.5 rounded-lg border border-amber-400/70 bg-amber-950/55 text-amber-200 text-xs font-semibold cursor-pointer'
       : 'px-3 py-1.5 rounded-lg border border-[#3f2027] bg-[#211216] text-stone-300 text-xs font-semibold hover:border-amber-500/40 cursor-pointer';
+    if (note) {
+      note.textContent = supported
+        ? 'Tactile vibration on Combat HP, Shield, AMD, Imbuement & Turn buttons'
+        : 'Not supported on this browser/device (works on Android Chrome/Firefox; iOS Safari blocks web vibration)';
+    }
   }
 
   function toggleHaptics() {
+    if (!isHapticsSupported()) {
+      updateHapticsUI();
+      toast('Haptic vibration is not supported on this browser/device (iOS Safari & desktop browsers block Web Vibration)');
+      return;
+    }
     hapticsEnabled = !hapticsEnabled;
     try { localStorage.setItem(HAPTICS_PREF_KEY, hapticsEnabled ? '1' : '0'); } catch (_) {}
     updateHapticsUI();
-    if (hapticsEnabled) triggerHaptic(14);
-    toast(hapticsEnabled ? 'Tabletop haptics enabled' : 'Tabletop haptics disabled');
+    if (hapticsEnabled) triggerHaptic(35);
+    toast(hapticsEnabled ? 'Combat haptics enabled' : 'Combat haptics disabled');
   }
 
   // v82: Collapsible Phone Combat Dock toggle
@@ -145,23 +168,42 @@
     btn.setAttribute('aria-expanded', nextCollapsed ? 'false' : 'true');
     const lbl = btn.querySelector('[data-dock-label]');
     if (lbl) lbl.textContent = nextCollapsed ? 'AMD ▴' : 'Hide ▾';
-    triggerHaptic(8);
+    triggerHaptic(20);
   });
 
-  // Bind subtle haptic feedback to Combat controls via event delegation
+  // Bind tactile haptic feedback to GM Combat controls via event delegation
   document.addEventListener('click', (e) => {
+    if (!hapticsEnabled || !isGmRole()) return;
     const target = e.target;
     if (!target || typeof target.closest !== 'function') return;
+    if (target.closest('#combat-next-round-btn')) {
+      triggerHaptic([20, 30, 20]);
+      return;
+    }
     if (
       target.closest('[data-combat-action="hp-delta"]') ||
       target.closest('[data-combat-action="shield-delta"]') ||
       target.closest('[data-combat-action="amd-draw"]') ||
       target.closest('[data-combat-action="amd-adv"]') ||
+      target.closest('[data-combat-action="amd-bless"]') ||
+      target.closest('[data-combat-action="amd-curse"]') ||
+      target.closest('[data-combat-action="amd-shuffle"]') ||
       target.closest('#combat-draw-btn') ||
       target.closest('#combat-next-turn-btn') ||
-      target.closest('#combat-next-round-btn')
+      target.closest('#combat-undo-btn') ||
+      target.closest('#combat-redo-btn') ||
+      target.closest('[data-numpad-digit]') ||
+      target.closest('[data-rinit-digit]')
     ) {
-      triggerHaptic(10);
+      triggerHaptic(25);
+    }
+  }, { passive: true });
+
+  document.addEventListener('change', (e) => {
+    if (!hapticsEnabled || !isGmRole()) return;
+    const t = e.target;
+    if (t && (t.id === 'combat-imbue-checkbox' || t.id === 'combat-imbue-adv-checkbox')) {
+      triggerHaptic(25);
     }
   }, { passive: true });
 
@@ -424,8 +466,8 @@
       <div class="w-full max-w-lg bg-[#160b0e] border border-[#3f2027] rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
         <div class="px-4 py-3 border-b border-[#3f2027] bg-[#211216]/85 flex items-center justify-between gap-2">
           <div>
-            <h3 id="tabletop-utility-title" class="text-sm font-bold text-amber-200">Tabletop, Offline &amp; Backup</h3>
-            <p class="text-[11px] text-stone-400">Session ergonomics, offline game-room cache &amp; local state safety</p>
+            <h3 id="tabletop-utility-title" class="text-sm font-bold text-amber-200">App Settings</h3>
+            <p class="text-[11px] text-stone-400">Display ergonomics, offline game-room cache &amp; local device backup</p>
           </div>
           <button type="button" id="tabletop-utility-close" aria-label="Close" class="px-2.5 py-1 rounded-lg border border-[#3f2027] bg-[#160b0e] text-xs text-stone-300 hover:text-amber-200 cursor-pointer">Close ✕</button>
         </div>
@@ -436,14 +478,14 @@
             <div class="flex items-center justify-between gap-3">
               <div>
                 <div class="font-semibold text-stone-100">Screen Wake Lock</div>
-                <div class="text-[11px] text-stone-400">Prevents phone/tablet screen sleep during combat rounds</div>
+                <div id="util-wakelock-note" class="text-[11px] text-stone-400">Prevents phone/tablet screen sleep during combat rounds</div>
               </div>
               <button type="button" id="util-wakelock-btn">Disabled</button>
             </div>
-            <div class="flex items-center justify-between gap-3 pt-2 border-t border-[#3f2027]/60">
+            <div id="util-haptics-row" class="flex items-center justify-between gap-3 pt-2 border-t border-[#3f2027]/60">
               <div>
                 <div class="font-semibold text-stone-100">Haptic Tap Feedback</div>
-                <div class="text-[11px] text-stone-400">Subtle vibration on Combat HP, Shield, AMD &amp; Turn buttons</div>
+                <div id="util-haptics-note" class="text-[11px] text-stone-400">Tactile vibration on Combat HP, Shield, AMD, Imbuement &amp; Turn buttons</div>
               </div>
               <button type="button" id="util-haptics-btn">Enabled</button>
             </div>
@@ -454,7 +496,7 @@
             <div class="flex items-center justify-between gap-2">
               <div>
                 <div class="text-[11px] font-bold uppercase tracking-wider text-amber-300">Offline Game-Room Pack</div>
-                <p class="text-[11px] text-stone-400 mt-0.5">Pre-cache all Rulebook pages, monster portraits &amp; modifier cards for zero-signal rooms.</p>
+                <p id="util-offline-note" class="text-[11px] text-stone-400 mt-0.5">Pre-cache all 74 Rulebook pages, monster portraits &amp; modifier cards for zero-signal rooms.</p>
               </div>
               <button type="button" id="offline-pack-btn" class="shrink-0 px-3 py-1.5 rounded-lg border border-emerald-500/55 bg-emerald-950/50 hover:bg-emerald-900/60 text-emerald-200 font-semibold cursor-pointer">Cache All</button>
             </div>
@@ -467,7 +509,7 @@
           <!-- Local State Backup & Restore -->
           <div class="rounded-xl border border-[#3f2027] bg-[#1d0f13] p-3 space-y-2.5">
             <div class="text-[11px] font-bold uppercase tracking-wider text-amber-300">Local Device Backup &amp; Restore</div>
-            <p class="text-[11px] text-stone-400">Save or restore local browser state (active Combat session, bookmarks &amp; preferences) without touching GitHub <code>campaign.json</code>.</p>
+            <p id="util-backup-note" class="text-[11px] text-stone-400">Save or restore local browser state (active Combat session, bookmarks &amp; preferences) without touching GitHub <code>campaign.json</code>.</p>
             <div class="flex flex-wrap items-center gap-2">
               <button type="button" id="local-backup-export-btn" class="px-3 py-1.5 rounded-lg border border-amber-500/50 bg-amber-950/40 hover:bg-amber-900/50 text-amber-200 font-semibold cursor-pointer">Export Local Backup</button>
               <button type="button" id="local-backup-import-btn" class="px-3 py-1.5 rounded-lg border border-[#3f2027] bg-[#211216] hover:border-amber-500/45 text-stone-200 font-semibold cursor-pointer">Restore Backup JSON</button>
@@ -502,9 +544,32 @@
     return modal;
   }
 
+  function syncModalRoleCopy() {
+    const gm = isGmRole();
+    const wlNote = document.getElementById('util-wakelock-note');
+    const offNote = document.getElementById('util-offline-note');
+    const bkpNote = document.getElementById('util-backup-note');
+    if (wlNote) {
+      wlNote.textContent = gm
+        ? 'Prevents phone/tablet screen sleep during combat rounds'
+        : 'Prevents phone/tablet screen sleep while reading or tracking at the table';
+    }
+    if (offNote) {
+      offNote.textContent = gm
+        ? 'Pre-cache all 74 Rulebook pages, monster portraits & modifier cards for zero-signal rooms.'
+        : 'Pre-cache all 72 spoiler-free Rulebook pages for zero-signal rooms.';
+    }
+    if (bkpNote) {
+      bkpNote.innerHTML = gm
+        ? 'Save or restore local browser state (active Combat session, bookmarks &amp; preferences) without touching GitHub <code>campaign.json</code>.'
+        : 'Save or restore local browser state (bookmarks &amp; app preferences) without touching GitHub <code>campaign.json</code>.';
+    }
+  }
+
   function openUtilityModal(triggerEl) {
     const modal = ensureUtilityModal();
     if (triggerEl) lastTriggerMap.set(modal, triggerEl);
+    syncModalRoleCopy();
     updateWakeLockUI();
     updateHapticsUI();
     modal.classList.remove('hidden');

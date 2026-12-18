@@ -923,6 +923,68 @@ async function runTests() {
       if (forbiddenCdnReqs.length > 0) {
         throw new Error(`${entry.file} made forbidden external CDN request(s): ${forbiddenCdnReqs.join(' | ')}`);
       }
+      // Milestone 10 (v80): Mobile Viewport Pass (390x844 phone, touch enabled)
+      const mobileCtx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+      const mPage = await mobileCtx.newPage();
+      const mErrors = [];
+      mPage.on('pageerror', (err) => mErrors.push(err.message));
+      await mPage.goto(`${baseUrl}/${entry.file}`, { waitUntil: 'domcontentloaded' });
+      await mPage.waitForTimeout(800);
+      if (entry.isMaster) {
+        const pinVis = await mPage.locator('#gm-pin-gate').isVisible();
+        if (pinVis) {
+          for (const d of ['2', '9', '1', '5']) {
+            await mPage.locator(`#gm-pin-gate [data-pin-key="${d}"]`).click();
+          }
+          await mPage.waitForTimeout(250);
+        }
+      }
+      const hasViewportCover = await mPage.evaluate(() => {
+        const m = document.querySelector('meta[name="viewport"]');
+        return Boolean(m && /viewport-fit=cover/i.test(m.getAttribute('content') || ''));
+      });
+      if (!hasViewportCover) {
+        throw new Error(`${entry.file}: Missing viewport-fit=cover in meta viewport`);
+      }
+      const mobileTabs = entry.isMaster
+        ? ['timeline', 'combat', 'flowchart', 'map', 'campaign-sheet', 'books', 'party', 'lore', 'achievements', 'story', 'builder']
+        : ['timeline', 'flowchart', 'map', 'campaign-sheet', 'books', 'party', 'lore', 'achievements', 'story', 'builder'];
+      for (const tabId of mobileTabs) {
+        await openTab(mPage, tabId);
+        await mPage.waitForTimeout(180);
+        const overflow = await mPage.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+        if (overflow > 2) {
+          throw new Error(`${entry.file} mobile 390x844 horizontal overflow on tab "${tabId}": +${overflow}px`);
+        }
+        if (tabId === 'combat') {
+          const barRect = await mPage.locator('#combat-bottom-bar').boundingBox();
+          if (!barRect || barRect.width <= 0 || barRect.right > 394) {
+            throw new Error(`${entry.file} mobile #combat-bottom-bar clipped or invisible: ${JSON.stringify(barRect)}`);
+          }
+        }
+        if (tabId === 'books') {
+          const rbBtn = mPage.locator('[data-books-subtab="rulebook"]');
+          if (await rbBtn.count()) {
+            await rbBtn.first().click();
+            await mPage.waitForTimeout(180);
+            const zoomImg = mPage.locator('[data-rb-action="zoom-page"]');
+            if (await zoomImg.count()) {
+              await zoomImg.first().click();
+              await mPage.waitForTimeout(180);
+              const hasZoomControls = (await mPage.locator('#rulebook-zoom-in').isVisible()) && (await mPage.locator('#rulebook-zoom-out').isVisible());
+              if (!hasZoomControls) throw new Error(`${entry.file}: Mobile Rulebook lightbox zoom controls did not render`);
+              await mPage.locator('#rulebook-zoom-close').click();
+              await mPage.waitForTimeout(120);
+            }
+          }
+        }
+      }
+      if (mErrors.length > 0) {
+        throw new Error(`${entry.file} mobile 390x844 page errors: ${mErrors.join(' | ')}`);
+      }
+      console.log(`  [PASS] Milestone 10 Mobile Viewport 390x844 sweep passed (${mobileTabs.length} tabs, 0px overflow, lightbox touch controls verified)`);
+      await mobileCtx.close();
+
       console.log(`  [PASS] Zero console/page errors & zero 404s on ${entry.file}`);
 
       await context.close();

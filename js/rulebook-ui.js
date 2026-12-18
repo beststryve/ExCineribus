@@ -296,39 +296,203 @@
   }
 
   function openZoomLightbox(pageNum, isGm) {
-    const p = Math.max(1, Math.min(TOTAL_RULEBOOK_PAGES, Number(pageNum) || 1));
-    if (!isGm && GM_ONLY_PAGES.has(p)) return;
+    let curPage = Math.max(1, Math.min(TOTAL_RULEBOOK_PAGES, Number(pageNum) || 1));
+    if (!isGm && GM_ONLY_PAGES.has(curPage)) return;
     let lb = document.getElementById('rulebook-zoom-lightbox');
     if (!lb) {
       lb = document.createElement('div');
       lb.id = 'rulebook-zoom-lightbox';
-      lb.className = 'fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-6 bg-black/90 backdrop-blur-sm';
+      lb.className = 'fixed inset-0 z-50 hidden items-center justify-center p-2 sm:p-5 bg-black/92 backdrop-blur-sm';
+      lb.style.paddingTop = 'max(0.5rem, env(safe-area-inset-top, 0px))';
+      lb.style.paddingBottom = 'max(0.5rem, env(safe-area-inset-bottom, 0px))';
       lb.innerHTML = `
-        <div class="relative max-w-5xl w-full max-h-[94vh] flex flex-col items-center gap-2">
-          <div class="w-full flex items-center justify-between px-3 py-2 rounded-xl bg-[#211216] border border-[#3f2027]">
-            <span id="rulebook-zoom-title" class="text-xs sm:text-sm font-bold text-amber-200"></span>
-            <button type="button" id="rulebook-zoom-close" class="px-2.5 py-1 rounded-lg border border-[#3f2027] bg-[#160b0e] text-xs text-stone-200 hover:text-amber-200 cursor-pointer">Close ✕</button>
+        <div class="relative max-w-5xl w-full flex flex-col items-center gap-2" style="height: 92dvh; max-height: 92vh;">
+          <div class="w-full flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-[#211216] border border-[#3f2027]">
+            <span id="rulebook-zoom-title" class="text-xs sm:text-sm font-bold text-amber-200 truncate"></span>
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <button type="button" id="rulebook-zoom-prev" class="px-2.5 py-1 rounded-lg border border-[#3f2027] bg-[#160b0e] text-xs text-stone-200 hover:text-amber-200" aria-label="Previous page">◀</button>
+              <button type="button" id="rulebook-zoom-next" class="px-2.5 py-1 rounded-lg border border-[#3f2027] bg-[#160b0e] text-xs text-stone-200 hover:text-amber-200" aria-label="Next page">▶</button>
+              <span class="w-px h-4 bg-[#3f2027] mx-0.5" aria-hidden="true"></span>
+              <button type="button" id="rulebook-zoom-out" class="px-2.5 py-1 rounded-lg border border-[#3f2027] bg-[#160b0e] text-xs font-bold text-stone-200 hover:text-amber-200" aria-label="Zoom out">−</button>
+              <button type="button" id="rulebook-zoom-reset" class="px-2 py-1 rounded-lg border border-[#3f2027] bg-[#160b0e] text-[11px] font-semibold text-amber-200 hover:bg-[#2a151b]" title="Reset zoom">100%</button>
+              <button type="button" id="rulebook-zoom-in" class="px-2.5 py-1 rounded-lg border border-[#3f2027] bg-[#160b0e] text-xs font-bold text-stone-200 hover:text-amber-200" aria-label="Zoom in">+</button>
+              <button type="button" id="rulebook-zoom-close" class="px-2.5 py-1 rounded-lg border border-amber-500/45 bg-[#160b0e] text-xs font-semibold text-stone-100 hover:text-amber-200 cursor-pointer">Close ✕</button>
+            </div>
           </div>
-          <div class="overflow-y-auto max-h-[84vh] w-full flex justify-center">
-            <img id="rulebook-zoom-img" src="" alt="" class="w-full max-w-[980px] rounded-xl border border-[#3f2027] shadow-2xl" />
+          <div id="rulebook-zoom-stage" class="flex-1 w-full rounded-xl border border-[#3f2027] bg-[#0e0709] flex items-center justify-center overflow-hidden">
+            <img id="rulebook-zoom-img" src="" alt="" draggable="false" class="max-w-full max-h-full object-contain rounded-lg shadow-2xl" />
           </div>
+          <div class="text-[11px] text-stone-400 text-center">Pinch or scroll to zoom · Drag to pan · Double-tap to toggle zoom</div>
         </div>
       `;
       document.body.appendChild(lb);
+
+      const stage = lb.querySelector('#rulebook-zoom-stage');
+      const imgEl = lb.querySelector('#rulebook-zoom-img');
+      const resetBtn = lb.querySelector('#rulebook-zoom-reset');
+      const zState = { scale: 1, tx: 0, ty: 0, page: 1, isGm: false };
+      lb._zState = zState;
+
+      function clampPan() {
+        const sr = stage.getBoundingClientRect();
+        const maxX = Math.max(0, (sr.width * (zState.scale - 1)) / 2 + 60);
+        const maxY = Math.max(0, (sr.height * (zState.scale - 1)) / 2 + 60);
+        if (zState.scale <= 1.01) {
+          zState.tx = 0;
+          zState.ty = 0;
+        } else {
+          zState.tx = Math.max(-maxX, Math.min(maxX, zState.tx));
+          zState.ty = Math.max(-maxY, Math.min(maxY, zState.ty));
+        }
+      }
+
+      function applyZoom() {
+        clampPan();
+        if (imgEl) {
+          imgEl.style.transformOrigin = 'center center';
+          imgEl.style.transform = `translate3d(${zState.tx}px, ${zState.ty}px, 0) scale(${zState.scale})`;
+        }
+        if (resetBtn) resetBtn.textContent = `${Math.round(zState.scale * 100)}%`;
+      }
+
+      function setScale(nextScale, anchorClientX, anchorClientY) {
+        const prev = zState.scale;
+        const clamped = Math.max(1, Math.min(3.5, nextScale));
+        if (anchorClientX !== undefined && anchorClientY !== undefined && stage) {
+          const sr = stage.getBoundingClientRect();
+          const cx = anchorClientX - (sr.left + sr.width / 2);
+          const cy = anchorClientY - (sr.top + sr.height / 2);
+          const ratio = clamped / prev;
+          zState.tx = cx - (cx - zState.tx) * ratio;
+          zState.ty = cy - (cy - zState.ty) * ratio;
+        }
+        zState.scale = clamped;
+        applyZoom();
+      }
+
+      function loadLightboxPage(p) {
+        zState.page = Math.max(1, Math.min(TOTAL_RULEBOOK_PAGES, p));
+        zState.scale = 1;
+        zState.tx = 0;
+        zState.ty = 0;
+        const titleEl = lb.querySelector('#rulebook-zoom-title');
+        if (titleEl) titleEl.textContent = `Official GH2e Rulebook — Page ${zState.page} of ${TOTAL_RULEBOOK_PAGES}`;
+        if (imgEl) {
+          imgEl.src = getPageImageSrc(zState.page);
+          imgEl.alt = `Official GH2e Rulebook — Page ${zState.page}`;
+        }
+        applyZoom();
+      }
+      lb._loadLightboxPage = loadLightboxPage;
+
       lb.addEventListener('click', (e) => {
         if (e.target === lb || e.target.closest('#rulebook-zoom-close')) {
           lb.classList.add('hidden');
           lb.classList.remove('flex');
+          return;
+        }
+        if (e.target.closest('#rulebook-zoom-in')) { setScale(zState.scale * 1.35); return; }
+        if (e.target.closest('#rulebook-zoom-out')) { setScale(zState.scale / 1.35); return; }
+        if (e.target.closest('#rulebook-zoom-reset')) { zState.scale = 1; zState.tx = 0; zState.ty = 0; applyZoom(); return; }
+        if (e.target.closest('#rulebook-zoom-prev') || e.target.closest('#rulebook-zoom-next')) {
+          const dir = e.target.closest('#rulebook-zoom-next') ? 1 : -1;
+          let np = zState.page + dir;
+          while (!zState.isGm && GM_ONLY_PAGES.has(np) && np > 1 && np < TOTAL_RULEBOOK_PAGES) np += dir;
+          loadLightboxPage(np);
         }
       });
+
+      // Touch + mouse pan, 2-finger pinch-to-zoom, double-tap zoom, and wheel zoom
+      const ptrs = new Map();
+      let dragging = false, startX = 0, startY = 0, origTx = 0, origTy = 0, moved = false;
+      let pinchDist = 0, pinchScale = 1, pinchMidX = 0, pinchMidY = 0, pinchTx = 0, pinchTy = 0;
+      let lastTapAt = 0, lastTapX = 0, lastTapY = 0;
+
+      stage.addEventListener('pointerdown', (e) => {
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (ptrs.size === 1) {
+          dragging = true;
+          moved = false;
+          startX = e.clientX;
+          startY = e.clientY;
+          origTx = zState.tx;
+          origTy = zState.ty;
+        } else if (ptrs.size === 2) {
+          dragging = false;
+          moved = true;
+          const pts = Array.from(ptrs.values());
+          pinchDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y) || 1;
+          pinchScale = zState.scale;
+          pinchMidX = (pts[0].x + pts[1].x) / 2;
+          pinchMidY = (pts[0].y + pts[1].y) / 2;
+          pinchTx = zState.tx;
+          pinchTy = zState.ty;
+        }
+      });
+
+      stage.addEventListener('pointermove', (e) => {
+        if (!ptrs.has(e.pointerId)) return;
+        ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (ptrs.size === 2) {
+          const pts = Array.from(ptrs.values());
+          const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y) || 1;
+          const sr = stage.getBoundingClientRect();
+          const cx = pinchMidX - (sr.left + sr.width / 2);
+          const cy = pinchMidY - (sr.top + sr.height / 2);
+          const nextS = Math.max(1, Math.min(3.5, pinchScale * (dist / pinchDist)));
+          const ratio = nextS / pinchScale;
+          zState.scale = nextS;
+          zState.tx = cx - (cx - pinchTx) * ratio;
+          zState.ty = cy - (cy - pinchTy) * ratio;
+          applyZoom();
+          return;
+        }
+        if (!dragging) return;
+        const dx = e.clientX - startX;
+        const dy = e.clientY - startY;
+        if (!moved && Math.hypot(dx, dy) > 6) moved = true;
+        if (moved && zState.scale > 1.01) {
+          zState.tx = origTx + dx;
+          zState.ty = origTy + dy;
+          applyZoom();
+        }
+      });
+
+      const endPtr = (e, cancelled) => {
+        ptrs.delete(e.pointerId);
+        if (!cancelled && dragging && !moved) {
+          const now = Date.now();
+          if (now - lastTapAt > 40 && now - lastTapAt < 320 && Math.hypot(e.clientX - lastTapX, e.clientY - lastTapY) < 32) {
+            lastTapAt = 0;
+            if (zState.scale > 1.25) {
+              zState.scale = 1; zState.tx = 0; zState.ty = 0; applyZoom();
+            } else {
+              setScale(2.2, e.clientX, e.clientY);
+            }
+          } else {
+            lastTapAt = now; lastTapX = e.clientX; lastTapY = e.clientY;
+          }
+        }
+        if (ptrs.size === 1) {
+          const rem = Array.from(ptrs.values())[0];
+          dragging = true; moved = true; startX = rem.x; startY = rem.y; origTx = zState.tx; origTy = zState.ty;
+        } else if (ptrs.size === 0) {
+          dragging = false;
+        }
+      };
+      stage.addEventListener('pointerup', (e) => endPtr(e, false));
+      stage.addEventListener('pointercancel', (e) => endPtr(e, true));
+
+      stage.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        const factor = e.deltaY < 0 ? 1.18 : 1 / 1.18;
+        setScale(zState.scale * factor, e.clientX, e.clientY);
+      }, { passive: false });
     }
-    const titleEl = lb.querySelector('#rulebook-zoom-title');
-    const imgEl = lb.querySelector('#rulebook-zoom-img');
-    if (titleEl) titleEl.textContent = `Official GH2e Rulebook — Page ${p} of ${TOTAL_RULEBOOK_PAGES}`;
-    if (imgEl) {
-      imgEl.src = getPageImageSrc(p);
-      imgEl.alt = `Official GH2e Rulebook — Page ${p}`;
-    }
+
+    lb._zState.isGm = !!isGm;
+    lb._loadLightboxPage(curPage);
     lb.classList.remove('hidden');
     lb.classList.add('flex');
   }

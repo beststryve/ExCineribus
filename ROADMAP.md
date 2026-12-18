@@ -2,9 +2,9 @@
 
 > **Source of Truth for `#roadmap`:** This file in `main` holds the canonical, always-current milestone checklist so `#roadmap` stays accurate in any chat or environment. Update `ROADMAP.md` alongside `README.md` on every milestone or release patch.
 
-- **Live Branch / Commit:** `main` (`ExC-v79-combat-imbuement`)
-- **Active Shell Version:** `ex-cineribus-shell-v79` (`sw.js`)
-- **Last Updated:** 2026-12-17
+- **Live Branch / Commit:** `main` (`ExC-v80-mobile-first-refinement`)
+- **Active Shell Version:** `ex-cineribus-shell-v80` (`sw.js`)
+- **Last Updated:** 2026-12-18
 
 ## Next Up — Playtesting QoL & UX Milestones (Ordered Least → Heaviest Workload)
 
@@ -18,10 +18,12 @@
 - [ ] **Optional Puzzle Book Visual Viewer (`Reference` Tab)**
   - Spoiler-gated visual page viewer if physical Puzzle Book pages are scanned.
 - [ ] **Milestone 9 — Character Build & Level-Up Planner**
-- [ ] **Milestone 10 — Mobile-First Refinement**
+- [x] **Milestone 10 — Mobile-First Refinement** *(Completed in `v80`)*
 - [ ] **Milestone 11 — Campaign Profiles (Multi-Campaign Switcher)**
 
 ## Completed & Live Milestones
+
+- [x] **`v80` — Milestone 10: Mobile-First Refinement & PWA Safe Areas:** Added `viewport-fit=cover` and `env(safe-area-inset-*)` notch/home-indicator clearance to `index.html`, `player.html`, and `styles.css` (protecting the sticky topbar and `#combat-bottom-bar` on installed iOS/Android PWAs); enabled `touch-action: manipulation` across interactive controls; tightened phone-width (`375px–430px`) Combat Tab ergonomics with comfortable `38–44px` tap targets, stacked mobile `#combat-bottom-bar`, full-width Scenario/Imbuement rows, and capped mobile Reference sidebars; upgraded Flowchart SVG canvas with `touch-action: none`, double-tap zoom, and seamless pinch-to-pan handoff (`js/views-and-events.js`); upgraded the Rulebook Zoom Lightbox (`js/rulebook-ui.js`) with full 1-finger pan, 2-finger pinch-to-zoom (`1×–3.5×`), double-tap zoom, wheel zoom, and in-lightbox page navigation; added a `390×844` touch-enabled Mobile Viewport E2E sweep across both `index.html` and `player.html` in `tests/verify-browser.mjs`; and bumped `sw.js` to `ex-cineribus-shell-v80`.
 
 - [x] **`v79` — Combat Tab Monster Imbuement & Campaign Sheet Auto-Sync:** Added official GH2e Appendix F (p. 67) Monster Imbuement mechanics to the GM Combat Tab with a clean `Imbued` checkbox (and conditional `+ Advanced` checkbox when enabled), exact X-Haven Assistant Monster AMD deck swaps (Base `20` → Imbued `22`: `-3× -1`, `+3× +1`, `+1× +2 Muddle`, `+1× +0 Poison` → Advanced Imbued `24`: `-1× -2`, `-2× +0`, `+1× +3`, `+2× +1 Heal 1`, `+1× +1 Curse`, `+1× +0 Wound`), authentic X-Haven card faces & skull corner badges (`assets/attack/imbue.png`, `advancedImbue.png`, `plus2muddle.png`, `plus0poison.png`, `plus3.png`, `plus1heal1.png`, `plus1curse.png`, `plus0wound.png`), full Undo/Redo, `localStorage` persistence, and automatic Campaign Sheet Imbuement Track updates (`+1` / `+2` boxes + automatic `+1 Prosperity` on 4th-box row milestones & Section alerts on 8th-box row milestones) in the `✓ Complete` Scenario Wizard (`js/complete-scenario.js` & `js/campaign-sheet.js`).
 

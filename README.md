@@ -54,7 +54,7 @@ Because the Combat engine, data structures, and UI components are derived from *
 - If you are a rights holder and have concerns regarding any asset in this repository, please open an issue so it can be promptly addressed or removed.
 
 ## Scenario Book & Reference Tab Ingestion Status
-- **Active Shell Version:** `ex-cineribus-shell-v79`
+- **Active Shell Version:** `ex-cineribus-shell-v80`
 - **Development Roadmap:** See [`ROADMAP.md`](./ROADMAP.md) for the live milestone checklist and release queue.
 - **Ingested Scenario Book Batches (101 Full Scenarios — 100% Complete across `data/scenarios-book-01.js`–`21.js`):**
   - `data/scenarios-book-01.js`: Pages 3–7 (Intro: *Welcome to Gloomhaven* + Scenarios 1–4)

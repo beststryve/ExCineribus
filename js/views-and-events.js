@@ -2850,6 +2850,7 @@
       let capturedId = null;
       let downNodeId = null;
       let lastTapHandledAt = 0;
+      let lastBgTapAt = 0, lastBgTapX = 0, lastBgTapY = 0;
       let startX = 0, startY = 0, origPanX = 0, origPanY = 0;
       let pinchStartDist = 0, pinchStartZoom = 1, pinchMidX = 0, pinchMidY = 0, pinchOrigPanX = 0, pinchOrigPanY = 0;
 
@@ -2931,9 +2932,43 @@
           if (tappedId) {
             lastTapHandledAt = Date.now();
             selectFlowchartNode(tappedId, false);
+          } else {
+            // Double-tap empty canvas toggles 1.65x zoom <-> Fit
+            const now = Date.now();
+            const dt = now - lastBgTapAt;
+            const dist = Math.hypot(e.clientX - lastBgTapX, e.clientY - lastBgTapY);
+            if (dt > 40 && dt < 320 && dist < 32) {
+              lastBgTapAt = 0;
+              if (state.fcZoom > 1.25) {
+                fitFlowchartToViewport();
+              } else {
+                const rect = vp.getBoundingClientRect();
+                const mx = e.clientX - rect.left;
+                const my = e.clientY - rect.top;
+                const prevZ = state.fcZoom || 1;
+                const nextZ = Math.min(2.2, Math.max(1.65, prevZ * 1.6));
+                state.fcPanX = mx - (mx - state.fcPanX) * (nextZ / prevZ);
+                state.fcPanY = my - (my - state.fcPanY) * (nextZ / prevZ);
+                state.fcZoom = nextZ;
+                applyFlowchartTransform();
+              }
+            } else {
+              lastBgTapAt = now;
+              lastBgTapX = e.clientX;
+              lastBgTapY = e.clientY;
+            }
           }
         }
-        if (activePointers.size === 0) {
+        if (activePointers.size === 1) {
+          // Seamless handoff from 2-finger pinch back to 1-finger pan without jumping
+          const rem = Array.from(activePointers.values())[0];
+          dragging = true;
+          moved = true;
+          startX = rem.x;
+          startY = rem.y;
+          origPanX = state.fcPanX;
+          origPanY = state.fcPanY;
+        } else if (activePointers.size === 0) {
           dragging = false;
           downNodeId = null;
         }

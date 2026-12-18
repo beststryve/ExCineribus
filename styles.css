@@ -1365,3 +1365,166 @@
 
 /* v79: High-contrast white skull emblem for dark UI surfaces */
 .imbue-skull-icon { filter: invert(1) brightness(1.15); }
+
+/* === Milestone 10 (v80): Mobile-First Refinement & PWA Safe Areas === */
+button,
+[role="button"],
+a,
+input,
+select,
+textarea,
+label,
+.cs-step-btn,
+.sheet-box,
+[data-combat-action] {
+  touch-action: manipulation;
+}
+
+.app-safe-shell {
+  padding-top: max(0.75rem, env(safe-area-inset-top, 0px));
+  padding-bottom: max(1rem, env(safe-area-inset-bottom, 0px));
+  padding-left: max(0.75rem, env(safe-area-inset-left, 0px));
+  padding-right: max(0.75rem, env(safe-area-inset-right, 0px));
+}
+
+.gh-topbar-sticky {
+  top: calc(0.5rem + env(safe-area-inset-top, 0px));
+}
+
+#combat-bottom-bar {
+  bottom: calc(0.375rem + env(safe-area-inset-bottom, 0px));
+}
+
+#view-combat {
+  padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+}
+
+#flowchart-viewport {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+#rulebook-zoom-stage {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  overflow: hidden;
+  position: relative;
+  cursor: grab;
+}
+#rulebook-zoom-stage:active {
+  cursor: grabbing;
+}
+#rulebook-zoom-img {
+  transform-origin: 0 0;
+  will-change: transform;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+@media (max-width: 639px) {
+  /* Prevent accidental horizontal page scroll on phones */
+  html, body {
+    overflow-x: clip;
+  }
+
+  /* Compact topbar breathing room on 375px-430px phones */
+  #compact-topbar {
+    padding-left: 0.625rem;
+    padding-right: 0.625rem;
+    gap: 0.375rem;
+  }
+  .gh-hamburger-btn,
+  #compact-topbar button {
+    min-height: 40px;
+    min-width: 40px;
+  }
+
+  /* Combat Tab phone-width ergonomics */
+  #combat-scenario-select {
+    width: 100%;
+    min-height: 40px;
+  }
+  #combat-imbue-toggle-wrap {
+    width: 100%;
+    justify-content: space-between;
+    min-height: 40px;
+  }
+  #combat-imbue-checkbox,
+  #combat-imbue-adv-checkbox {
+    width: 18px;
+    height: 18px;
+  }
+  #combat-actors-list [data-combat-action="hp-delta"],
+  #combat-actors-list [data-combat-action="shield-delta"],
+  #combat-actors-list [data-combat-action="toggle-status"],
+  #combat-actors-list [data-combat-action="open-status"] {
+    min-height: 38px;
+    min-width: 38px;
+  }
+  #combat-bottom-bar {
+    padding: 0.5rem 0.625rem;
+    gap: 0.45rem;
+    max-height: 46vh;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  #combat-bottom-bar > div {
+    width: 100%;
+    justify-content: space-between;
+  }
+  #combat-bottom-bar button {
+    min-height: 38px;
+  }
+  #combat-amd-bar {
+    width: 100%;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+  }
+  #combat-elements-bar {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  /* Flowchart compact height on phones so detail card stays accessible */
+  #flowchart-viewport {
+    height: 58vh;
+    min-height: 340px;
+    max-height: 480px;
+  }
+
+  /* Campaign Sheet phone containment & comfortable tap boxes */
+  #view-campaign-sheet .sheet-box {
+    min-width: 24px;
+    min-height: 24px;
+  }
+  #view-campaign-sheet .overflow-x-auto,
+  #view-campaign-sheet table {
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* Reference Scenario/Section sidebars capped on phones so reader is visible */
+  #view-books [data-books-sidebar],
+  #books-scenario-list,
+  #books-section-list {
+    max-height: 40vh;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* Character Builder card grid spacing on phones */
+  #view-builder img {
+    max-width: 100%;
+    height: auto;
+  }
+
+  /* Modal close & stepper controls meet comfortable touch target sizing */
+  .cs-step-btn,
+  #combat-rules-modal-close,
+  #combat-zoom-close,
+  #rulebook-zoom-close {
+    min-width: 40px;
+    min-height: 40px;
+  }
+}

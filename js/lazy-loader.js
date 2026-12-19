@@ -65,13 +65,18 @@
     './js/deck-guides.js'
   ];
 
+  const PUZZLEBOOK_FILES = [
+    './js/puzzle-book.js'
+  ];
+
   const PACK_LABELS = {
     scenarios: 'Scenario Book',
     sections: 'Section Book',
     events: 'Road & City Events',
     rulebook: 'Official Rulebook',
     combat: 'Combat Tracker',
-    builderGuides: 'Class Deck Guides'
+    builderGuides: 'Class Deck Guides',
+    puzzlebook: 'Puzzle Book'
   };
 
   const loadedPacks = new Set();
@@ -107,6 +112,7 @@
     if (packName === 'rulebook') return gm ? RULEBOOK_GM_FILES.slice() : RULEBOOK_COMMON_FILES.slice();
     if (packName === 'combat') return gm ? COMBAT_PACK_FILES.slice() : [];
     if (packName === 'builderGuides') return BUILDER_GUIDES_FILES.slice();
+    if (packName === 'puzzlebook') return PUZZLEBOOK_FILES.slice();
     return [];
   }
 
@@ -208,7 +214,8 @@
       rulebookCommon: RULEBOOK_COMMON_FILES,
       rulebookGm: RULEBOOK_GM_FILES,
       combat: COMBAT_PACK_FILES,
-      builderGuides: BUILDER_GUIDES_FILES
+      builderGuides: BUILDER_GUIDES_FILES,
+      puzzlebook: PUZZLEBOOK_FILES
     },
     getPackFiles,
     isPackLoaded,

@@ -56,6 +56,7 @@
       tabs.push({ id: 'sections', label: 'Section Book', icon: 'scroll-text' });
     }
     tabs.push({ id: 'events', label: 'Road & City Events', icon: 'layers' });
+    tabs.push({ id: 'puzzlebook', label: 'Puzzle Book', icon: 'key-round' });
     tabs.push({ id: 'rulebook', label: 'Rulebook', icon: 'book-open' });
     if (isGm) {
       tabs.push({ id: 'audit', label: 'Alignment Audit', icon: 'shield' });
@@ -1362,6 +1363,7 @@
     if (subTab === 'scenarios') return ['scenarios'];
     if (subTab === 'sections') return isGm ? ['sections'] : [];
     if (subTab === 'events') return ['events'];
+    if (subTab === 'puzzlebook') return ['puzzlebook'];
     if (subTab === 'rulebook') return ['rulebook'];
     if (subTab === 'audit') return isGm ? ['scenarios', 'sections', 'combat'] : [];
     return [];
@@ -1395,11 +1397,13 @@
     if (uiState.subTab === 'scenarios') bodyHtml = renderScenarioBookView(isGm);
     else if (uiState.subTab === 'sections' && isGm) bodyHtml = renderSectionBookView(isGm);
     else if (uiState.subTab === 'events') bodyHtml = renderEventsView(isGm);
+    else if (uiState.subTab === 'puzzlebook' && typeof window.renderPuzzleBookSubTab === 'function') bodyHtml = window.renderPuzzleBookSubTab(isGm);
     else if (uiState.subTab === 'rulebook' && typeof window.renderRulebookSubTab === 'function') bodyHtml = window.renderRulebookSubTab(isGm);
     else if (uiState.subTab === 'audit' && isGm) bodyHtml = renderAuditView();
 
     container.innerHTML = `<div class="space-y-4">${renderHeader(summary, isGm)}${bodyHtml}</div>`;
     bindBooksEvents(container, isGm);
+    if (uiState.subTab === 'puzzlebook' && typeof window.bindPuzzleBookEvents === 'function') window.bindPuzzleBookEvents(container, isGm);
     if (uiState.subTab === 'rulebook' && typeof window.bindRulebookEvents === 'function') window.bindRulebookEvents(container, isGm);
 
     if (window.lucide && typeof window.lucide.createIcons === 'function') {
@@ -1434,6 +1438,33 @@
       else renderBooksView();
     }
   }
+  function openPuzzleBookInReference() {
+    uiState.subTab = 'puzzlebook';
+    const tabBtn = document.getElementById('tab-books');
+    if (tabBtn) tabBtn.click();
+    else {
+      if (typeof state !== 'undefined') state.activeTab = 'books';
+      if (typeof render === 'function') render();
+      else renderBooksView();
+    }
+  }
+  function openSectionInBooks(sectionCode) {
+    if (!window.BooksEngine || !window.BooksEngine.isGmMode()) return;
+    const code = String(sectionCode || '').trim();
+    if (!code) return;
+    uiState.subTab = 'sections';
+    uiState.selectedSection = code;
+    uiState.sectionQuery = code;
+    const tabBtn = document.getElementById('tab-books');
+    if (tabBtn && typeof state !== 'undefined' && state.activeTab !== 'books') {
+      tabBtn.click();
+    } else {
+      if (typeof state !== 'undefined') state.activeTab = 'books';
+      renderBooksView();
+    }
+  }
+  window.openSectionInBooks = openSectionInBooks;
+  window.openPuzzleBookInReference = openPuzzleBookInReference;
   window.openScenarioInBooks = openScenarioInBooks;
   window.renderBooksView = renderBooksView;
 })();

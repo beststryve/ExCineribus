@@ -1778,3 +1778,199 @@ textarea:focus-visible {
   font-size: 12px;
   color: #fde68a;
 }
+
+
+/* ==========================================================================
+   Puzzle Book Open-Book Spread Viewer (v86)
+   Displays facing pages flush side-by-side with realistic spine crease shadow.
+   ========================================================================== */
+.pb-book-shell {
+  border-radius: 0.875rem;
+  padding: 0.75rem;
+  background: radial-gradient(circle at 50% 0%, #2a181c 0%, #12090b 100%);
+  border: 1px solid #3f2027;
+  box-shadow: inset 0 1px 0 rgba(251, 191, 36, 0.12), 0 18px 40px rgba(0, 0, 0, 0.55);
+}
+.pb-book-open {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0;
+  max-width: 1120px;
+  margin: 0 auto;
+  border-radius: 0.5rem;
+  overflow: hidden;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
+}
+.pb-book-single {
+  display: flex;
+  justify-content: center;
+}
+.pb-page {
+  position: relative;
+  display: block;
+  padding: 0;
+  border: 0;
+  background: #140b0d;
+  cursor: zoom-in;
+  overflow: hidden;
+}
+.pb-page-single {
+  max-width: 520px;
+  width: 100%;
+  border-radius: 0.5rem;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
+}
+.pb-page-img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.pb-page-left::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 24px;
+  pointer-events: none;
+  background: linear-gradient(to left, rgba(0, 0, 0, 0.52), rgba(0, 0, 0, 0.14) 45%, transparent);
+}
+.pb-page-right::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  width: 24px;
+  pointer-events: none;
+  background: linear-gradient(to right, rgba(0, 0, 0, 0.45), rgba(0, 0, 0, 0.12) 45%, transparent);
+  z-index: 1;
+}
+.pb-page-tag {
+  position: absolute;
+  bottom: 0.5rem;
+  padding: 0.15rem 0.5rem;
+  border-radius: 9999px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  background: rgba(15, 8, 10, 0.78);
+  color: #fde68a;
+  border: 1px solid rgba(245, 158, 11, 0.35);
+  pointer-events: none;
+}
+.pb-page-tag-left { left: 0.5rem; }
+.pb-page-tag-right { right: 0.5rem; }
+.pb-zoom-hint {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  padding: 0.2rem 0.55rem;
+  border-radius: 9999px;
+  font-size: 10px;
+  font-weight: 700;
+  background: rgba(15, 8, 10, 0.82);
+  color: #fde68a;
+  border: 1px solid rgba(245, 158, 11, 0.45);
+  opacity: 0;
+  transition: opacity 0.15s ease;
+  pointer-events: none;
+}
+.pb-page:hover .pb-zoom-hint,
+.pb-page:focus-visible .pb-zoom-hint {
+  opacity: 1;
+}
+.pb-sealed-card {
+  border-radius: 0.875rem;
+  border: 1px dashed rgba(245, 158, 11, 0.35);
+  background: linear-gradient(180deg, rgba(33, 18, 22, 0.88), rgba(20, 10, 13, 0.95));
+  padding: 3rem 1.5rem;
+  text-align: center;
+}
+.pb-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  background: rgba(8, 4, 6, 0.94);
+  backdrop-filter: blur(6px);
+  display: flex;
+  flex-direction: column;
+}
+.pb-lightbox-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid #3f2027;
+  background: rgba(20, 10, 13, 0.92);
+}
+.pb-lightbox-stage {
+  flex: 1 1 auto;
+  overflow: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+}
+.pb-lightbox-spread {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0;
+  max-width: 1480px;
+  width: 100%;
+  border-radius: 0.5rem;
+  overflow: hidden;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.8);
+}
+.pb-lightbox-single {
+  max-width: 680px;
+  width: 100%;
+  border-radius: 0.5rem;
+  overflow: hidden;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.8);
+}
+.pb-lightbox-img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.pb-code-input {
+  width: 5rem;
+  padding: 0.25rem 0.5rem;
+  border-radius: 0.5rem;
+  border: 1px solid #3f2027;
+  background-color: #140a0d;
+  color: #f5f5f4;
+  font-size: 0.75rem;
+  line-height: 1rem;
+  text-align: center;
+  letter-spacing: 0.08em;
+}
+.pb-code-input::placeholder {
+  color: #78716c;
+}
+.pb-code-input:focus {
+  outline: none;
+  border-color: rgba(245, 158, 11, 0.65);
+}
+
+.pb-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgba(10, 5, 7, 0.78);
+  backdrop-filter: blur(4px);
+}
+.pb-modal-card {
+  width: 100%;
+  max-width: 26rem;
+  border-radius: 1rem;
+  padding: 1.25rem;
+  background: #1a0d11;
+  box-shadow: 0 22px 50px rgba(0, 0, 0, 0.65);
+}

@@ -412,6 +412,33 @@ async function runTests() {
       await page.locator('[data-books-subtab="events"]').click();
       await page.waitForFunction(() => !window.ExLazyLoader || window.ExLazyLoader.isPackLoaded('events'), { timeout: 10000 });
       await page.waitForTimeout(120);
+      // Switch to Puzzle Book sub-tab (open-book 2-page spread + campaign spoiler gating + GM Cephalofair hint guide)
+      await page.locator('[data-books-subtab="puzzlebook"]').click();
+      await page.waitForFunction(() => !window.ExLazyLoader || window.ExLazyLoader.isPackLoaded('puzzlebook'), { timeout: 10000 });
+      await page.waitForTimeout(140);
+      const pbSpreadImgs = await page.locator('#puzzle-book-view [data-pb-spread="p4-5"] img').count();
+      if (pbSpreadImgs !== 2) {
+        throw new Error(`${entry.file}: Puzzle Book did not open to 2-page spread Pages 4-5 (found ${pbSpreadImgs} imgs)`);
+      }
+      await assertAllVisibleImagesLoaded(page, `${entry.file} Puzzle Book Pages 4-5 Spread`);
+      if (entry.isMaster) {
+        const gmHintText = await page.locator('#pb-gm-hint-callout').innerText();
+        if (!gmHintText.includes('Cephalofair Games')) {
+          throw new Error('index.html missing GM Cephalofair Games Puzzle Book Hint Guide callout');
+        }
+      } else {
+        if ((await page.locator('#pb-gm-hint-callout').count()) !== 0) {
+          throw new Error('player.html leaked GM-only Cephalofair Hint Guide callout');
+        }
+        // Verify locked spread (Pages 6-7, idx 3) is sealed with 0 images on Player view
+        await page.locator('#puzzle-book-view button[data-pb-action="jump-spread"][data-spread-idx="3"]').click();
+        await page.waitForTimeout(100);
+        if ((await page.locator('#puzzle-book-view .pb-sealed-card').count()) !== 1 || (await page.locator('#puzzle-book-view img').count()) !== 0) {
+          throw new Error('player.html failed to spoiler-seal locked Puzzle Book spread Pages 6-7');
+        }
+      }
+      await page.locator('[data-books-subtab="events"]').click();
+      await page.waitForTimeout(100);
       const evText = await page.locator('#books-container').innerText();
       if (!evText.includes('Road Events') || !evText.includes('City Events')) {
         throw new Error(`${entry.file}: Road & City Events sub-tab failed to render`);

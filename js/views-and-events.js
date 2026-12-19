@@ -228,6 +228,10 @@
         });
         return;
       }
+      if (e.target.closest('button[data-action="open-puzzle-book"]')) {
+        if (typeof window.openPuzzleBookInReference === 'function') window.openPuzzleBookInReference();
+        return;
+      }
       const refEventsBtn = e.target.closest('button[data-action="open-reference-events"]');
       if (refEventsBtn) {
         state.activeTab = 'books';
